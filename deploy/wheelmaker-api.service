@@ -1,0 +1,22 @@
+[Unit]
+Description=wheelmaker.dev lightweight contact & resume API
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/wheelmaker
+Environment=WHEELMAKER_ENV_FILE=/srv/wheelmaker/.env
+Environment=HOST=127.0.0.1
+Environment=PORT=8095
+ExecStart=/usr/bin/python3 /srv/wheelmaker/server/app.py
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
