@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Matt Rademacher — Staff Software Engineer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        @page {
+            size: letter;
+            margin: 0;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 8.5in;
+            height: 11in;
+            background: #ffffff;
+            color: #151412;
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 9pt;
+            line-height: 1.39;
+            letter-spacing: -0.008em;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+        }
+
+        .page {
+            width: 8.5in;
+            height: 11in;
+            padding: 0.38in 0.54in 0.36in;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+
+        /* ---- Header ---- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding-bottom: 9pt;
+            border-bottom: 1.5pt solid #151412;
+            margin-bottom: 9pt;
+        }
+
+        .identity h1 {
+            font-family: "Instrument Serif", Georgia, serif;
+            font-weight: 400;
+            font-size: 27.5pt;
+            line-height: 0.94;
+            letter-spacing: -0.02em;
+            margin: 0 0 2.5pt;
+            color: #11100f;
+        }
+
+        .identity .role {
+            font-family: "JetBrains Mono", monospace;
+            font-size: 7.2pt;
+            font-weight: 500;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            color: #a8491d;
+            margin: 0;
+        }
+
+        .contact {
+            text-align: right;
+            font-size: 8.2pt;
+            line-height: 1.46;
+            color: #46423d;
+        }
+
+        .contact a {
+            color: #151412;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .contact .mono {
+            font-family: "JetBrains Mono", monospace;
+            font-size: 7.6pt;
+            color: #5b554e;
+        }
+
+        /* ---- Summary ---- */
+        .summary {
+            margin: 0 0 10pt;
+            font-size: 9pt;
+            line-height: 1.44;
+            color: #292623;
+        }
+
+        /* ---- Section Headings ---- */
+        h2 {
+            display: flex;
+            align-items: center;
+            gap: 8pt;
+            margin: 0 0 6.5pt;
+            font-family: "JetBrains Mono", monospace;
+            font-size: 7.1pt;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #a8491d;
+        }
+
+        h2::after {
+            content: "";
+            flex: 1;
+            height: 0.6pt;
+            background: #ded9d0;
+        }
+
+        /* ---- Principles Band ---- */
+        .principles {
+            margin-bottom: 10pt;
+        }
+
+        .principles-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5.5pt 9pt;
+        }
+
+        .principle {
+            padding: 5pt 7pt;
+            background: #faf8f5;
+            border: 0.6pt solid #e6e0d7;
+            border-radius: 3.5pt;
+        }
+
+        .principle strong {
+            display: block;
+            font-size: 8.1pt;
+            font-weight: 600;
+            color: #151412;
+            margin-bottom: 1.5pt;
+        }
+
+        .principle span {
+            display: block;
+            font-size: 7.5pt;
+            line-height: 1.32;
+            color: #524d47;
+        }
+
+        /* ---- Experience ---- */
+        .experience {
+            flex: 1;
+        }
+
+        .job {
+            margin-bottom: 8.5pt;
+        }
+
+        .job:last-child {
+            margin-bottom: 0;
+        }
+
+        .job-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 2.5pt;
+        }
+
+        .job-title {
+            font-size: 9.8pt;
+            font-weight: 600;
+            color: #11100f;
+        }
+
+        .job-org {
+            font-weight: 500;
+            color: #5b554e;
+        }
+
+        .job-org::before {
+            content: " · ";
+            color: #b5aea4;
+        }
+
+        .job-dates {
+            font-family: "JetBrains Mono", monospace;
+            font-size: 7.3pt;
+            color: #6b645c;
+            white-space: nowrap;
+        }
+
+        ul {
+            margin: 0;
+            padding-left: 12pt;
+        }
+
+        li {
+            margin-bottom: 2.4pt;
+            color: #24211e;
+            font-size: 8.55pt;
+            line-height: 1.39;
+        }
+
+        li:last-child { margin-bottom: 0; }
+
+        li strong {
+            font-weight: 600;
+            color: #11100f;
+        }
+
+        /* ---- Bottom Band (Ventures + Education) ---- */
+        .bottom-band {
+            display: grid;
+            grid-template-columns: 1.35fr 0.65fr;
+            gap: 16pt;
+            padding-top: 7.5pt;
+            border-top: 0.75pt solid #ded9d0;
+            margin-top: 8pt;
+        }
+
+        .bottom-block h3 {
+            margin: 0 0 3pt;
+            font-family: "JetBrains Mono", monospace;
+            font-size: 7pt;
+            font-weight: 500;
+            letter-spacing: 0.11em;
+            text-transform: uppercase;
+            color: #a8491d;
+        }
+
+        .bottom-block p {
+            margin: 0;
+            font-size: 8.15pt;
+            line-height: 1.44;
+            color: #46423d;
+        }
+
+        .bottom-block a {
+            color: #151412;
+            text-decoration: none;
+            border-bottom: 0.5pt solid #c8c1b6;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div>
+            <header>
+                <div class="identity">
+                    <h1>Matt Rademacher</h1>
+                    <p class="role">Staff Software Engineer · AI-Native Product Engineering</p>
+                </div>
+                <div class="contact">
+                    <div><a href="mailto:Matt.T.Rademacher@gmail.com">Matt.T.Rademacher@gmail.com</a></div>
+                    <div class="mono">714-728-0000 · <a href="https://wheelmaker.dev">wheelmaker.dev</a></div>
+                </div>
+            </header>
+
+            <p class="summary">
+                Staff software engineer with 3+ years pioneering AI-native product engineering across teams and two decades building software end to end. Focused on generalized agent harnesses, eval-driven reliability, and high-trust product experiences where stochastic models operate safely over sensitive, individualized data.
+            </p>
+
+            <section class="principles">
+                <h2>AI Product Engineering Principles</h2>
+                <div class="principles-grid">
+                    <div class="principle">
+                        <strong>Generalized Agent Harnesses</strong>
+                        <span>Reusable multi-step agent loops, typed tool contracts, context assembly, and deterministic failure recovery.</span>
+                    </div>
+                    <div class="principle">
+                        <strong>Eval-Driven Reliability</strong>
+                        <span>Automated eval harnesses, rubric graders, regression gates, and production trace feedback loops.</span>
+                    </div>
+                    <div class="principle">
+                        <strong>AI-Native Product Craft</strong>
+                        <span>Streaming UX, latency-hiding choreography, verifiable outputs, and human-in-the-loop steering.</span>
+                    </div>
+                    <div class="principle">
+                        <strong>Sensitive-Data &amp; Safety Rigor</strong>
+                        <span>Permission-scoped retrieval, policy guardrails, and safe personalization for high-stakes domains.</span>
+                    </div>
+                    <div class="principle">
+                        <strong>AI-Native Engineering Velocity</strong>
+                        <span>Spec-driven autonomous coding workflows, verification harnesses, and high-leverage review pipelines.</span>
+                    </div>
+                    <div class="principle">
+                        <strong>End-to-End Architecture</strong>
+                        <span>Staff-level ownership from product ambiguity and UX through APIs, retrieval, and production infra.</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="experience">
+                <h2>Experience</h2>
+
+                <article class="job">
+                    <div class="job-head">
+                        <div>
+                            <span class="job-title">Staff Software Engineer</span>
+                            <span class="job-org">Meta</span>
+                        </div>
+                        <span class="job-dates">Mar 2021 – Present</span>
+                    </div>
+                    <ul>
+                        <li><strong>Cross-Team AI Product Pioneering (3+ Years):</strong> Drove 0→1 AI-native product engineering across multiple teams, translating frontier model capabilities into production internal and external experiences with high user trust.</li>
+                        <li><strong>Generalized Agent Harness Architecture:</strong> Designed reusable agentic execution patterns — unifying structured tool-use contracts, dynamic context engineering, state transitions, and graceful error recovery — enabling teams to ship reliable multi-step workflows without rebuilding core orchestration.</li>
+                        <li><strong>High-Sensitivity, Individualized GenAI Surfaces:</strong> Served as technical lead for conversational and assistive AI products operating on sensitive topics and individualized user data, enforcing strict access boundaries, grounding, and transparent user controls.</li>
+                        <li><strong>Eval-Driven Quality &amp; Guardrails:</strong> Established systematic evaluation workflows combining golden datasets, automated rubric grading, and production trace review to continuously harden accuracy, latency, and safety across model upgrades.</li>
+                        <li><strong>Technical Standards &amp; AI-Native Engineering Leverage:</strong> Authored architectural design standards, mentored engineers on system design and execution, and championed AI-assisted software engineering practices that compounded team velocity.</li>
+                    </ul>
+                </article>
+
+                <article class="job">
+                    <div class="job-head">
+                        <div>
+                            <span class="job-title">Senior Software Engineer</span>
+                            <span class="job-org">Gartner (Gartner Digital Markets)</span>
+                        </div>
+                        <span class="job-dates">Feb 2020 – Mar 2021</span>
+                    </div>
+                    <ul>
+                        <li><strong>Domain API Unification:</strong> Architected and delivered a clean service API layer abstracting legacy systems behind well-defined, testable domain contracts powering multiple internal tools and customer-facing products.</li>
+                        <li><strong>Engineering Standards:</strong> Introduced modular repository patterns, automated testability standards, and API design conventions that improved review quality and cross-team delivery speed.</li>
+                    </ul>
+                </article>
+
+                <article class="job">
+                    <div class="job-head">
+                        <div>
+                            <span class="job-title">Founder &amp; Principal Software Engineer</span>
+                            <span class="job-org">Coveted Clothing</span>
+                        </div>
+                        <span class="job-dates">Jan 2009 – Jan 2020</span>
+                    </div>
+                    <ul>
+                        <li><strong>End-to-End Operations Platform:</strong> Designed, built, and operated a custom commerce and warehouse platform supporting 50,000+ products, 15,000+ SKUs, and 100+ daily orders — unifying payments, shipping verification, multi-channel inventory sync, and media pipelines.</li>
+                        <li><strong>Full Lifecycle Ownership:</strong> Owned product direction, systems architecture, infrastructure reliability, and hiring/mentoring of technical support staff across a decade of sustained operation.</li>
+                    </ul>
+                </article>
+
+                <article class="job">
+                    <div class="job-head">
+                        <div>
+                            <span class="job-title">Owner</span>
+                            <span class="job-org">Bella B</span>
+                        </div>
+                        <span class="job-dates">Nov 2006 – Mar 2020</span>
+                    </div>
+                    <ul>
+                        <li>Co-founded and scaled an independent retail business; led e-commerce systems, third-party API integrations, and technical operations.</li>
+                    </ul>
+                </article>
+            </section>
+        </div>
+
+        <footer class="bottom-band">
+            <div class="bottom-block">
+                <h3>Independent Ventures</h3>
+                <p><strong>Wheelmaker, LLC</strong> (engineering studio) · <a href="https://www.roenwood.com"><strong>ROENWOOD</strong></a> (commercial &amp; residential construction) · Private equity operating vehicle <em>(forthcoming)</em>.</p>
+            </div>
+            <div class="bottom-block">
+                <h3>Education</h3>
+                <p><strong>A.S., Computer Networking Systems</strong><br>ITT Technical Institute</p>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

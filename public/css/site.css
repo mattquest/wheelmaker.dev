@@ -278,7 +278,7 @@ a { color: inherit; }
 
 /* Left scrolling column */
 .hero-block {
-    min-height: calc(100svh - 4.4rem);
+    min-height: min(calc(100svh - 4.4rem), 820px);
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -611,7 +611,7 @@ a { color: inherit; }
 .calibre-stage-col {
     position: sticky;
     top: 4.4rem;
-    height: calc(100svh - 4.4rem);
+    height: min(calc(100svh - 4.4rem), 860px);
     padding: 1.5rem 0 1.75rem;
     display: flex;
 }
@@ -1030,9 +1030,29 @@ a { color: inherit; }
 }
 [data-spotlight]:hover::before { opacity: 1; }
 
-/* ==================== 01 NOW LEDGER ==================== */
+/* ==================== 01 PRINCIPLES & MANIFESTO ==================== */
 
-#now .section-header { margin-bottom: 0; }
+.manifesto {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(2.15rem, 4.1vw, 3.35rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    max-width: 28ch;
+    text-wrap: balance;
+    margin: 0 0 3rem;
+    padding: 0;
+}
+
+.manifesto em {
+    font-style: italic;
+    color: var(--copper-bright);
+}
+
+.ledger {
+    border-top: 1px solid var(--line);
+}
 
 .ledger-row {
     display: grid;
@@ -1060,7 +1080,7 @@ a { color: inherit; }
 .ledger-content h3 {
     font-family: var(--serif);
     font-weight: 400;
-    font-size: 1.75rem;
+    font-size: 1.72rem;
     letter-spacing: -0.015em;
     line-height: 1.15;
     margin: 0 0 0.35rem;
@@ -1070,22 +1090,22 @@ a { color: inherit; }
 .ledger-content p {
     margin: 0;
     color: var(--muted);
-    max-width: 58ch;
+    max-width: 62ch;
     text-wrap: pretty;
 }
 
-/* ==================== 02 WORK BENTO ==================== */
+/* ==================== 02 VENTURES (MINIMIZED) ==================== */
 
-.bento {
+.ventures-grid {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.25rem;
 }
 
-.bento-card {
+.venture-card {
     display: flex;
     flex-direction: column;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0.008));
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.026), rgba(255, 255, 255, 0.007));
     background-color: var(--bg-elevated);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
@@ -1095,28 +1115,23 @@ a { color: inherit; }
     transition: border-color 220ms ease, transform 260ms var(--ease), box-shadow 260ms var(--ease);
 }
 
-.bento-card--wide { grid-column: span 7; }
-.bento-card--narrow { grid-column: span 5; }
-
-.bento-card--link:hover {
+.venture-card--link:hover {
     border-color: var(--copper-border);
     transform: translateY(-3px);
     box-shadow: 0 1px 0 rgba(224, 122, 71, 0.28) inset, 0 22px 48px rgba(0, 0, 0, 0.45);
 }
 
-.bento-card--link:active { transform: translateY(-1px) scale(0.995); }
+.venture-card--link:active { transform: translateY(-1px) scale(0.995); }
 
-.bento-visual {
+.venture-visual {
     background: var(--bg-inset);
     border-bottom: 1px solid var(--line);
-    aspect-ratio: 16 / 6.6;
+    aspect-ratio: 46 / 15;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
 }
-
-.bento-card--narrow .bento-visual { aspect-ratio: 16 / 9.2; }
 
 .schematic {
     width: 100%;
@@ -1125,13 +1140,13 @@ a { color: inherit; }
     transition: transform 500ms var(--ease);
 }
 
-.bento-card--link:hover .schematic { transform: scale(1.02); }
+.venture-card--link:hover .schematic { transform: scale(1.02); }
 
-.bento-body {
+.venture-body {
     display: flex;
     flex-direction: column;
     flex: 1;
-    padding: 1.65rem 1.85rem;
+    padding: 1.55rem 1.75rem;
 }
 
 .bento-top {
@@ -1139,13 +1154,13 @@ a { color: inherit; }
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    margin-bottom: 0.7rem;
+    margin-bottom: 0.65rem;
 }
 
-.bento-body h3 {
+.venture-body h3 {
     font-family: var(--serif);
     font-weight: 400;
-    font-size: 1.75rem;
+    font-size: 1.7rem;
     letter-spacing: -0.015em;
     line-height: 1.1;
     margin: 0;
@@ -1153,7 +1168,7 @@ a { color: inherit; }
     transition: color 180ms ease;
 }
 
-.bento-card--link:hover h3 { color: var(--copper-bright); }
+.venture-card--link:hover h3 { color: var(--copper-bright); }
 
 .card-arrow {
     display: inline-flex;
@@ -1169,24 +1184,24 @@ a { color: inherit; }
     transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease, transform 220ms var(--ease);
 }
 
-.bento-card--link:hover .card-arrow {
+.venture-card--link:hover .card-arrow {
     color: var(--bg);
     background: var(--copper-bright);
     border-color: var(--copper-bright);
     transform: translate(2px, -2px);
 }
 
-.bento-body p {
-    margin: 0 0 1.4rem;
+.venture-body p {
+    margin: 0 0 1.35rem;
     color: var(--muted);
-    font-size: 0.95rem;
-    line-height: 1.62;
+    font-size: 0.94rem;
+    line-height: 1.6;
     text-wrap: pretty;
     flex: 1;
 }
 
 .bento-foot {
-    padding-top: 1rem;
+    padding-top: 0.95rem;
     border-top: 1px solid var(--line);
 }
 
@@ -1197,27 +1212,17 @@ a { color: inherit; }
     color: var(--faint);
 }
 
-.archive-bar {
-    display: flex;
-    align-items: baseline;
-    gap: 1.25rem;
-    margin-top: 1.5rem;
-    padding: 1.15rem 1.5rem;
-    border-radius: var(--radius-md);
-    background: rgba(244, 240, 232, 0.02);
-    border: 1px solid var(--line);
+.fact-btn {
+    padding: 0;
+    background: none;
+    border: none;
+    font: inherit;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: color 160ms ease;
 }
-
-.archive-label {
-    font-family: var(--mono);
-    font-size: 0.7rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--copper);
-    white-space: nowrap;
-}
-
-.archive-copy { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.fact-btn:hover { color: var(--copper-bright); }
+.fact-btn:disabled { opacity: 0.6; cursor: wait; }
 
 /* ==================== 03 CONTACT ==================== */
 
@@ -1497,11 +1502,9 @@ a { color: inherit; }
     .section-header { flex-direction: column; gap: 0.5rem; margin-bottom: 1.75rem; }
 
     .ledger-row { grid-template-columns: 1fr; gap: 0.75rem; padding: 1.5rem 0.5rem; }
-    .bento { grid-template-columns: 1fr; }
-    .bento-card--wide,
-    .bento-card--narrow { grid-column: span 1; }
-    .bento-body { padding: 1.35rem; }
-    .archive-bar { flex-direction: column; gap: 0.4rem; padding: 1rem 1.2rem; }
+    .ventures-grid { grid-template-columns: 1fr; }
+    .venture-body { padding: 1.35rem; }
+    .manifesto { font-size: clamp(1.85rem, 7.6vw, 2.45rem); margin-bottom: 2rem; }
 
     .contact-aside,
     .contact-form-wrap { padding: 1.6rem 1.35rem; }
