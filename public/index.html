@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/site.css?v=6">
+    <link rel="stylesheet" href="/css/site.css?v=7">
     <script src="https://www.google.com/recaptcha/api.js?render=6Le-PbkUAAAAALW0d-FK732SvEpsKxrOT75lLZK" async defer></script>
 </head>
 <body>
@@ -86,6 +86,12 @@
                                 <path d="M8 2.5v7.75m0 0L4.75 7M8 10.25 11.25 7M2.75 13.25h10.5" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
                             </svg>
                         </button>
+                        <a class="btn-glass btn-mobile-contact" href="#contact">
+                            <span>Get in touch</span>
+                            <svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <path d="M3 8h10m0 0L9 4m4 4-4 4" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </a>
                     </div>
 
                     <div class="hero-links">
@@ -140,11 +146,6 @@
                         <svg id="calloutSvg" class="callout-svg" aria-hidden="true"></svg>
                         <div id="calloutPins" class="callout-pins" aria-label="Exploded calibre layers"></div>
 
-                        <div class="stage-active-pill" id="stageActivePill" aria-live="polite" hidden>
-                            <span class="stage-active-code" id="stageActiveCode">L-06</span>
-                            <span class="stage-active-name" id="stageActiveName">AI Product Craft</span>
-                        </div>
-
                         <div class="webgl-fallback" id="webglFallback" hidden>
                             <p>Interactive 3D view requires WebGL.</p>
                             <p class="fallback-sub">Explore the six layers alongside this panel.</p>
@@ -177,21 +178,12 @@
                     </div>
                 </div>
 
-                <!-- EXPLODED ANATOMY CHAPTERS (Desktop col 1 row 2, Mobile row 3 live-linked deck) -->
+                <!-- EXPLODED ANATOMY CHAPTERS (Desktop col 1 row 2, Mobile clean vertical list) -->
                 <div class="anatomy-track" id="anatomy">
                     <div class="anatomy-intro">
                         <span class="section-index">Architecture</span>
                         <h2>Six layers. <br><em>No</em> framework noise.</h2>
-                        <p><span class="hint-desktop">Frameworks change constantly. Good AI products come down to six layers working together. Scroll or select any layer to inspect it.</span><span class="hint-mobile">Tap a layer or swipe below to highlight it above.</span></p>
-                    </div>
-
-                    <div class="layer-tabs" role="tablist" aria-label="Select architecture layer">
-                        <button class="layer-tab" type="button" role="tab" data-layer-tab="6" aria-selected="false">L-06</button>
-                        <button class="layer-tab" type="button" role="tab" data-layer-tab="5" aria-selected="false">L-05</button>
-                        <button class="layer-tab" type="button" role="tab" data-layer-tab="4" aria-selected="false">L-04</button>
-                        <button class="layer-tab" type="button" role="tab" data-layer-tab="3" aria-selected="false">L-03</button>
-                        <button class="layer-tab" type="button" role="tab" data-layer-tab="2" aria-selected="false">L-02</button>
-                        <button class="layer-tab" type="button" role="tab" data-layer-tab="1" aria-selected="false">L-01</button>
+                        <p>Frameworks change constantly. Good AI products come down to six layers working together.<span class="hint-desktop"> Scroll or select any layer to inspect it.</span></p>
                     </div>
 
                     <div class="layer-cards" id="layerCards" role="list">
@@ -525,6 +517,6 @@
         </div>
     </footer>
 
-    <script type="module" src="/js/site.js?v=6"></script>
+    <script type="module" src="/js/site.js?v=7"></script>
 </body>
 </html>

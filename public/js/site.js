@@ -1,5 +1,4 @@
-/* wheelmaker.dev — Calibre WM-26 controller, scroll choreography, spotlight & forms. */
-import { CALIBRE_LAYERS, initCalibre } from "./calibre.js?v=6";
+/* wheelmaker.dev — Desktop 3D Calibre controller (lazy-loaded), spotlight & forms. */
 
 const yearEl = document.getElementById("year");
 if (yearEl) {
@@ -10,195 +9,173 @@ const prefersReducedMotion =
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ==================== 3D CALIBRE ORCHESTRATION ==================== */
+/* ==================== DESKTOP-ONLY 3D CALIBRE ORCHESTRATION ==================== */
 
 const calibreCanvas = document.getElementById("calibreCanvas");
-if (calibreCanvas) {
-    const hudModeLabel = document.getElementById("hudModeLabel");
-    const hudBeat = document.getElementById("hudBeat");
-    const hudAngle = document.getElementById("hudAngle");
-    const hudExplodePct = document.getElementById("hudExplodePct");
-    const explodeSlider = document.getElementById("explodeSlider");
-    const toggleExplodeBtn = document.getElementById("toggleExplodeBtn");
-    const explodeCta = document.getElementById("explodeCta");
-    const playPauseBtn = document.getElementById("playPauseBtn");
-    const playPauseLabel = document.getElementById("playPauseLabel");
-    const calloutSvg = document.getElementById("calloutSvg");
-    const calloutPinsWrap = document.getElementById("calloutPins");
-    const webglFallback = document.getElementById("webglFallback");
-    const anatomyTrack = document.getElementById("anatomy");
-    const stageSection = document.getElementById("stageSection");
-    const layerCardsWrap = document.getElementById("layerCards");
-    const layerCards = Array.from(document.querySelectorAll(".layer-card[data-layer]"));
-    const layerTabs = Array.from(document.querySelectorAll(".layer-tab[data-layer-tab]"));
-    const stageActivePill = document.getElementById("stageActivePill");
-    const stageActiveCode = document.getElementById("stageActiveCode");
-    const stageActiveName = document.getElementById("stageActiveName");
-    const speedBtns = Array.from(document.querySelectorAll("[data-speed]"));
-    const presetBtns = Array.from(document.querySelectorAll("[data-preset]"));
+if (calibreCanvas && window.matchMedia) {
+    const desktopMQ = window.matchMedia("(min-width: 1081px)");
+    let calibreBooted = false;
+    let calibreInstance = null;
 
-    const layerById = new Map(CALIBRE_LAYERS.map((l) => [l.id, l]));
-    const isMobileLayout = () => window.innerWidth <= 1080;
+    const bootDesktopCalibre = async () => {
+        if (calibreBooted || !desktopMQ.matches) return;
+        calibreBooted = true;
 
-    let manualOverride = false;
-    let activeLayerId = 0;
+        const { CALIBRE_LAYERS, initCalibre } = await import("./calibre.js?v=7");
 
-    // Build interactive 2D projected callout pins & SVG leader lines for layers 1..6
-    const pinMap = new Map();
-    const lineMap = new Map();
-    const dotMap = new Map();
-    const SVG_NS = "http://www.w3.org/2000/svg";
+        const hudModeLabel = document.getElementById("hudModeLabel");
+        const hudBeat = document.getElementById("hudBeat");
+        const hudAngle = document.getElementById("hudAngle");
+        const hudExplodePct = document.getElementById("hudExplodePct");
+        const explodeSlider = document.getElementById("explodeSlider");
+        const toggleExplodeBtn = document.getElementById("toggleExplodeBtn");
+        const explodeCta = document.getElementById("explodeCta");
+        const playPauseBtn = document.getElementById("playPauseBtn");
+        const playPauseLabel = document.getElementById("playPauseLabel");
+        const calloutSvg = document.getElementById("calloutSvg");
+        const calloutPinsWrap = document.getElementById("calloutPins");
+        const webglFallback = document.getElementById("webglFallback");
+        const anatomyTrack = document.getElementById("anatomy");
+        const layerCards = Array.from(document.querySelectorAll(".layer-card[data-layer]"));
+        const speedBtns = Array.from(document.querySelectorAll("[data-speed]"));
+        const presetBtns = Array.from(document.querySelectorAll("[data-preset]"));
 
-    if (calloutPinsWrap && calloutSvg) {
-        for (const layer of CALIBRE_LAYERS) {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "callout-pin";
-            btn.dataset.layer = String(layer.id);
-            btn.innerHTML = `<span class="pin-code">${layer.code}</span><span>${layer.short || layer.discipline}</span>`;
-            calloutPinsWrap.appendChild(btn);
-            pinMap.set(layer.id, btn);
+        let manualOverride = false;
+        let activeLayerId = 0;
 
-            const line = document.createElementNS(SVG_NS, "line");
-            line.setAttribute("stroke", "rgba(224,122,71,0.52)");
-            line.setAttribute("stroke-width", "1");
-            line.setAttribute("opacity", "0");
-            calloutSvg.appendChild(line);
-            lineMap.set(layer.id, line);
+        // Build interactive 2D projected callout pins & SVG leader lines for layers 1..6
+        const pinMap = new Map();
+        const lineMap = new Map();
+        const dotMap = new Map();
+        const SVG_NS = "http://www.w3.org/2000/svg";
 
-            const dot = document.createElementNS(SVG_NS, "circle");
-            dot.setAttribute("r", "3");
-            dot.setAttribute("fill", "#f29868");
-            dot.setAttribute("opacity", "0");
-            calloutSvg.appendChild(dot);
-            dotMap.set(layer.id, dot);
-        }
-    }
+        if (calloutPinsWrap && calloutSvg) {
+            for (const layer of CALIBRE_LAYERS) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "callout-pin";
+                btn.dataset.layer = String(layer.id);
+                btn.innerHTML = `<span class="pin-code">${layer.code}</span><span>${layer.short || layer.discipline}</span>`;
+                calloutPinsWrap.appendChild(btn);
+                pinMap.set(layer.id, btn);
 
-    const syncControlsUI = (explodeVal) => {
-        const pct = Math.round(explodeVal * 100);
-        if (explodeSlider && document.activeElement !== explodeSlider) {
-            explodeSlider.value = String(pct);
-        }
-        if (hudExplodePct) hudExplodePct.textContent = `${pct}%`;
-        if (hudModeLabel) {
-            hudModeLabel.textContent =
-                pct < 12 ? "ASSEMBLED" : pct > 85 ? "EXPLODED" : "SEPARATING";
-        }
-        if (toggleExplodeBtn) {
-            toggleExplodeBtn.textContent = pct >= 50 ? "Assemble" : "Explode";
-        }
-    };
+                const line = document.createElementNS(SVG_NS, "line");
+                line.setAttribute("stroke", "rgba(224,122,71,0.52)");
+                line.setAttribute("stroke-width", "1");
+                line.setAttribute("opacity", "0");
+                calloutSvg.appendChild(line);
+                lineMap.set(layer.id, line);
 
-    const setActiveLayerUI = (layerId) => {
-        activeLayerId = layerId;
-        for (const card of layerCards) {
-            card.classList.toggle("is-active", Number(card.dataset.layer) === layerId);
-        }
-        for (const tab of layerTabs) {
-            const active = Number(tab.dataset.layerTab) === layerId;
-            tab.classList.toggle("is-active", active);
-            tab.setAttribute("aria-selected", active ? "true" : "false");
-        }
-        for (const [id, pin] of pinMap.entries()) {
-            pin.classList.toggle("is-active", id === layerId);
-        }
-        if (stageActivePill) {
-            const info = layerById.get(layerId);
-            if (info) {
-                if (stageActiveCode) stageActiveCode.textContent = info.code;
-                if (stageActiveName) stageActiveName.textContent = info.discipline;
-                stageActivePill.hidden = false;
-            } else {
-                stageActivePill.hidden = true;
+                const dot = document.createElementNS(SVG_NS, "circle");
+                dot.setAttribute("r", "3");
+                dot.setAttribute("fill", "#f29868");
+                dot.setAttribute("opacity", "0");
+                calloutSvg.appendChild(dot);
+                dotMap.set(layer.id, dot);
             }
         }
-    };
 
-    const calibre = initCalibre(calibreCanvas, {
-        onFrame({ explode, beatHz, balanceDeg, projected, width, height }) {
-            if (hudBeat) hudBeat.textContent = beatHz > 0 ? `${beatHz.toFixed(1)} BPS` : "PAUSED";
-            if (hudAngle) {
-                const sign = balanceDeg >= 0 ? "+" : "-";
-                hudAngle.textContent = `${sign}${Math.abs(Math.round(balanceDeg)).toString().padStart(3, "0")}°`;
+        const syncControlsUI = (explodeVal) => {
+            const pct = Math.round(explodeVal * 100);
+            if (explodeSlider && document.activeElement !== explodeSlider) {
+                explodeSlider.value = String(pct);
             }
-            syncControlsUI(explode);
-
-            // Project CAD leader lines cleanly when exploded past 38%
-            const showPins = explode > 0.38 && width >= 460;
-            const pinAlpha = showPins ? Math.min(1, (explode - 0.38) / 0.32) : 0;
-
-            if (calloutSvg) {
-                calloutSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+            if (hudExplodePct) hudExplodePct.textContent = `${pct}%`;
+            if (hudModeLabel) {
+                hudModeLabel.textContent =
+                    pct < 12 ? "ASSEMBLED" : pct > 85 ? "EXPLODED" : "SEPARATING";
             }
+            if (toggleExplodeBtn) {
+                toggleExplodeBtn.textContent = pct >= 50 ? "Assemble" : "Explode";
+            }
+        };
 
-            // Place pins cleanly on alternating left/right edges sorted top-to-bottom (L-06 top -> L-01 bottom)
-            const topY = 74;
-            const bottomY = Math.max(topY + 200, height - 156);
-            const spanY = bottomY - topY;
+        const setActiveLayerUI = (layerId) => {
+            activeLayerId = layerId;
+            for (const card of layerCards) {
+                card.classList.toggle("is-active", Number(card.dataset.layer) === layerId);
+            }
+            for (const [id, pin] of pinMap.entries()) {
+                pin.classList.toggle("is-active", id === layerId);
+            }
+        };
 
-            for (const p of projected) {
-                const pin = pinMap.get(p.id);
-                const line = lineMap.get(p.id);
-                const dot = dotMap.get(p.id);
-                if (!pin || !line || !dot) continue;
+        const calibre = initCalibre(calibreCanvas, {
+            onFrame({ explode, beatHz, balanceDeg, projected, width, height }) {
+                if (hudBeat) hudBeat.textContent = beatHz > 0 ? `${beatHz.toFixed(1)} BPS` : "PAUSED";
+                if (hudAngle) {
+                    const sign = balanceDeg >= 0 ? "+" : "-";
+                    hudAngle.textContent = `${sign}${Math.abs(Math.round(balanceDeg)).toString().padStart(3, "0")}°`;
+                }
+                syncControlsUI(explode);
 
-                const show = showPins && p.visible;
-                pin.classList.toggle("is-visible", show);
+                // Project CAD leader lines cleanly when exploded past 38%
+                const showPins = explode > 0.38 && width >= 460;
+                const pinAlpha = showPins ? Math.min(1, (explode - 0.38) / 0.32) : 0;
 
-                if (!show) {
-                    line.setAttribute("opacity", "0");
-                    dot.setAttribute("opacity", "0");
-                    continue;
+                if (calloutSvg) {
+                    calloutSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
                 }
 
-                // Rank 0 (L-06 top) -> 5 (L-01 bottom)
-                const rank = 6 - p.id;
-                const isRight = p.id % 2 === 1;
-                const labelY = topY + (rank / 5) * spanY;
-                const pinW = pin.offsetWidth || 138;
-                const pinX = isRight ? width - pinW - 18 : 18;
-                const attachX = isRight ? pinX - 4 : pinX + pinW + 4;
+                // Place pins cleanly on alternating left/right edges sorted top-to-bottom (L-06 top -> L-01 bottom)
+                const topY = 74;
+                const bottomY = Math.max(topY + 200, height - 156);
+                const spanY = bottomY - topY;
 
-                pin.style.transform = `translate3d(${Math.round(pinX)}px, ${Math.round(labelY - 12)}px, 0)`;
-                pin.style.opacity = String(
-                    activeLayerId === 0 || activeLayerId === p.id ? pinAlpha : pinAlpha * 0.72
-                );
+                for (const p of projected) {
+                    const pin = pinMap.get(p.id);
+                    const line = lineMap.get(p.id);
+                    const dot = dotMap.get(p.id);
+                    if (!pin || !line || !dot) continue;
 
-                const isHighlighted = activeLayerId === p.id;
-                line.setAttribute("x1", p.x.toFixed(1));
-                line.setAttribute("y1", p.y.toFixed(1));
-                line.setAttribute("x2", attachX.toFixed(1));
-                line.setAttribute("y2", labelY.toFixed(1));
-                line.setAttribute(
-                    "stroke",
-                    isHighlighted ? "rgba(242,152,104,0.92)" : "rgba(224,122,71,0.36)"
-                );
-                line.setAttribute("stroke-width", isHighlighted ? "1.4" : "1");
-                line.setAttribute("opacity", String(pinAlpha));
+                    const show = showPins && p.visible;
+                    pin.classList.toggle("is-visible", show);
 
-                dot.setAttribute("cx", p.x.toFixed(1));
-                dot.setAttribute("cy", p.y.toFixed(1));
-                dot.setAttribute("r", isHighlighted ? "4" : "2.75");
-                dot.setAttribute("opacity", String(pinAlpha));
-            }
-        },
-    });
+                    if (!show) {
+                        line.setAttribute("opacity", "0");
+                        dot.setAttribute("opacity", "0");
+                        continue;
+                    }
 
-    if (!calibre) {
-        if (webglFallback) webglFallback.hidden = false;
-        calibreCanvas.hidden = true;
-    } else {
-        const scrollDeckToLayer = (layerId, instant = false) => {
-            if (!layerCardsWrap || !isMobileLayout()) return;
-            const targetCard = layerCards.find((c) => Number(c.dataset.layer) === layerId);
-            if (!targetCard) return;
-            const left = targetCard.offsetLeft - layerCardsWrap.offsetLeft;
-            layerCardsWrap.scrollTo({
-                left: Math.max(0, left),
-                behavior: instant || prefersReducedMotion ? "auto" : "smooth",
-            });
-        };
+                    const rank = 6 - p.id;
+                    const isRight = p.id % 2 === 1;
+                    const labelY = topY + (rank / 5) * spanY;
+                    const pinW = pin.offsetWidth || 138;
+                    const pinX = isRight ? width - pinW - 18 : 18;
+                    const attachX = isRight ? pinX - 4 : pinX + pinW + 4;
+
+                    pin.style.transform = `translate3d(${Math.round(pinX)}px, ${Math.round(labelY - 12)}px, 0)`;
+                    pin.style.opacity = String(
+                        activeLayerId === 0 || activeLayerId === p.id ? pinAlpha : pinAlpha * 0.72
+                    );
+
+                    const isHighlighted = activeLayerId === p.id;
+                    line.setAttribute("x1", p.x.toFixed(1));
+                    line.setAttribute("y1", p.y.toFixed(1));
+                    line.setAttribute("x2", attachX.toFixed(1));
+                    line.setAttribute("y2", labelY.toFixed(1));
+                    line.setAttribute(
+                        "stroke",
+                        isHighlighted ? "rgba(242,152,104,0.92)" : "rgba(224,122,71,0.36)"
+                    );
+                    line.setAttribute("stroke-width", isHighlighted ? "1.4" : "1");
+                    line.setAttribute("opacity", String(pinAlpha));
+
+                    dot.setAttribute("cx", p.x.toFixed(1));
+                    dot.setAttribute("cy", p.y.toFixed(1));
+                    dot.setAttribute("r", isHighlighted ? "4" : "2.75");
+                    dot.setAttribute("opacity", String(pinAlpha));
+                }
+            },
+        });
+
+        calibreInstance = calibre;
+
+        if (!calibre) {
+            if (webglFallback) webglFallback.hidden = false;
+            calibreCanvas.hidden = true;
+            return;
+        }
 
         // Support deep-link preview params (?explode=1&layer=4)
         const urlParams = new URLSearchParams(window.location.search);
@@ -215,12 +192,11 @@ if (calibreCanvas) {
             if (lid >= 1 && lid <= 6) {
                 calibre.setActiveLayer(lid);
                 setActiveLayerUI(lid);
-                requestAnimationFrame(() => scrollDeckToLayer(lid, true));
             }
         }
 
-        const focusLayer = (layerId, scrollToCard = false, toggleable = true) => {
-            const next = toggleable && activeLayerId === layerId && !scrollToCard ? 0 : layerId;
+        const focusLayer = (layerId, scrollToCard = false) => {
+            const next = activeLayerId === layerId && !scrollToCard ? 0 : layerId;
             setActiveLayerUI(next);
             calibre.setActiveLayer(next);
             if (next > 0 && calibre.getState().targetExplode < 0.85) {
@@ -228,76 +204,25 @@ if (calibreCanvas) {
                 calibre.setExplode(1);
             }
             if (scrollToCard && next > 0) {
-                if (isMobileLayout()) {
-                    scrollDeckToLayer(next);
-                } else {
-                    const targetCard = layerCards.find((c) => Number(c.dataset.layer) === next);
-                    targetCard?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
-                }
+                const targetCard = layerCards.find((c) => Number(c.dataset.layer) === next);
+                targetCard?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
             }
         };
 
-        // Layer card clicks
+        // Layer card clicks (desktop only)
         for (const card of layerCards) {
             card.addEventListener("click", () => {
+                if (!desktopMQ.matches) return;
                 manualOverride = true;
-                const lid = Number(card.dataset.layer);
-                if (isMobileLayout()) {
-                    focusLayer(lid, true, false);
-                } else {
-                    focusLayer(lid, false, true);
-                }
+                focusLayer(Number(card.dataset.layer), false);
             });
-        }
-
-        // Mobile L-06..L-01 quick-jump tabs
-        for (const tab of layerTabs) {
-            tab.addEventListener("click", () => {
-                manualOverride = true;
-                focusLayer(Number(tab.dataset.layerTab), true, false);
-            });
-        }
-
-        // Sync horizontal mobile swipe deck with the 3D watch right above it
-        if (layerCardsWrap) {
-            let deckScrollTimer = null;
-            layerCardsWrap.addEventListener(
-                "scroll",
-                () => {
-                    if (!isMobileLayout()) return;
-                    if (deckScrollTimer) clearTimeout(deckScrollTimer);
-                    deckScrollTimer = setTimeout(() => {
-                        const wrapLeft = layerCardsWrap.scrollLeft;
-                        const wrapMid = wrapLeft + layerCardsWrap.clientWidth * 0.35;
-                        let bestId = 0;
-                        let bestDist = Infinity;
-                        for (const card of layerCards) {
-                            const cardMid = (card.offsetLeft - layerCardsWrap.offsetLeft) + card.offsetWidth * 0.5;
-                            const dist = Math.abs(cardMid - wrapMid);
-                            if (dist < bestDist) {
-                                bestDist = dist;
-                                bestId = Number(card.dataset.layer);
-                            }
-                        }
-                        if (bestId && bestId !== activeLayerId) {
-                            manualOverride = true;
-                            setActiveLayerUI(bestId);
-                            calibre.setActiveLayer(bestId);
-                            if (calibre.getState().targetExplode < 0.85) {
-                                calibre.setExplode(1);
-                            }
-                        }
-                    }, 90);
-                },
-                { passive: true }
-            );
         }
 
         // Projected pin clicks
         for (const [id, pin] of pinMap.entries()) {
             pin.addEventListener("click", () => {
                 manualOverride = true;
-                focusLayer(id, true, false);
+                focusLayer(id, true);
             });
         }
 
@@ -324,9 +249,6 @@ if (calibreCanvas) {
                 if (next === 0) {
                     setActiveLayerUI(0);
                     calibre.setActiveLayer(0);
-                } else if (isMobileLayout() && activeLayerId === 0) {
-                    setActiveLayerUI(6);
-                    calibre.setActiveLayer(6);
                 }
             });
         }
@@ -334,19 +256,6 @@ if (calibreCanvas) {
         // Hero "Explode view" CTA
         if (explodeCta) {
             explodeCta.addEventListener("click", () => {
-                if (isMobileLayout()) {
-                    manualOverride = true;
-                    calibre.setExplode(1);
-                    setActiveLayerUI(6);
-                    calibre.setActiveLayer(6);
-                    scrollDeckToLayer(6);
-                    const target = stageSection || anatomyTrack;
-                    target?.scrollIntoView({
-                        behavior: prefersReducedMotion ? "auto" : "smooth",
-                        block: "start",
-                    });
-                    return;
-                }
                 manualOverride = false;
                 calibre.setExplode(1);
                 if (anatomyTrack) {
@@ -358,7 +267,7 @@ if (calibreCanvas) {
             });
         }
 
-        // Speed buttons (1x Real-time vs 0.2x Slow-Mo)
+        // Speed buttons (1x vs 0.2x Slow)
         for (const btn of speedBtns) {
             btn.addEventListener("click", () => {
                 const spd = parseFloat(btn.dataset.speed || "1");
@@ -394,42 +303,18 @@ if (calibreCanvas) {
             });
         }
 
-        // On mobile, "Layers" nav link scrolls straight to the paired 3D watch + layer deck
-        const layersNavLink = document.querySelector('.site-nav a[data-nav="anatomy"]');
-        if (layersNavLink && stageSection) {
-            layersNavLink.addEventListener("click", (e) => {
-                if (!isMobileLayout()) return;
-                e.preventDefault();
-                manualOverride = true;
-                if (calibre.getState().targetExplode < 0.85) {
-                    calibre.setExplode(1);
-                }
-                if (activeLayerId === 0) {
-                    setActiveLayerUI(6);
-                    calibre.setActiveLayer(6);
-                }
-                stageSection.scrollIntoView({
-                    behavior: prefersReducedMotion ? "auto" : "smooth",
-                    block: "start",
-                });
-            });
-        }
-
         // Scroll-driven choreography on desktop (smoothly explodes as #anatomy enters)
         const updateFromScroll = () => {
-            if (window.innerWidth <= 1080) return;
-            if (!anatomyTrack) return;
+            if (!desktopMQ.matches || !anatomyTrack) return;
 
             const rect = anatomyTrack.getBoundingClientRect();
             const vh = window.innerHeight;
 
-            // If user scrolled all the way back to top, release manual override so hero re-assembles smoothly
             if (window.scrollY < 40 && initExplodeParam === null) {
                 manualOverride = false;
             }
             if (manualOverride) return;
 
-            // Progress 0 at top of page -> 1 once anatomy header reaches upper third
             const startY = vh * 0.92;
             const endY = vh * 0.22;
             const raw = (startY - rect.top) / (startY - endY);
@@ -444,7 +329,6 @@ if (calibreCanvas) {
                 return;
             }
 
-            // Highlight whichever layer card sits closest to viewport center
             const mid = vh * 0.48;
             let bestId = 0;
             let bestDist = Infinity;
@@ -469,6 +353,26 @@ if (calibreCanvas) {
         if (initExplodeParam === null) {
             updateFromScroll();
         }
+    };
+
+    if (desktopMQ.matches) {
+        bootDesktopCalibre();
+    }
+
+    const onViewportChange = (e) => {
+        if (e.matches) {
+            if (!calibreBooted) {
+                bootDesktopCalibre();
+            } else if (calibreInstance && !prefersReducedMotion) {
+                calibreInstance.setPlaying(true);
+            }
+        } else if (calibreInstance) {
+            calibreInstance.setPlaying(false);
+        }
+    };
+
+    if (desktopMQ.addEventListener) {
+        desktopMQ.addEventListener("change", onViewportChange);
     }
 }
 
