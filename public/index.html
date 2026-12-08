@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/site.css?v=5">
+    <link rel="stylesheet" href="/css/site.css?v=6">
     <script src="https://www.google.com/recaptcha/api.js?render=6Le-PbkUAAAAALW0d-FK732SvEpsKxrOT75lLZK" async defer></script>
 </head>
 <body>
@@ -55,162 +55,65 @@
             <div class="hero-glow" aria-hidden="true"></div>
             <div class="wrap calibre-layout">
 
-                <!-- LEFT COLUMN: Hero + 6 Exploded AI Product Engineering Layers -->
-                <div class="calibre-narrative">
-                    <div class="hero-block" data-calibre-step="0">
-                        <p class="eyebrow">
-                            <span class="pulse-dot" aria-hidden="true"></span>
-                            <span>Staff Software Engineer</span>
-                            <span class="eyebrow-sep" aria-hidden="true">/</span>
-                            <span>AI-Native Product Engineering</span>
-                        </p>
+                <!-- HERO BLOCK (Desktop col 1 row 1, Mobile row 1) -->
+                <div class="hero-block" data-calibre-step="0">
+                    <p class="eyebrow">
+                        <span class="pulse-dot" aria-hidden="true"></span>
+                        <span>Staff Software Engineer</span>
+                        <span class="eyebrow-sep" aria-hidden="true">/</span>
+                        <span>AI Product Engineering</span>
+                    </p>
 
-                        <h1>
-                            I build <em>AI products</em>,<br>
-                            end to end.
-                        </h1>
+                    <h1>
+                        I build <em>AI products</em>,<br>
+                        end to end.
+                    </h1>
 
-                        <p class="lede">
-                            Designing agent harnesses, eval systems, and high-trust interfaces where models do real work.
-                        </p>
+                    <p class="lede">
+                        Designing agent harnesses, eval systems, and high-trust interfaces where models do real work.
+                    </p>
 
-                        <div class="hero-actions">
-                            <button class="btn-ivory" id="explodeCta" type="button">
-                                <span>Explode view</span>
-                                <svg class="icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                    <path d="M8 2.5v11m0 0L4.25 9.75M8 13.5l3.75-3.75" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </button>
-                            <button class="btn-glass" id="resumeBtn" type="button" data-resume-trigger>
-                                <span>Download résumé</span>
-                                <svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                    <path d="M8 2.5v7.75m0 0L4.75 7M8 10.25 11.25 7M2.75 13.25h10.5" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </button>
-                        </div>
-
-                        <div class="hero-links">
-                            <a class="inline-link" href="#principles">
-                                <span>Principles</span>
-                                <span class="arrow" aria-hidden="true">↓</span>
-                            </a>
-                            <span class="dot-sep" aria-hidden="true"></span>
-                            <a class="inline-link" href="#contact">
-                                <span>Get in touch</span>
-                                <span class="arrow" aria-hidden="true">→</span>
-                            </a>
-                        </div>
-
-                        <p class="form-error" id="resumeError" role="alert" hidden></p>
-
-                        <form id="resumeForm" method="post" action="/download-resume" class="visually-hidden" aria-hidden="true" tabindex="-1">
-                            <input type="hidden" name="token" id="resumeToken">
-                        </form>
-
-                        <p class="scroll-cue">
-                            <span class="scroll-cue-line" aria-hidden="true"></span>
-                            <span>Scroll to explode · Drag to orbit</span>
-                        </p>
+                    <div class="hero-actions">
+                        <button class="btn-ivory" id="explodeCta" type="button">
+                            <span>Explode view</span>
+                            <svg class="icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <path d="M8 2.5v11m0 0L4.25 9.75M8 13.5l3.75-3.75" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                        <button class="btn-glass" id="resumeBtn" type="button" data-resume-trigger>
+                            <span>Download résumé</span>
+                            <svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <path d="M8 2.5v7.75m0 0L4.75 7M8 10.25 11.25 7M2.75 13.25h10.5" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
                     </div>
 
-                    <!-- EXPLODED ANATOMY CHAPTERS (L-06 top down to L-01 base) -->
-                    <div class="anatomy-track" id="anatomy">
-                        <div class="anatomy-intro">
-                            <span class="section-index">Architecture</span>
-                            <h2>Six layers.<br><em>No</em> framework noise.</h2>
-                            <p>Frameworks change constantly. Good AI products come down to six layers working together. Scroll or select any layer to inspect it.</p>
-                        </div>
-
-                        <div class="layer-cards" role="list">
-                            <button class="layer-card" type="button" data-layer="6" data-calibre-step="6" role="listitem">
-                                <div class="layer-card-head">
-                                    <span class="layer-code">L-06</span>
-                                    <span class="layer-part">Sapphire Crystal &amp; Bezel</span>
-                                </div>
-                                <h3>AI Product Craft</h3>
-                                <p>Streaming interfaces, verifiable outputs, and human-in-the-loop controls that make probabilistic models clear and easy to trust.</p>
-                                <div class="layer-tags">
-                                    <span>Streaming UX</span>
-                                    <span>Human-in-the-loop</span>
-                                    <span>Verification</span>
-                                </div>
-                            </button>
-
-                            <button class="layer-card" type="button" data-layer="5" data-calibre-step="5" role="listitem">
-                                <div class="layer-card-head">
-                                    <span class="layer-code">L-05</span>
-                                    <span class="layer-part">Bridges &amp; Screws</span>
-                                </div>
-                                <h3>Generalized Agent Harnesses</h3>
-                                <p>Reusable agent loops with typed tool contracts, clean context assembly, explicit state, and predictable recovery.</p>
-                                <div class="layer-tags">
-                                    <span>Agent Loops</span>
-                                    <span>Tool Contracts</span>
-                                    <span>Context</span>
-                                </div>
-                            </button>
-
-                            <button class="layer-card" type="button" data-layer="4" data-calibre-step="4" role="listitem">
-                                <div class="layer-card-head">
-                                    <span class="layer-code">L-04</span>
-                                    <span class="layer-part">Balance Wheel &amp; Hairspring</span>
-                                </div>
-                                <h3>Eval-Driven Reliability</h3>
-                                <p>Golden datasets, automated graders, regression gates, and trace review to keep quality and safety steady across model updates.</p>
-                                <div class="layer-tags">
-                                    <span>Eval Suites</span>
-                                    <span>Graders</span>
-                                    <span>Trace Review</span>
-                                </div>
-                            </button>
-
-                            <button class="layer-card" type="button" data-layer="3" data-calibre-step="3" role="listitem">
-                                <div class="layer-card-head">
-                                    <span class="layer-code">L-03</span>
-                                    <span class="layer-part">Lever Escapement</span>
-                                </div>
-                                <h3>AI-Native Engineering</h3>
-                                <p>Spec-driven coding workflows, automated verification, and clear design standards that multiply team output.</p>
-                                <div class="layer-tags">
-                                    <span>Spec-Driven</span>
-                                    <span>Verification</span>
-                                    <span>Team Leverage</span>
-                                </div>
-                            </button>
-
-                            <button class="layer-card" type="button" data-layer="2" data-calibre-step="2" role="listitem">
-                                <div class="layer-card-head">
-                                    <span class="layer-code">L-02</span>
-                                    <span class="layer-part">Gear Train &amp; Bearings</span>
-                                </div>
-                                <h3>Sensitive Data &amp; Grounding</h3>
-                                <p>Permission-scoped retrieval, strict data boundaries, and policy guardrails for AI working over private, individualized context.</p>
-                                <div class="layer-tags">
-                                    <span>Access Control</span>
-                                    <span>Personalization</span>
-                                    <span>Grounding</span>
-                                </div>
-                            </button>
-
-                            <button class="layer-card" type="button" data-layer="1" data-calibre-step="1" role="listitem">
-                                <div class="layer-card-head">
-                                    <span class="layer-code">L-01</span>
-                                    <span class="layer-part">Mainspring &amp; Mainplate</span>
-                                </div>
-                                <h3>Production Inference</h3>
-                                <p>Model routing, latency and cost budgets, streaming gateways, and graceful fallbacks under real traffic.</p>
-                                <div class="layer-tags">
-                                    <span>Routing</span>
-                                    <span>Latency &amp; Cost</span>
-                                    <span>Fallbacks</span>
-                                </div>
-                            </button>
-                        </div>
+                    <div class="hero-links">
+                        <a class="inline-link" href="#principles">
+                            <span>Principles</span>
+                            <span class="arrow" aria-hidden="true">↓</span>
+                        </a>
+                        <span class="dot-sep" aria-hidden="true"></span>
+                        <a class="inline-link" href="#contact">
+                            <span>Get in touch</span>
+                            <span class="arrow" aria-hidden="true">→</span>
+                        </a>
                     </div>
+
+                    <p class="form-error" id="resumeError" role="alert" hidden></p>
+
+                    <form id="resumeForm" method="post" action="/download-resume" class="visually-hidden" aria-hidden="true" tabindex="-1">
+                        <input type="hidden" name="token" id="resumeToken">
+                    </form>
+
+                    <p class="scroll-cue">
+                        <span class="scroll-cue-line" aria-hidden="true"></span>
+                        <span>Scroll to explode · Drag to orbit</span>
+                    </p>
                 </div>
 
-                <!-- RIGHT COLUMN: Sticky Full-Height Interactive 3D Watch Stage -->
-                <div class="calibre-stage-col">
+                <!-- INTERACTIVE 3D WATCH STAGE (Desktop col 2 sticky full span, Mobile row 2) -->
+                <div class="calibre-stage-col" id="stageSection">
                     <div class="calibre-stage" id="calibreStage">
                         <span class="corner corner--tl" aria-hidden="true"></span>
                         <span class="corner corner--tr" aria-hidden="true"></span>
@@ -236,6 +139,11 @@
 
                         <svg id="calloutSvg" class="callout-svg" aria-hidden="true"></svg>
                         <div id="calloutPins" class="callout-pins" aria-label="Exploded calibre layers"></div>
+
+                        <div class="stage-active-pill" id="stageActivePill" aria-live="polite" hidden>
+                            <span class="stage-active-code" id="stageActiveCode">L-06</span>
+                            <span class="stage-active-name" id="stageActiveName">AI Product Craft</span>
+                        </div>
 
                         <div class="webgl-fallback" id="webglFallback" hidden>
                             <p>Interactive 3D view requires WebGL.</p>
@@ -266,6 +174,110 @@
                                 </button>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- EXPLODED ANATOMY CHAPTERS (Desktop col 1 row 2, Mobile row 3 live-linked deck) -->
+                <div class="anatomy-track" id="anatomy">
+                    <div class="anatomy-intro">
+                        <span class="section-index">Architecture</span>
+                        <h2>Six layers. <br><em>No</em> framework noise.</h2>
+                        <p><span class="hint-desktop">Frameworks change constantly. Good AI products come down to six layers working together. Scroll or select any layer to inspect it.</span><span class="hint-mobile">Tap a layer or swipe below to highlight it above.</span></p>
+                    </div>
+
+                    <div class="layer-tabs" role="tablist" aria-label="Select architecture layer">
+                        <button class="layer-tab" type="button" role="tab" data-layer-tab="6" aria-selected="false">L-06</button>
+                        <button class="layer-tab" type="button" role="tab" data-layer-tab="5" aria-selected="false">L-05</button>
+                        <button class="layer-tab" type="button" role="tab" data-layer-tab="4" aria-selected="false">L-04</button>
+                        <button class="layer-tab" type="button" role="tab" data-layer-tab="3" aria-selected="false">L-03</button>
+                        <button class="layer-tab" type="button" role="tab" data-layer-tab="2" aria-selected="false">L-02</button>
+                        <button class="layer-tab" type="button" role="tab" data-layer-tab="1" aria-selected="false">L-01</button>
+                    </div>
+
+                    <div class="layer-cards" id="layerCards" role="list">
+                        <button class="layer-card" type="button" data-layer="6" data-calibre-step="6" role="listitem">
+                            <div class="layer-card-head">
+                                <span class="layer-code">L-06</span>
+                                <span class="layer-part">Sapphire Crystal &amp; Bezel</span>
+                            </div>
+                            <h3>AI Product Craft</h3>
+                            <p>Streaming interfaces, verifiable outputs, and human-in-the-loop controls that make probabilistic models clear and easy to trust.</p>
+                            <div class="layer-tags">
+                                <span>Streaming UX</span>
+                                <span>Human-in-the-loop</span>
+                                <span>Verification</span>
+                            </div>
+                        </button>
+
+                        <button class="layer-card" type="button" data-layer="5" data-calibre-step="5" role="listitem">
+                            <div class="layer-card-head">
+                                <span class="layer-code">L-05</span>
+                                <span class="layer-part">Bridges &amp; Screws</span>
+                            </div>
+                            <h3>Generalized Agent Harnesses</h3>
+                            <p>Reusable agent loops with typed tool contracts, clean context assembly, explicit state, and predictable recovery.</p>
+                            <div class="layer-tags">
+                                <span>Agent Loops</span>
+                                <span>Tool Contracts</span>
+                                <span>Context</span>
+                            </div>
+                        </button>
+
+                        <button class="layer-card" type="button" data-layer="4" data-calibre-step="4" role="listitem">
+                            <div class="layer-card-head">
+                                <span class="layer-code">L-04</span>
+                                <span class="layer-part">Balance Wheel &amp; Hairspring</span>
+                            </div>
+                            <h3>Eval-Driven Reliability</h3>
+                            <p>Golden datasets, automated graders, regression gates, and trace review to keep quality and safety steady across model updates.</p>
+                            <div class="layer-tags">
+                                <span>Eval Suites</span>
+                                <span>Graders</span>
+                                <span>Trace Review</span>
+                            </div>
+                        </button>
+
+                        <button class="layer-card" type="button" data-layer="3" data-calibre-step="3" role="listitem">
+                            <div class="layer-card-head">
+                                <span class="layer-code">L-03</span>
+                                <span class="layer-part">Lever Escapement</span>
+                            </div>
+                            <h3>AI-Native Engineering</h3>
+                            <p>Spec-driven coding workflows, automated verification, and clear design standards that multiply team output.</p>
+                            <div class="layer-tags">
+                                <span>Spec-Driven</span>
+                                <span>Verification</span>
+                                <span>Team Leverage</span>
+                            </div>
+                        </button>
+
+                        <button class="layer-card" type="button" data-layer="2" data-calibre-step="2" role="listitem">
+                            <div class="layer-card-head">
+                                <span class="layer-code">L-02</span>
+                                <span class="layer-part">Gear Train &amp; Bearings</span>
+                            </div>
+                            <h3>Sensitive Data &amp; Grounding</h3>
+                            <p>Permission-scoped retrieval, strict data boundaries, and policy guardrails for AI working over private, individualized context.</p>
+                            <div class="layer-tags">
+                                <span>Access Control</span>
+                                <span>Personalization</span>
+                                <span>Grounding</span>
+                            </div>
+                        </button>
+
+                        <button class="layer-card" type="button" data-layer="1" data-calibre-step="1" role="listitem">
+                            <div class="layer-card-head">
+                                <span class="layer-code">L-01</span>
+                                <span class="layer-part">Mainspring &amp; Mainplate</span>
+                            </div>
+                            <h3>Production Inference</h3>
+                            <p>Model routing, latency and cost budgets, streaming gateways, and graceful fallbacks under real traffic.</p>
+                            <div class="layer-tags">
+                                <span>Routing</span>
+                                <span>Latency &amp; Cost</span>
+                                <span>Fallbacks</span>
+                            </div>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -513,6 +525,6 @@
         </div>
     </footer>
 
-    <script type="module" src="/js/site.js?v=5"></script>
+    <script type="module" src="/js/site.js?v=6"></script>
 </body>
 </html>

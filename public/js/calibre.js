@@ -1178,13 +1178,15 @@ export function initCalibre(canvas, callbacks = {}) {
     const BASE_HOUR = (10 + 10 / 60) * (TWO_PI / 12);
     const BASE_MIN = 10 * (TWO_PI / 60);
 
-    // Drag-to-orbit on the canvas
+    // Drag-to-orbit on the canvas (touch-friendly so vertical page scroll stays native)
     const onPointerDown = (e) => {
         if (e.button !== 0 && e.pointerType === "mouse") return;
         state.dragging = true;
         state.lastX = e.clientX;
         state.lastY = e.clientY;
-        canvas.setPointerCapture?.(e.pointerId);
+        if (e.pointerType !== "touch") {
+            canvas.setPointerCapture?.(e.pointerId);
+        }
         canvas.style.cursor = "grabbing";
     };
 
@@ -1194,6 +1196,12 @@ export function initCalibre(canvas, callbacks = {}) {
         const dy = e.clientY - state.lastY;
         state.lastX = e.clientX;
         state.lastY = e.clientY;
+        if (e.pointerType === "touch") {
+            // Let vertical swipes scroll the page naturally; use horizontal swipes to orbit
+            if (Math.abs(dy) > Math.abs(dx) * 1.25) return;
+            state.targetOrbitAzimuth += dx * 0.009;
+            return;
+        }
         state.targetOrbitAzimuth += dx * 0.0075;
         state.targetOrbitElevation = Math.max(
             -0.55,
@@ -1204,20 +1212,28 @@ export function initCalibre(canvas, callbacks = {}) {
     const onPointerUp = (e) => {
         if (!state.dragging) return;
         state.dragging = false;
-        canvas.releasePointerCapture?.(e.pointerId);
+        if (e.pointerId !== undefined) {
+            try {
+                canvas.releasePointerCapture?.(e.pointerId);
+            } catch {
+                // ignore if pointer wasn't captured
+            }
+        }
         canvas.style.cursor = "grab";
     };
 
     canvas.style.cursor = "grab";
     canvas.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
 
-    // Resize handling
+    // Resize handling (ResizeObserver keeps mobile & orientation changes pixel-exact)
     let width = 800;
     let height = 600;
     const resize = () => {
-        const rect = canvas.getBoundingClientRect();
+        const host = canvas.parentElement || canvas;
+        const rect = host.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         width = rect.width;
         height = rect.height;
@@ -1227,6 +1243,10 @@ export function initCalibre(canvas, callbacks = {}) {
     };
     resize();
     window.addEventListener("resize", resize);
+    if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
+        const ro = new ResizeObserver(resize);
+        ro.observe(canvas.parentElement);
+    }
 
     // Smooth step helper for realistic escapement tooth impulse
     const smoothstep = (e0, e1, x) => {
@@ -1338,28 +1358,30 @@ export function initCalibre(canvas, callbacks = {}) {
 
         /* ---- 3. Cinematic Camera Choreography ---- */
         const aspect = width / Math.max(1, height);
+        const isCompact = width < 520;
         const isNarrow = aspect < 0.98;
-        const aspectComp = isNarrow ? 0.98 / Math.max(0.62, aspect) : 1.0;
+        const aspectComp = isNarrow ? 0.98 / Math.max(0.66, aspect) : 1.0;
+        const compactZoom = isCompact ? (1.19 + ex * 0.09) : 1.0;
 
-        let baseRadius = (10.7 + ex * 4.85) * aspectComp;
+        let baseRadius = (10.7 + ex * 4.85) * aspectComp * compactZoom;
         let basePolar = 0.64 + ex * 0.54; // dramatic 3/4 cinema elevation that reveals every separated layer clearly
         let baseAzimuth = 0.20 + ex * 0.44 + (state.playing ? Math.sin(state.simTime * 0.18) * 0.07 : 0);
 
         if (state.preset === "dial") {
             basePolar = 0.18;
-            baseRadius = (10.2 + ex * 3.4) * aspectComp;
+            baseRadius = (10.2 + ex * 3.4) * aspectComp * compactZoom;
         } else if (state.preset === "side") {
             basePolar = 1.38;
-            baseRadius = (11.2 + ex * 4.0) * aspectComp;
+            baseRadius = (11.2 + ex * 4.0) * aspectComp * compactZoom;
         }
 
         const az = baseAzimuth + state.orbitAzimuth;
         const pol = Math.max(0.16, Math.min(1.48, basePolar + state.orbitElevation));
 
-        const dockBiasY = isNarrow ? -0.58 : -0.30;
+        const dockBiasY = isCompact ? (-0.64 - ex * 0.24) : isNarrow ? -0.52 : -0.30;
         if (state.activeLayer > 0) {
             const focusedGroup = layerGroups[state.activeLayer - 1];
-            lookTarget.set(0, focusedGroup.position.y * 0.36 + dockBiasY, 0);
+            lookTarget.set(0, focusedGroup.position.y * (isCompact ? 0.26 : 0.36) + dockBiasY, 0);
             baseRadius *= 0.97;
         } else {
             lookTarget.set(0, dockBiasY, 0);

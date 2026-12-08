@@ -1,5 +1,5 @@
 /* wheelmaker.dev — Calibre WM-26 controller, scroll choreography, spotlight & forms. */
-import { CALIBRE_LAYERS, initCalibre } from "./calibre.js?v=5";
+import { CALIBRE_LAYERS, initCalibre } from "./calibre.js?v=6";
 
 const yearEl = document.getElementById("year");
 if (yearEl) {
@@ -27,9 +27,18 @@ if (calibreCanvas) {
     const calloutPinsWrap = document.getElementById("calloutPins");
     const webglFallback = document.getElementById("webglFallback");
     const anatomyTrack = document.getElementById("anatomy");
+    const stageSection = document.getElementById("stageSection");
+    const layerCardsWrap = document.getElementById("layerCards");
     const layerCards = Array.from(document.querySelectorAll(".layer-card[data-layer]"));
+    const layerTabs = Array.from(document.querySelectorAll(".layer-tab[data-layer-tab]"));
+    const stageActivePill = document.getElementById("stageActivePill");
+    const stageActiveCode = document.getElementById("stageActiveCode");
+    const stageActiveName = document.getElementById("stageActiveName");
     const speedBtns = Array.from(document.querySelectorAll("[data-speed]"));
     const presetBtns = Array.from(document.querySelectorAll("[data-preset]"));
+
+    const layerById = new Map(CALIBRE_LAYERS.map((l) => [l.id, l]));
+    const isMobileLayout = () => window.innerWidth <= 1080;
 
     let manualOverride = false;
     let activeLayerId = 0;
@@ -86,8 +95,23 @@ if (calibreCanvas) {
         for (const card of layerCards) {
             card.classList.toggle("is-active", Number(card.dataset.layer) === layerId);
         }
+        for (const tab of layerTabs) {
+            const active = Number(tab.dataset.layerTab) === layerId;
+            tab.classList.toggle("is-active", active);
+            tab.setAttribute("aria-selected", active ? "true" : "false");
+        }
         for (const [id, pin] of pinMap.entries()) {
             pin.classList.toggle("is-active", id === layerId);
+        }
+        if (stageActivePill) {
+            const info = layerById.get(layerId);
+            if (info) {
+                if (stageActiveCode) stageActiveCode.textContent = info.code;
+                if (stageActiveName) stageActiveName.textContent = info.discipline;
+                stageActivePill.hidden = false;
+            } else {
+                stageActivePill.hidden = true;
+            }
         }
     };
 
@@ -165,6 +189,17 @@ if (calibreCanvas) {
         if (webglFallback) webglFallback.hidden = false;
         calibreCanvas.hidden = true;
     } else {
+        const scrollDeckToLayer = (layerId, instant = false) => {
+            if (!layerCardsWrap || !isMobileLayout()) return;
+            const targetCard = layerCards.find((c) => Number(c.dataset.layer) === layerId);
+            if (!targetCard) return;
+            const left = targetCard.offsetLeft - layerCardsWrap.offsetLeft;
+            layerCardsWrap.scrollTo({
+                left: Math.max(0, left),
+                behavior: instant || prefersReducedMotion ? "auto" : "smooth",
+            });
+        };
+
         // Support deep-link preview params (?explode=1&layer=4)
         const urlParams = new URLSearchParams(window.location.search);
         const initExplodeParam = urlParams.get("explode");
@@ -180,11 +215,12 @@ if (calibreCanvas) {
             if (lid >= 1 && lid <= 6) {
                 calibre.setActiveLayer(lid);
                 setActiveLayerUI(lid);
+                requestAnimationFrame(() => scrollDeckToLayer(lid, true));
             }
         }
 
-        const focusLayer = (layerId, scrollToCard = false) => {
-            const next = activeLayerId === layerId && !scrollToCard ? 0 : layerId;
+        const focusLayer = (layerId, scrollToCard = false, toggleable = true) => {
+            const next = toggleable && activeLayerId === layerId && !scrollToCard ? 0 : layerId;
             setActiveLayerUI(next);
             calibre.setActiveLayer(next);
             if (next > 0 && calibre.getState().targetExplode < 0.85) {
@@ -192,8 +228,12 @@ if (calibreCanvas) {
                 calibre.setExplode(1);
             }
             if (scrollToCard && next > 0) {
-                const targetCard = layerCards.find((c) => Number(c.dataset.layer) === next);
-                targetCard?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
+                if (isMobileLayout()) {
+                    scrollDeckToLayer(next);
+                } else {
+                    const targetCard = layerCards.find((c) => Number(c.dataset.layer) === next);
+                    targetCard?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
+                }
             }
         };
 
@@ -201,15 +241,63 @@ if (calibreCanvas) {
         for (const card of layerCards) {
             card.addEventListener("click", () => {
                 manualOverride = true;
-                focusLayer(Number(card.dataset.layer), false);
+                const lid = Number(card.dataset.layer);
+                if (isMobileLayout()) {
+                    focusLayer(lid, true, false);
+                } else {
+                    focusLayer(lid, false, true);
+                }
             });
+        }
+
+        // Mobile L-06..L-01 quick-jump tabs
+        for (const tab of layerTabs) {
+            tab.addEventListener("click", () => {
+                manualOverride = true;
+                focusLayer(Number(tab.dataset.layerTab), true, false);
+            });
+        }
+
+        // Sync horizontal mobile swipe deck with the 3D watch right above it
+        if (layerCardsWrap) {
+            let deckScrollTimer = null;
+            layerCardsWrap.addEventListener(
+                "scroll",
+                () => {
+                    if (!isMobileLayout()) return;
+                    if (deckScrollTimer) clearTimeout(deckScrollTimer);
+                    deckScrollTimer = setTimeout(() => {
+                        const wrapLeft = layerCardsWrap.scrollLeft;
+                        const wrapMid = wrapLeft + layerCardsWrap.clientWidth * 0.35;
+                        let bestId = 0;
+                        let bestDist = Infinity;
+                        for (const card of layerCards) {
+                            const cardMid = (card.offsetLeft - layerCardsWrap.offsetLeft) + card.offsetWidth * 0.5;
+                            const dist = Math.abs(cardMid - wrapMid);
+                            if (dist < bestDist) {
+                                bestDist = dist;
+                                bestId = Number(card.dataset.layer);
+                            }
+                        }
+                        if (bestId && bestId !== activeLayerId) {
+                            manualOverride = true;
+                            setActiveLayerUI(bestId);
+                            calibre.setActiveLayer(bestId);
+                            if (calibre.getState().targetExplode < 0.85) {
+                                calibre.setExplode(1);
+                            }
+                        }
+                    }, 90);
+                },
+                { passive: true }
+            );
         }
 
         // Projected pin clicks
         for (const [id, pin] of pinMap.entries()) {
             pin.addEventListener("click", () => {
                 manualOverride = true;
-                focusLayer(id, true);
+                focusLayer(id, true, false);
             });
         }
 
@@ -236,13 +324,29 @@ if (calibreCanvas) {
                 if (next === 0) {
                     setActiveLayerUI(0);
                     calibre.setActiveLayer(0);
+                } else if (isMobileLayout() && activeLayerId === 0) {
+                    setActiveLayerUI(6);
+                    calibre.setActiveLayer(6);
                 }
             });
         }
 
-        // Hero "Explode the movement" CTA
+        // Hero "Explode view" CTA
         if (explodeCta) {
             explodeCta.addEventListener("click", () => {
+                if (isMobileLayout()) {
+                    manualOverride = true;
+                    calibre.setExplode(1);
+                    setActiveLayerUI(6);
+                    calibre.setActiveLayer(6);
+                    scrollDeckToLayer(6);
+                    const target = stageSection || anatomyTrack;
+                    target?.scrollIntoView({
+                        behavior: prefersReducedMotion ? "auto" : "smooth",
+                        block: "start",
+                    });
+                    return;
+                }
                 manualOverride = false;
                 calibre.setExplode(1);
                 if (anatomyTrack) {
@@ -287,6 +391,27 @@ if (calibreCanvas) {
                     "aria-label",
                     nextPlaying ? "Pause movement" : "Play movement"
                 );
+            });
+        }
+
+        // On mobile, "Layers" nav link scrolls straight to the paired 3D watch + layer deck
+        const layersNavLink = document.querySelector('.site-nav a[data-nav="anatomy"]');
+        if (layersNavLink && stageSection) {
+            layersNavLink.addEventListener("click", (e) => {
+                if (!isMobileLayout()) return;
+                e.preventDefault();
+                manualOverride = true;
+                if (calibre.getState().targetExplode < 0.85) {
+                    calibre.setExplode(1);
+                }
+                if (activeLayerId === 0) {
+                    setActiveLayerUI(6);
+                    calibre.setActiveLayer(6);
+                }
+                stageSection.scrollIntoView({
+                    behavior: prefersReducedMotion ? "auto" : "smooth",
+                    block: "start",
+                });
             });
         }
 
