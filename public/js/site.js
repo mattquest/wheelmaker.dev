@@ -1,5 +1,5 @@
 /* wheelmaker.dev — Calibre WM-26 controller, scroll choreography, spotlight & forms. */
-import { CALIBRE_LAYERS, initCalibre } from "./calibre.js?v=4";
+import { CALIBRE_LAYERS, initCalibre } from "./calibre.js?v=5";
 
 const yearEl = document.getElementById("year");
 if (yearEl) {
