@@ -1,581 +1,648 @@
-/* wheelmaker.dev — vanilla JS. Precision horological canvas + spotlight + forms. */
-(function () {
-    "use strict";
+/* wheelmaker.dev — Calibre WM-26 controller, scroll choreography, spotlight & forms. */
+import { CALIBRE_LAYERS, initCalibre } from "./calibre.js?v=3";
 
-    var yearEl = document.getElementById("year");
-    if (yearEl) {
-        yearEl.textContent = String(new Date().getFullYear());
-    }
+const yearEl = document.getElementById("year");
+if (yearEl) {
+    yearEl.textContent = String(new Date().getFullYear());
+}
 
-    var prefersReducedMotion =
-        window.matchMedia &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const prefersReducedMotion =
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    /* ---- Interactive Wheelmaker Precision Escapement Canvas ---- */
-    var canvas = document.getElementById("wheelCanvas");
-    var degEl = document.getElementById("wheelDeg");
+/* ==================== 3D CALIBRE ORCHESTRATION ==================== */
 
-    if (canvas && canvas.getContext) {
-        var ctx = canvas.getContext("2d");
-        var angle = 0.74; // calibrated resting angle (~42.4 deg)
-        var targetTiltX = 0;
-        var targetTiltY = 0;
-        var tiltX = 0;
-        var tiltY = 0;
-        var hoverBoost = 0;
-        var targetBoost = 0;
-        var rafId = null;
+const calibreCanvas = document.getElementById("calibreCanvas");
+if (calibreCanvas) {
+    const hudModeLabel = document.getElementById("hudModeLabel");
+    const hudBeat = document.getElementById("hudBeat");
+    const hudAngle = document.getElementById("hudAngle");
+    const hudExplodePct = document.getElementById("hudExplodePct");
+    const explodeSlider = document.getElementById("explodeSlider");
+    const toggleExplodeBtn = document.getElementById("toggleExplodeBtn");
+    const explodeCta = document.getElementById("explodeCta");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const playPauseLabel = document.getElementById("playPauseLabel");
+    const calloutSvg = document.getElementById("calloutSvg");
+    const calloutPinsWrap = document.getElementById("calloutPins");
+    const webglFallback = document.getElementById("webglFallback");
+    const anatomyTrack = document.getElementById("anatomy");
+    const layerCards = Array.from(document.querySelectorAll(".layer-card[data-layer]"));
+    const speedBtns = Array.from(document.querySelectorAll("[data-speed]"));
+    const presetBtns = Array.from(document.querySelectorAll("[data-preset]"));
 
-        var resizeCanvas = function () {
-            var rect = canvas.getBoundingClientRect();
-            if (!rect.width || !rect.height) return;
-            var dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = Math.round(rect.width * dpr);
-            canvas.height = Math.round(rect.height * dpr);
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        };
+    let manualOverride = false;
+    let activeLayerId = 0;
 
-        var drawWheel = function (t) {
-            var rect = canvas.getBoundingClientRect();
-            var w = rect.width;
-            var h = rect.height;
-            if (!w || !h) return;
+    // Build interactive 2D projected callout pins & SVG leader lines for layers 1..6
+    const pinMap = new Map();
+    const lineMap = new Map();
+    const dotMap = new Map();
+    const SVG_NS = "http://www.w3.org/2000/svg";
 
-            ctx.clearRect(0, 0, w, h);
+    if (calloutPinsWrap && calloutSvg) {
+        for (const layer of CALIBRE_LAYERS) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "callout-pin";
+            btn.dataset.layer = String(layer.id);
+            btn.innerHTML = `<span class="pin-code">${layer.code}</span><span>${layer.short || layer.discipline}</span>`;
+            calloutPinsWrap.appendChild(btn);
+            pinMap.set(layer.id, btn);
 
-            var cx = w * 0.5 + tiltX * 10;
-            var cy = h * 0.5 + tiltY * 10;
-            var R = Math.min(w, h) * 0.37;
+            const line = document.createElementNS(SVG_NS, "line");
+            line.setAttribute("stroke", "rgba(224,122,71,0.52)");
+            line.setAttribute("stroke-width", "1");
+            line.setAttribute("opacity", "0");
+            calloutSvg.appendChild(line);
+            lineMap.set(layer.id, line);
 
-            // Subtle ambient glow behind the mechanism
-            var glow = ctx.createRadialGradient(cx, cy, R * 0.08, cx, cy, R * 1.18);
-            glow.addColorStop(0, "rgba(224, 122, 71, 0.13)");
-            glow.addColorStop(0.55, "rgba(224, 122, 71, 0.025)");
-            glow.addColorStop(1, "rgba(224, 122, 71, 0)");
-            ctx.fillStyle = glow;
-            ctx.beginPath();
-            ctx.arc(cx, cy, R * 1.18, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Static drafting crosshairs
-            ctx.strokeStyle = "rgba(244, 240, 232, 0.06)";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(cx - R * 1.16, cy);
-            ctx.lineTo(cx + R * 1.16, cy);
-            ctx.moveTo(cx, cy - R * 1.16);
-            ctx.lineTo(cx, cy + R * 1.16);
-            ctx.stroke();
-
-            // Outer calibrated bezel (static ticks)
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.strokeStyle = "rgba(244, 240, 232, 0.14)";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.arc(0, 0, R, 0, Math.PI * 2);
-            ctx.stroke();
-
-            for (var i = 0; i < 72; i++) {
-                var a = (i / 72) * Math.PI * 2;
-                var isCardinal = i % 18 === 0;
-                var isMajor = i % 6 === 0;
-                var len = isCardinal ? 11 : isMajor ? 7 : 3.5;
-                ctx.strokeStyle = isCardinal
-                    ? "rgba(240, 148, 100, 0.85)"
-                    : isMajor
-                      ? "rgba(244, 240, 232, 0.34)"
-                      : "rgba(244, 240, 232, 0.12)";
-                ctx.lineWidth = isCardinal ? 1.4 : 1;
-                ctx.beginPath();
-                ctx.moveTo(Math.cos(a) * (R - len), Math.sin(a) * (R - len));
-                ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R);
-                ctx.stroke();
-            }
-
-            // Rotating copper calibration arc on outer bezel
-            ctx.strokeStyle = "rgba(224, 122, 71, 0.82)";
-            ctx.lineWidth = 1.75;
-            ctx.beginPath();
-            ctx.arc(0, 0, R + 7, t * 0.45, t * 0.45 + Math.PI * 0.42);
-            ctx.stroke();
-
-            ctx.strokeStyle = "rgba(244, 240, 232, 0.20)";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.arc(0, 0, R + 7, t * 0.45 + Math.PI, t * 0.45 + Math.PI * 1.28);
-            ctx.stroke();
-
-            // Primary precision wheel (8 spokes + rim)
-            ctx.save();
-            ctx.rotate(t);
-            var rMid = R * 0.72;
-            ctx.strokeStyle = "rgba(244, 240, 232, 0.24)";
-            ctx.lineWidth = 1.15;
-            ctx.beginPath();
-            ctx.arc(0, 0, rMid, 0, Math.PI * 2);
-            ctx.stroke();
-
-            ctx.strokeStyle = "rgba(244, 240, 232, 0.09)";
-            ctx.setLineDash([2, 4]);
-            ctx.beginPath();
-            ctx.arc(0, 0, R * 0.85, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            for (var s = 0; s < 8; s++) {
-                var sa = (s / 8) * Math.PI * 2;
-                ctx.strokeStyle = s % 2 === 0
-                    ? "rgba(244, 240, 232, 0.26)"
-                    : "rgba(244, 240, 232, 0.11)";
-                ctx.lineWidth = s % 2 === 0 ? 1.2 : 0.9;
-                ctx.beginPath();
-                ctx.moveTo(Math.cos(sa) * (R * 0.18), Math.sin(sa) * (R * 0.18));
-                ctx.lineTo(Math.cos(sa) * rMid, Math.sin(sa) * rMid);
-                ctx.stroke();
-
-                // Rim pivot jewel on cardinal spokes
-                if (s % 2 === 0) {
-                    var px = Math.cos(sa) * rMid;
-                    var py = Math.sin(sa) * rMid;
-                    ctx.fillStyle = s === 0 ? "#f09464" : "#f4f0e8";
-                    ctx.beginPath();
-                    ctx.arc(px, py, s === 0 ? 3.2 : 2.1, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            }
-            ctx.restore();
-
-            // Counter-rotating inner balance ring
-            ctx.save();
-            ctx.rotate(-t * 1.45);
-            var rInner = R * 0.44;
-            ctx.strokeStyle = "rgba(224, 122, 71, 0.42)";
-            ctx.lineWidth = 1.1;
-            ctx.beginPath();
-            ctx.arc(0, 0, rInner, 0, Math.PI * 2);
-            ctx.stroke();
-
-            for (var k = 0; k < 24; k++) {
-                var ka = (k / 24) * Math.PI * 2;
-                ctx.strokeStyle = k % 6 === 0
-                    ? "rgba(240, 148, 100, 0.65)"
-                    : "rgba(244, 240, 232, 0.14)";
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.moveTo(Math.cos(ka) * (rInner - 4), Math.sin(ka) * (rInner - 4));
-                ctx.lineTo(Math.cos(ka) * (rInner + 3), Math.sin(ka) * (rInner + 3));
-                ctx.stroke();
-            }
-
-            // Inner orbital node
-            var ox = Math.cos(0.4) * rInner;
-            var oy = Math.sin(0.4) * rInner;
-            ctx.fillStyle = "#08080a";
-            ctx.strokeStyle = "#f09464";
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.arc(ox, oy, 4.2, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-            ctx.restore();
-
-            // Center escapement hub
-            ctx.fillStyle = "#0e0e11";
-            ctx.strokeStyle = "rgba(244, 240, 232, 0.42)";
-            ctx.lineWidth = 1.25;
-            ctx.beginPath();
-            ctx.arc(0, 0, R * 0.16, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = "#e07a47";
-            ctx.beginPath();
-            ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.restore();
-
-            if (degEl) {
-                var deg = ((t * 180) / Math.PI) % 360;
-                if (deg < 0) deg += 360;
-                degEl.textContent = deg.toFixed(1).padStart(5, "0") + "°";
-            }
-        };
-
-        var frame = canvas.parentElement;
-        if (frame && !prefersReducedMotion) {
-            frame.addEventListener("pointermove", function (e) {
-                var r = frame.getBoundingClientRect();
-                targetTiltX = ((e.clientX - r.left) / r.width - 0.5) * 2;
-                targetTiltY = ((e.clientY - r.top) / r.height - 0.5) * 2;
-                targetBoost = 1;
-            });
-            frame.addEventListener("pointerleave", function () {
-                targetTiltX = 0;
-                targetTiltY = 0;
-                targetBoost = 0;
-            });
-        }
-
-        resizeCanvas();
-        window.addEventListener("resize", function () {
-            resizeCanvas();
-            drawWheel(angle);
-        });
-
-        if (prefersReducedMotion) {
-            drawWheel(angle);
-        } else {
-            var last = performance.now();
-            var tick = function (now) {
-                var dt = Math.min((now - last) / 1000, 0.05);
-                last = now;
-                tiltX += (targetTiltX - tiltX) * 0.08;
-                tiltY += (targetTiltY - tiltY) * 0.08;
-                hoverBoost += (targetBoost - hoverBoost) * 0.06;
-                angle += dt * (0.14 + hoverBoost * 0.24);
-                drawWheel(angle);
-                rafId = requestAnimationFrame(tick);
-            };
-            drawWheel(angle);
-            rafId = requestAnimationFrame(tick);
-
-            document.addEventListener("visibilitychange", function () {
-                if (document.hidden && rafId) {
-                    cancelAnimationFrame(rafId);
-                    rafId = null;
-                } else if (!document.hidden && !rafId) {
-                    last = performance.now();
-                    rafId = requestAnimationFrame(tick);
-                }
-            });
+            const dot = document.createElementNS(SVG_NS, "circle");
+            dot.setAttribute("r", "3");
+            dot.setAttribute("fill", "#f29868");
+            dot.setAttribute("opacity", "0");
+            calloutSvg.appendChild(dot);
+            dotMap.set(layer.id, dot);
         }
     }
 
-    /* ---- Pointer spotlight on cards & ledger rows ---- */
-    if (!prefersReducedMotion) {
-        var spotlights = document.querySelectorAll("[data-spotlight]");
-        Array.prototype.forEach.call(spotlights, function (el) {
-            el.addEventListener("pointermove", function (e) {
-                var r = el.getBoundingClientRect();
-                el.style.setProperty("--mx", e.clientX - r.left + "px");
-                el.style.setProperty("--my", e.clientY - r.top + "px");
-            });
-        });
-    }
-
-    /* ---- Active section highlight in top nav ---- */
-    var navLinks = Array.prototype.slice.call(
-        document.querySelectorAll(".site-nav a[data-nav]")
-    );
-    if (navLinks.length && "IntersectionObserver" in window) {
-        var sections = [];
-        navLinks.forEach(function (link) {
-            var section = document.getElementById(link.getAttribute("data-nav"));
-            if (section) sections.push(section);
-        });
-
-        var setCurrent = function (activeId) {
-            navLinks.forEach(function (link) {
-                if (link.getAttribute("data-nav") === activeId) {
-                    link.setAttribute("aria-current", "true");
-                } else {
-                    link.removeAttribute("aria-current");
-                }
-            });
-        };
-
-        var navObserver = new IntersectionObserver(
-            function (entries) {
-                if (window.scrollY < 160) {
-                    setCurrent(null);
-                    return;
-                }
-                entries.forEach(function (entry) {
-                    if (entry.isIntersecting) {
-                        setCurrent(entry.target.id);
-                    }
-                });
-            },
-            { rootMargin: "-35% 0px -55% 0px" }
-        );
-        sections.forEach(function (s) {
-            navObserver.observe(s);
-        });
-        window.addEventListener(
-            "scroll",
-            function () {
-                if (window.scrollY < 160) setCurrent(null);
-            },
-            { passive: true }
-        );
-    }
-
-    /* ---- reCAPTCHA helper ---- */
-    var siteKeyEl = document.querySelector('meta[name="recaptcha-site-key"]');
-    var siteKey = siteKeyEl ? siteKeyEl.getAttribute("content") : null;
-
-    function recaptchaToken(action) {
-        if (!siteKey || typeof grecaptcha === "undefined") {
-            return Promise.resolve(null);
+    const syncControlsUI = (explodeVal) => {
+        const pct = Math.round(explodeVal * 100);
+        if (explodeSlider && document.activeElement !== explodeSlider) {
+            explodeSlider.value = String(pct);
         }
-        return grecaptcha.ready
-            ? new Promise(function (resolve) {
-                  grecaptcha.ready(function () {
-                      grecaptcha
-                          .execute(siteKey, { action: action })
-                          .then(resolve, function () {
-                              resolve(null);
-                          });
-                  });
-              })
-            : Promise.resolve(null);
-    }
-
-    /* ---- Résumé download (all triggers) ---- */
-    var resumeForm = document.getElementById("resumeForm");
-    var resumeToken = document.getElementById("resumeToken");
-    var resumeErrorEl = document.getElementById("resumeError");
-
-    if (resumeErrorEl && window.location.search) {
-        var params = new URLSearchParams(window.location.search);
-        var rErr = params.get("resume_error");
-        if (rErr === "bot_check") {
-            resumeErrorEl.textContent = "The bot check did not pass — please try the download again.";
-            resumeErrorEl.hidden = false;
-        } else if (rErr === "rate_limit") {
-            resumeErrorEl.textContent = "Too many download requests — please try again in a minute.";
-            resumeErrorEl.hidden = false;
+        if (hudExplodePct) hudExplodePct.textContent = `${pct}%`;
+        if (hudModeLabel) {
+            hudModeLabel.textContent =
+                pct < 12 ? "ASSEMBLED" : pct > 85 ? "EXPLODED" : "SEPARATING";
         }
-    }
+        if (toggleExplodeBtn) {
+            toggleExplodeBtn.textContent = pct >= 50 ? "Assemble" : "Explode";
+        }
+    };
 
-    if (resumeForm && resumeToken) {
-        var triggers = document.querySelectorAll("[data-resume-trigger]");
-        Array.prototype.forEach.call(triggers, function (btn) {
-            btn.addEventListener("click", function () {
-                btn.disabled = true;
-                recaptchaToken("downloadresume").then(function (token) {
-                    if (token) resumeToken.value = token;
-                    resumeForm.submit();
-                    setTimeout(function () {
-                        btn.disabled = false;
-                    }, 900);
-                });
-            });
-        });
-    }
+    const setActiveLayerUI = (layerId) => {
+        activeLayerId = layerId;
+        for (const card of layerCards) {
+            card.classList.toggle("is-active", Number(card.dataset.layer) === layerId);
+        }
+        for (const [id, pin] of pinMap.entries()) {
+            pin.classList.toggle("is-active", id === layerId);
+        }
+    };
 
-    /* ---- Contact form + accessible :user-invalid validation ---- */
-    var form = document.getElementById("contactForm");
-    if (form) {
-        var supportsUserInvalid =
-            window.CSS && CSS.supports && CSS.supports("selector(:user-invalid)");
-        var dirtyState = new WeakMap();
-        var flagged = new WeakSet();
-
-        var linkError = function (el, shown) {
-            var errorId = el.getAttribute("data-error");
-            if (!errorId) return;
-            var ids = (el.getAttribute("aria-describedby") || "")
-                .split(/\s+/)
-                .filter(function (id) {
-                    return id && id !== errorId;
-                });
-            if (shown) ids.push(errorId);
-            if (ids.length) {
-                el.setAttribute("aria-describedby", ids.join(" "));
-            } else {
-                el.removeAttribute("aria-describedby");
+    const calibre = initCalibre(calibreCanvas, {
+        onFrame({ explode, beatHz, balanceDeg, projected, width, height }) {
+            if (hudBeat) hudBeat.textContent = beatHz > 0 ? `${beatHz.toFixed(1)} BPS` : "PAUSED";
+            if (hudAngle) {
+                const sign = balanceDeg >= 0 ? "+" : "-";
+                hudAngle.textContent = `${sign}${Math.abs(Math.round(balanceDeg)).toString().padStart(3, "0")}°`;
             }
-        };
+            syncControlsUI(explode);
 
-        var syncField = function (el, forceFallbackCheck) {
-            if (!el || !el.matches || !el.matches("input, select, textarea")) return;
-            if (el.type === "hidden" || el.name === "website") return;
+            // Project CAD leader lines cleanly when exploded past 38%
+            const showPins = explode > 0.38 && width >= 460;
+            const pinAlpha = showPins ? Math.min(1, (explode - 0.38) / 0.32) : 0;
 
-            var invalid = false;
-            if (supportsUserInvalid) {
-                invalid = el.matches(":user-invalid");
-            } else if (forceFallbackCheck) {
-                invalid = !el.validity.valid;
-                el.classList.toggle("user-invalid-fallback", invalid);
-                el.classList.toggle("user-valid-fallback", !invalid);
-            } else {
-                invalid = el.classList.contains("user-invalid-fallback");
+            if (calloutSvg) {
+                calloutSvg.setAttribute("viewBox", `0 0 ${width} ${height}`);
             }
 
-            if (invalid) {
-                el.setAttribute("aria-invalid", "true");
-                linkError(el, true);
-                flagged.add(el);
-            } else if (flagged.has(el) || el.getAttribute("aria-invalid") !== "true") {
-                el.setAttribute("aria-invalid", "false");
-                linkError(el, false);
-                flagged.delete(el);
-            }
-        };
+            // Place pins cleanly on alternating left/right edges sorted top-to-bottom (L-06 top -> L-01 bottom)
+            const topY = 74;
+            const bottomY = Math.max(topY + 200, height - 156);
+            const spanY = bottomY - topY;
 
-        Array.prototype.forEach.call(
-            form.querySelectorAll("input, select, textarea"),
-            function (el) {
-                if (el.type !== "hidden" && el.name !== "website") {
-                    el.setAttribute("aria-invalid", "false");
+            for (const p of projected) {
+                const pin = pinMap.get(p.id);
+                const line = lineMap.get(p.id);
+                const dot = dotMap.get(p.id);
+                if (!pin || !line || !dot) continue;
+
+                const show = showPins && p.visible;
+                pin.classList.toggle("is-visible", show);
+
+                if (!show) {
+                    line.setAttribute("opacity", "0");
+                    dot.setAttribute("opacity", "0");
+                    continue;
                 }
-            }
-        );
 
-        form.addEventListener(
-            "blur",
-            function (e) {
-                var el = e.target;
-                if (!el.matches || !el.matches("input, select, textarea")) return;
-                if (!supportsUserInvalid) {
-                    var st = dirtyState.get(el) || { interacted: false, blurred: false };
-                    st.blurred = true;
-                    dirtyState.set(el, st);
-                    if (st.interacted) syncField(el, true);
-                } else {
-                    syncField(el, false);
-                }
-            },
-            true
-        );
+                // Rank 0 (L-06 top) -> 5 (L-01 bottom)
+                const rank = 6 - p.id;
+                const isRight = p.id % 2 === 1;
+                const labelY = topY + (rank / 5) * spanY;
+                const pinW = pin.offsetWidth || 138;
+                const pinX = isRight ? width - pinW - 18 : 18;
+                const attachX = isRight ? pinX - 4 : pinX + pinW + 4;
 
-        form.addEventListener("input", function (e) {
-            var el = e.target;
-            if (!el.matches || !el.matches("input, select, textarea")) return;
-            if (!supportsUserInvalid) {
-                var st = dirtyState.get(el) || { interacted: false, blurred: false };
-                st.interacted = true;
-                dirtyState.set(el, st);
-                if (st.blurred) syncField(el, true);
-            } else if (el.hasAttribute("aria-invalid")) {
-                syncField(el, false);
-            }
-        });
-
-        form.addEventListener(
-            "invalid",
-            function (e) {
-                var el = e.target;
-                if (!supportsUserInvalid) {
-                    dirtyState.set(el, { interacted: true, blurred: true });
-                    syncField(el, true);
-                } else {
-                    syncField(el, false);
-                }
-            },
-            true
-        );
-
-        form.addEventListener("reset", function () {
-            setTimeout(function () {
-                Array.prototype.forEach.call(
-                    form.querySelectorAll("input, select, textarea"),
-                    function (el) {
-                        dirtyState.delete(el);
-                        el.classList.remove("user-invalid-fallback", "user-valid-fallback");
-                        if (el.type !== "hidden" && el.name !== "website") {
-                            el.setAttribute("aria-invalid", "false");
-                            linkError(el, false);
-                            flagged.delete(el);
-                        }
-                    }
+                pin.style.transform = `translate3d(${Math.round(pinX)}px, ${Math.round(labelY - 12)}px, 0)`;
+                pin.style.opacity = String(
+                    activeLayerId === 0 || activeLayerId === p.id ? pinAlpha : pinAlpha * 0.72
                 );
-            }, 0);
-        });
 
-        var submit = document.getElementById("contactSubmit");
-        var submitLabel = submit ? submit.querySelector("span") : null;
-        var status = document.getElementById("contactStatus");
-        var tokenField = document.getElementById("contactToken");
+                const isHighlighted = activeLayerId === p.id;
+                line.setAttribute("x1", p.x.toFixed(1));
+                line.setAttribute("y1", p.y.toFixed(1));
+                line.setAttribute("x2", attachX.toFixed(1));
+                line.setAttribute("y2", labelY.toFixed(1));
+                line.setAttribute(
+                    "stroke",
+                    isHighlighted ? "rgba(242,152,104,0.92)" : "rgba(224,122,71,0.36)"
+                );
+                line.setAttribute("stroke-width", isHighlighted ? "1.4" : "1");
+                line.setAttribute("opacity", String(pinAlpha));
 
-        var setSubmitText = function (text) {
-            if (submitLabel) {
-                submitLabel.textContent = text;
-            } else if (submit) {
-                submit.textContent = text;
+                dot.setAttribute("cx", p.x.toFixed(1));
+                dot.setAttribute("cy", p.y.toFixed(1));
+                dot.setAttribute("r", isHighlighted ? "4" : "2.75");
+                dot.setAttribute("opacity", String(pinAlpha));
+            }
+        },
+    });
+
+    if (!calibre) {
+        if (webglFallback) webglFallback.hidden = false;
+        calibreCanvas.hidden = true;
+    } else {
+        // Support deep-link preview params (?explode=1&layer=4)
+        const urlParams = new URLSearchParams(window.location.search);
+        const initExplodeParam = urlParams.get("explode");
+        const initLayerParam = urlParams.get("layer");
+        if (initExplodeParam !== null) {
+            const val = Math.max(0, Math.min(1, parseFloat(initExplodeParam) || 0));
+            manualOverride = true;
+            calibre.setExplode(val, true);
+            syncControlsUI(val);
+        }
+        if (initLayerParam !== null) {
+            const lid = parseInt(initLayerParam, 10);
+            if (lid >= 1 && lid <= 6) {
+                calibre.setActiveLayer(lid);
+                setActiveLayerUI(lid);
+            }
+        }
+
+        const focusLayer = (layerId, scrollToCard = false) => {
+            const next = activeLayerId === layerId && !scrollToCard ? 0 : layerId;
+            setActiveLayerUI(next);
+            calibre.setActiveLayer(next);
+            if (next > 0 && calibre.getState().targetExplode < 0.85) {
+                manualOverride = true;
+                calibre.setExplode(1);
+            }
+            if (scrollToCard && next > 0) {
+                const targetCard = layerCards.find((c) => Number(c.dataset.layer) === next);
+                targetCard?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
             }
         };
 
-        form.addEventListener("submit", function (e) {
-            e.preventDefault();
-            if (!form.checkValidity()) {
-                var firstInvalid = form.querySelector(":invalid");
-                if (firstInvalid) {
-                    if (!supportsUserInvalid) {
-                        Array.prototype.forEach.call(
-                            form.querySelectorAll(":invalid"),
-                            function (el) {
-                                dirtyState.set(el, { interacted: true, blurred: true });
-                                syncField(el, true);
-                            }
-                        );
-                    }
-                    firstInvalid.focus();
+        // Layer card clicks
+        for (const card of layerCards) {
+            card.addEventListener("click", () => {
+                manualOverride = true;
+                focusLayer(Number(card.dataset.layer), false);
+            });
+        }
+
+        // Projected pin clicks
+        for (const [id, pin] of pinMap.entries()) {
+            pin.addEventListener("click", () => {
+                manualOverride = true;
+                focusLayer(id, true);
+            });
+        }
+
+        // Scrubber slider
+        if (explodeSlider) {
+            explodeSlider.addEventListener("input", () => {
+                manualOverride = true;
+                const val = Number(explodeSlider.value) / 100;
+                calibre.setExplode(val);
+                if (val < 0.25 && activeLayerId !== 0) {
+                    setActiveLayerUI(0);
+                    calibre.setActiveLayer(0);
                 }
-                form.reportValidity();
+            });
+        }
+
+        // Quick Explode / Assemble toggle
+        if (toggleExplodeBtn) {
+            toggleExplodeBtn.addEventListener("click", () => {
+                manualOverride = true;
+                const current = calibre.getState().targetExplode;
+                const next = current >= 0.5 ? 0 : 1;
+                calibre.setExplode(next);
+                if (next === 0) {
+                    setActiveLayerUI(0);
+                    calibre.setActiveLayer(0);
+                }
+            });
+        }
+
+        // Hero "Explode the movement" CTA
+        if (explodeCta) {
+            explodeCta.addEventListener("click", () => {
+                manualOverride = false;
+                calibre.setExplode(1);
+                if (anatomyTrack) {
+                    anatomyTrack.scrollIntoView({
+                        behavior: prefersReducedMotion ? "auto" : "smooth",
+                        block: "start",
+                    });
+                }
+            });
+        }
+
+        // Speed buttons (1x Real-time vs 0.2x Slow-Mo)
+        for (const btn of speedBtns) {
+            btn.addEventListener("click", () => {
+                const spd = parseFloat(btn.dataset.speed || "1");
+                calibre.setSpeed(spd);
+                calibre.setPlaying(true);
+                if (playPauseLabel) playPauseLabel.textContent = "Pause";
+                for (const b of speedBtns) b.classList.toggle("is-active", b === btn);
+            });
+        }
+
+        // Camera preset buttons
+        for (const btn of presetBtns) {
+            btn.addEventListener("click", () => {
+                calibre.setPreset(btn.dataset.preset || "auto");
+                for (const b of presetBtns) b.classList.toggle("is-active", b === btn);
+            });
+        }
+
+        // Play / Pause control (WCAG 2.2.2)
+        if (playPauseBtn) {
+            if (prefersReducedMotion && playPauseLabel) {
+                playPauseLabel.textContent = "Play";
+                playPauseBtn.setAttribute("aria-label", "Play movement");
+            }
+            playPauseBtn.addEventListener("click", () => {
+                const nextPlaying = !calibre.getState().playing;
+                calibre.setPlaying(nextPlaying);
+                if (playPauseLabel) playPauseLabel.textContent = nextPlaying ? "Pause" : "Play";
+                playPauseBtn.setAttribute(
+                    "aria-label",
+                    nextPlaying ? "Pause movement" : "Play movement"
+                );
+            });
+        }
+
+        // Scroll-driven choreography on desktop (smoothly explodes as #anatomy enters)
+        const updateFromScroll = () => {
+            if (window.innerWidth <= 1080) return;
+            if (!anatomyTrack) return;
+
+            const rect = anatomyTrack.getBoundingClientRect();
+            const vh = window.innerHeight;
+
+            // If user scrolled all the way back to top, release manual override so hero re-assembles smoothly
+            if (window.scrollY < 40 && initExplodeParam === null) {
+                manualOverride = false;
+            }
+            if (manualOverride) return;
+
+            // Progress 0 at top of page -> 1 once anatomy header reaches upper third
+            const startY = vh * 0.92;
+            const endY = vh * 0.22;
+            const raw = (startY - rect.top) / (startY - endY);
+            const explodeProgress = Math.max(0, Math.min(1, raw));
+            calibre.setExplode(explodeProgress);
+
+            if (explodeProgress < 0.35) {
+                if (activeLayerId !== 0) {
+                    setActiveLayerUI(0);
+                    calibre.setActiveLayer(0);
+                }
                 return;
             }
 
-            submit.disabled = true;
-            setSubmitText("Sending…");
-            status.textContent = "";
-            status.className = "form-status";
+            // Highlight whichever layer card sits closest to viewport center
+            const mid = vh * 0.48;
+            let bestId = 0;
+            let bestDist = Infinity;
+            for (const card of layerCards) {
+                const cr = card.getBoundingClientRect();
+                if (cr.bottom < vh * 0.1 || cr.top > vh * 0.9) continue;
+                const center = (cr.top + cr.bottom) * 0.5;
+                const dist = Math.abs(center - mid);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    bestId = Number(card.dataset.layer);
+                }
+            }
+            if (bestId !== activeLayerId) {
+                setActiveLayerUI(bestId);
+                calibre.setActiveLayer(bestId);
+            }
+        };
 
-            recaptchaToken("contact")
-                .then(function (token) {
-                    if (token) tokenField.value = token;
-                    var payload = {
+        window.addEventListener("scroll", updateFromScroll, { passive: true });
+        window.addEventListener("resize", updateFromScroll, { passive: true });
+        if (initExplodeParam === null) {
+            updateFromScroll();
+        }
+    }
+}
+
+/* ==================== POINTER SPOTLIGHT ==================== */
+
+if (!prefersReducedMotion) {
+    const spotlights = document.querySelectorAll("[data-spotlight]");
+    for (const el of spotlights) {
+        el.addEventListener("pointermove", (e) => {
+            const r = el.getBoundingClientRect();
+            el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+            el.style.setProperty("--my", `${e.clientY - r.top}px`);
+        });
+    }
+}
+
+/* ==================== ACTIVE NAV HIGHLIGHT ==================== */
+
+const navLinks = Array.from(document.querySelectorAll(".site-nav a[data-nav]"));
+if (navLinks.length && "IntersectionObserver" in window) {
+    const sections = navLinks
+        .map((link) => document.getElementById(link.dataset.nav))
+        .filter(Boolean);
+
+    const setCurrent = (activeId) => {
+        for (const link of navLinks) {
+            if (link.dataset.nav === activeId) {
+                link.setAttribute("aria-current", "true");
+            } else {
+                link.removeAttribute("aria-current");
+            }
+        }
+    };
+
+    const navObserver = new IntersectionObserver(
+        (entries) => {
+            if (window.scrollY < 160) {
+                setCurrent(null);
+                return;
+            }
+            for (const entry of entries) {
+                if (entry.isIntersecting) setCurrent(entry.target.id);
+            }
+        },
+        { rootMargin: "-35% 0px -55% 0px" }
+    );
+    sections.forEach((s) => navObserver.observe(s));
+    window.addEventListener(
+        "scroll",
+        () => {
+            if (window.scrollY < 160) setCurrent(null);
+        },
+        { passive: true }
+    );
+}
+
+/* ==================== RECAPTCHA HELPER ==================== */
+
+const siteKeyEl = document.querySelector('meta[name="recaptcha-site-key"]');
+const siteKey = siteKeyEl ? siteKeyEl.getAttribute("content") : null;
+
+function recaptchaToken(action) {
+    if (!siteKey || typeof window.grecaptcha === "undefined") {
+        return Promise.resolve(null);
+    }
+    return window.grecaptcha.ready
+        ? new Promise((resolve) => {
+              window.grecaptcha.ready(() => {
+                  window.grecaptcha
+                      .execute(siteKey, { action })
+                      .then(resolve, () => resolve(null));
+              });
+          })
+        : Promise.resolve(null);
+}
+
+/* ==================== RÉSUMÉ DOWNLOAD ==================== */
+
+const resumeForm = document.getElementById("resumeForm");
+const resumeToken = document.getElementById("resumeToken");
+const resumeErrorEl = document.getElementById("resumeError");
+
+if (resumeErrorEl && window.location.search) {
+    const params = new URLSearchParams(window.location.search);
+    const rErr = params.get("resume_error");
+    if (rErr === "bot_check") {
+        resumeErrorEl.textContent = "The bot check did not pass — please try the download again.";
+        resumeErrorEl.hidden = false;
+    } else if (rErr === "rate_limit") {
+        resumeErrorEl.textContent = "Too many download requests — please try again in a minute.";
+        resumeErrorEl.hidden = false;
+    }
+}
+
+if (resumeForm && resumeToken) {
+    const triggers = document.querySelectorAll("[data-resume-trigger]");
+    for (const btn of triggers) {
+        btn.addEventListener("click", () => {
+            btn.disabled = true;
+            recaptchaToken("downloadresume").then((token) => {
+                if (token) resumeToken.value = token;
+                resumeForm.submit();
+                setTimeout(() => {
+                    btn.disabled = false;
+                }, 900);
+            });
+        });
+    }
+}
+
+/* ==================== CONTACT FORM + :USER-INVALID ARIA SYNC ==================== */
+
+const form = document.getElementById("contactForm");
+if (form) {
+    const supportsUserInvalid =
+        window.CSS && CSS.supports && CSS.supports("selector(:user-invalid)");
+    const dirtyState = new WeakMap();
+    const flagged = new WeakSet();
+
+    const linkError = (el, shown) => {
+        const errorId = el.getAttribute("data-error");
+        if (!errorId) return;
+        const ids = (el.getAttribute("aria-describedby") || "")
+            .split(/\s+/)
+            .filter((id) => id && id !== errorId);
+        if (shown) ids.push(errorId);
+        if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+        else el.removeAttribute("aria-describedby");
+    };
+
+    const syncField = (el, forceFallbackCheck) => {
+        if (!el?.matches?.("input, select, textarea")) return;
+        if (el.type === "hidden" || el.name === "website") return;
+
+        let invalid = false;
+        if (supportsUserInvalid) {
+            invalid = el.matches(":user-invalid");
+        } else if (forceFallbackCheck) {
+            invalid = !el.validity.valid;
+            el.classList.toggle("user-invalid-fallback", invalid);
+            el.classList.toggle("user-valid-fallback", !invalid);
+        } else {
+            invalid = el.classList.contains("user-invalid-fallback");
+        }
+
+        if (invalid) {
+            el.setAttribute("aria-invalid", "true");
+            linkError(el, true);
+            flagged.add(el);
+        } else if (flagged.has(el) || el.getAttribute("aria-invalid") !== "true") {
+            el.setAttribute("aria-invalid", "false");
+            linkError(el, false);
+            flagged.delete(el);
+        }
+    };
+
+    for (const el of form.querySelectorAll("input, select, textarea")) {
+        if (el.type !== "hidden" && el.name !== "website") {
+            el.setAttribute("aria-invalid", "false");
+        }
+    }
+
+    form.addEventListener(
+        "blur",
+        (e) => {
+            const el = e.target;
+            if (!el?.matches?.("input, select, textarea")) return;
+            if (!supportsUserInvalid) {
+                const st = dirtyState.get(el) || { interacted: false, blurred: false };
+                st.blurred = true;
+                dirtyState.set(el, st);
+                if (st.interacted) syncField(el, true);
+            } else {
+                syncField(el, false);
+            }
+        },
+        true
+    );
+
+    form.addEventListener("input", (e) => {
+        const el = e.target;
+        if (!el?.matches?.("input, select, textarea")) return;
+        if (!supportsUserInvalid) {
+            const st = dirtyState.get(el) || { interacted: false, blurred: false };
+            st.interacted = true;
+            dirtyState.set(el, st);
+            if (st.blurred) syncField(el, true);
+        } else if (el.hasAttribute("aria-invalid")) {
+            syncField(el, false);
+        }
+    });
+
+    form.addEventListener(
+        "invalid",
+        (e) => {
+            const el = e.target;
+            if (!supportsUserInvalid) {
+                dirtyState.set(el, { interacted: true, blurred: true });
+                syncField(el, true);
+            } else {
+                syncField(el, false);
+            }
+        },
+        true
+    );
+
+    form.addEventListener("reset", () => {
+        setTimeout(() => {
+            for (const el of form.querySelectorAll("input, select, textarea")) {
+                dirtyState.delete(el);
+                el.classList.remove("user-invalid-fallback", "user-valid-fallback");
+                if (el.type !== "hidden" && el.name !== "website") {
+                    el.setAttribute("aria-invalid", "false");
+                    linkError(el, false);
+                    flagged.delete(el);
+                }
+            }
+        }, 0);
+    });
+
+    const submit = document.getElementById("contactSubmit");
+    const submitLabel = submit?.querySelector("span");
+    const status = document.getElementById("contactStatus");
+    const tokenField = document.getElementById("contactToken");
+
+    const setSubmitText = (text) => {
+        if (submitLabel) submitLabel.textContent = text;
+        else if (submit) submit.textContent = text;
+    };
+
+    form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!form.checkValidity()) {
+            const firstInvalid = form.querySelector(":invalid");
+            if (firstInvalid) {
+                if (!supportsUserInvalid) {
+                    for (const el of form.querySelectorAll(":invalid")) {
+                        dirtyState.set(el, { interacted: true, blurred: true });
+                        syncField(el, true);
+                    }
+                }
+                firstInvalid.focus();
+            }
+            form.reportValidity();
+            return;
+        }
+
+        submit.disabled = true;
+        setSubmitText("Sending…");
+        status.textContent = "";
+        status.className = "form-status";
+
+        recaptchaToken("contact")
+            .then((token) => {
+                if (token) tokenField.value = token;
+                return fetch(form.action, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Accept: "application/json",
+                    },
+                    body: JSON.stringify({
                         name: form.elements.name.value,
                         email: form.elements.email.value,
                         company: form.elements.company.value,
                         message: form.elements.message.value,
                         website: form.elements.website.value,
                         token: tokenField.value,
-                    };
-                    return fetch(form.action, {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            Accept: "application/json",
-                        },
-                        body: JSON.stringify(payload),
-                    });
-                })
-                .then(function (resp) {
-                    return resp
-                        .json()
-                        .catch(function () {
-                            return {};
-                        })
-                        .then(function (json) {
-                            if (resp.ok && json.status === "ok") {
-                                status.textContent = "Thanks — your message is on its way.";
-                                status.classList.add("ok");
-                                form.reset();
-                            } else if (resp.status === 422 && json.errors) {
-                                var first = Object.values(json.errors)[0];
-                                status.textContent = Array.isArray(first) ? first[0] : first;
-                                status.classList.add("err");
-                            } else {
-                                status.textContent =
-                                    (json && json.message) ||
-                                    "Something went wrong. Please try again in a moment.";
-                                status.classList.add("err");
-                            }
-                        });
-                })
-                .catch(function () {
-                    status.textContent =
-                        "Couldn't reach the server. Please try again in a moment.";
-                    status.classList.add("err");
-                })
-                .finally(function () {
-                    submit.disabled = false;
-                    setSubmitText("Send message");
+                    }),
                 });
-        });
-    }
-})();
+            })
+            .then((resp) =>
+                resp
+                    .json()
+                    .catch(() => ({}))
+                    .then((json) => {
+                        if (resp.ok && json.status === "ok") {
+                            status.textContent = "Thanks — your message is on its way.";
+                            status.classList.add("ok");
+                            form.reset();
+                        } else if (resp.status === 422 && json.errors) {
+                            const first = Object.values(json.errors)[0];
+                            status.textContent = Array.isArray(first) ? first[0] : first;
+                            status.classList.add("err");
+                        } else {
+                            status.textContent =
+                                (json && json.message) ||
+                                "Something went wrong. Please try again in a moment.";
+                            status.classList.add("err");
+                        }
+                    })
+            )
+            .catch(() => {
+                status.textContent = "Couldn't reach the server. Please try again in a moment.";
+                status.classList.add("err");
+            })
+            .finally(() => {
+                submit.disabled = false;
+                setSubmitText("Send message");
+            });
+    });
+}
