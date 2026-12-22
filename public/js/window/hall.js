@@ -1,4 +1,6 @@
 // The stone hall, in meters. The nave runs along z; the window wall stands at z = 0 and the viewer looks toward it.
+import { carveMuse } from "./muse.js?v=13";
+
 const COMMON = {
     half: 6.4, bay: 7, bays: 6, vaulted: 5,       // half the nave's width, one bay, how many, how many have a vault
     first: 1.06,                                  // where the first piers stand: half sunk in the window wall, so its arches have a capital to spring from
@@ -14,8 +16,10 @@ const TALL = [{ x: -3.0, z: 1.72, many: 5, power: 0.16, low: 0 }, { x: -1.0, z: 
 // Where the one who is interviewed sits: at a stone desk on the floor below the wheel, small and off to one side. `top` is how high the desk is.
 // On a tall screen the wheel hangs too high to be seen from down there, so for the interview the desk stands up in a gallery instead.
 const NAVE = { x: 1.2, z: 2.9, top: 0.72 }, FOOT = { x: 2.3, z: 2.9, top: 0.72 }, GALLERY = { x: 0, z: 11.4, top: 5 };
+// Where on the ledge the little carved guest stands: clear of the candles, and never behind the one who is interviewed.
+const MUSE = { wide: -2.95, tall: -2 };
 /** On a wide screen the wheel stands low and close. On a tall one it hangs high, so words fit on the wall beneath it. `below` is how much of the beams is left for someone looking down through them, and `fill` how much soft light the paving gets. */
-export const hallFor = (tall) => ({ ...COMMON, ...(tall ? { windowY: 12.6, spring: 13.6, arcade: 6.6, below: 0.25, fill: 3.6, candles: TALL, seat: FOOT, set: GALLERY } : { windowY: 6.4, spring: 8.8, arcade: 4.9, below: 0.5, fill: 1.8, candles: WIDE, seat: NAVE, set: NAVE }) });
+export const hallFor = (tall) => ({ ...COMMON, muse: tall ? MUSE.tall : MUSE.wide, ...(tall ? { windowY: 12.6, spring: 13.6, arcade: 6.6, below: 0.25, fill: 3.6, candles: TALL, seat: FOOT, set: GALLERY } : { windowY: 6.4, spring: 8.8, arcade: 4.9, below: 0.5, fill: 1.8, candles: WIDE, seat: NAVE, set: NAVE }) });
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -33,7 +37,7 @@ const arc = (cx, cy, r, from, to, n = 5) => Array.from({ length: n + 1 }, (_, i)
     return [cx + r * Math.cos(t), cy + r * Math.sin(t)];
 });
 
-export const STONE = { wall: 0, pier: 1, vault: 2, floor: 3, wedge: 4, shaft: 5, desk: 6 };
+export const STONE = { wall: 0, pier: 1, vault: 2, floor: 3, wedge: 4, shaft: 5, desk: 6, fleece: 7, face: 8, bead: 9 };
 
 /** The desk in meters: half its length and half its depth, both whole numbers of the rings carved on it, and how far its front stands before the one who sits at it. */
 export const DESK = { long: 0.88, deep: 0.24, front: 0.26 };
@@ -157,6 +161,7 @@ export function buildHall(H, detail = 1) {
     sweep(section, cut(144), (r, z, t) => { const a = t * 2 * Math.PI; return [Math.cos(a) * r, H.windowY + Math.sin(a) * r, z, a * H.glass]; }, STONE.wedge, true);
     // A stone ledge along the foot of the wall, for candles.
     sweep([[0, H.ledge], [0.40, H.ledge], ...arc(0.40, H.ledge - 0.035, 0.035, 90, -90, cut(4)), [0.36, H.ledge - 0.09], [0.32, H.ledge - 0.15], [0.32, 0]], 40, (u, y, t) => { const x = (t * 2 - 1) * (H.half - 0.2); return [x, y, H.face + u, x]; }, STONE.pier, true);
+    carveMuse(H, sheet, STONE);
     const behind = I.length;
     // Aisles: end walls, outer walls, low roofs. They stay dark, but light spills into them.
     const length = bays * H.bay, lit = length;

@@ -165,6 +165,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
   float e=max(.0012,px*.5);
   if(q.y<.658){float h=carve(q);lift=vec2(carve(q+vec2(e,0))-h,carve(q+vec2(0,e))-h)/e;alb*=clamp(1.+h*48.,.38,1.12);}
   alb*=1.08-.30*smoothstep(.62,.84,vn(q*61.)*.6+vn(q*143.)*.4)*smoothstep(.006,.001,px);}
+ else if(vStone>=${STONE.fleece}){id=vec2(5.,2.);alb=vec3(1.10,1.,.84);} // one small block of pale stone, with no joints
  else{float ch=vStone==${STONE.vault}?.20:.33,y=(q.y+.055*sin(q.y*2.3+1.)+.03*sin(q.y*5.1))/ch+vOwn*3.,cy=floor(y),fy=y-cy,wide=vStone==${STONE.pier}?.9:mix(.55,1.05,h21(vec2(cy,9.))),x=q.x/wide+h21(vec2(cy,5.+vOwn))*7.,cx=floor(x),fx=x-cx;id=vec2(cx,cy);
   float chip=.012*smoothstep(.70,.86,vn(q*13.)),worn=.004*vn(q*9.)-.003*vn(q*26.)+chip;vec2 m=vec2(min(fx,1.-fx)*wide,min(fy,1.-fy)*ch);joint=max(gap(m.x-worn,.007,foot.x),gap(m.y-worn,.007,foot.y));
   lift=(m.x<m.y?vec2(fx<.5?-1.:1.,0):vec2(0,fy<.5?-1.:1.))*(1.-smoothstep(.004,.022,min(m.x,m.y)))*.42;}
@@ -177,7 +178,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
  alb*=mix(1.,.62,smoothstep(7.,17.,vP.y)*.7+.3*smoothstep(.55,0.,vOpen));alb*=1.-(vStone==${STONE.wall}?.22:.08)*smoothstep(.55,.8,texture(uTile,vec2(q.x*.35,vP.y*.03)).b);alb=mix(alb,paving?alb*.42:wedge||shaft?alb*.55:vec3(.40,.37,.32)*mix(.55,1.1,fine.b),joint*.8);float run=texture(uTile,vec2(vP.x*.45,vP.y*.035)).b;if(vStone==${STONE.wall}&&vP.z<1.6)alb*=1.-.45*smoothstep(.45,.75,run)*smoothstep(3.,.0,vP.y);
  alb*=mix(.45,1.,smoothstep(0.,.35,vP.y+(paving?9.:0.)));
  if(paving)rough=mix(.46,.86,smoothstep(.30,.62,wide_.b*.7+fine.b*.4));
- else if(!desk){ // the slanting strokes of the chisel, seen only from close by: short, uneven, and no two equally deep
+ else if(!desk&&vStone<${STONE.face}){ // the slanting strokes of the chisel, seen only from close by: short, uneven, and no two equally deep
   float near=smoothstep(.0032,.0012,px),lean=.68+.16*(h21(id+3.3)-.5);vec2 to=vec2(sin(lean),cos(lean)),k=vec2(dot(q,vec2(to.y,-to.x)),dot(q,to));
   float t=k.y/.0125+1.6*vn(k*vec2(9.,26.)+id),u=k.x/.085+h21(vec2(floor(t),id.x+id.y*3.))*7.,deep=h21(vec2(floor(t),floor(u))+id*1.7),end=1.-pow(abs(fract(u)*2.-1.),6.);
   lift+=to*cos(fract(t)*6.2832+1.57)*.17*deep*deep*deep*end*near*smoothstep(.2,.6,vn(q*5.+id));}
@@ -203,7 +204,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
  vec3 sun=sunlit(vP+N*.05,normalize(mix(N,M,paving?.8:.35)))*grit;E+=max(mix(vec3(dot(sun,vec3(.35,.45,.2))),sun,1.12),0.)*(paving?.5:.75);
  // The glass itself lights the stone round it: strongest on the inner lip, fading with every step outwards.
  if(vP.z<2.2&&!paving){vec2 w=(vP.xy-vec2(0,WY_))/WR_;float r=length(w);E+=(seen(w/max(r,.01)*.90,log2(uWinSize)-3.4)*1.6+seen(vec2(0),log2(uWinSize)-1.))*exp(-max(r-1.06,0.)*8.5)*(.35+.65*max(dot(M,normalize(vec3(-w,.9))),0.))*.36;}
- vec3 c=alb*E+shine*ao*.6;if(desk)c=mix(vec3(dot(c,vec3(.35,.45,.2))),c,.6);       // pale stone, whatever the candles make of it
+ vec3 c=alb*E+shine*ao*.6;if(vStone==${STONE.bead})c*=.05;if(desk)c=mix(vec3(dot(c,vec3(.35,.45,.2))),c,.6);       // pale stone, whatever the candles make of it
  if(paving){ // worn, slightly polished paving carries a soft reflection of the window
   vec3 R=reflect(-V,normalize(mix(vec3(0,1,0),M,.35)));if(R.z<-.01){float k=(vP.z-.1)/-R.z;vec2 w=((vP+R*k).xy-vec2(0,WY_))/WR_;float blur=mix(.05,.16,rough)*k/WR_,lod=clamp(log2(blur/(2.*SPAN)*uWinSize),0.,10.);vec3 s=vec3(0);float t=0.;
    for(int i=-2;i<=2;i++){float f=exp(-.35*float(i*i));vec2 x=w+vec2(0,float(i)*blur*.7);s+=seen(x,lod)*f;t+=f;}
