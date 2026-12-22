@@ -1,6 +1,6 @@
 // Trains one network away from the page, sending back what the glass looks like as it goes.
-import { design } from "./design.js?v=9";
-import { create, waves } from "./network.js?v=9";
+import { design } from "./design.js?v=10";
+import { create, waves } from "./network.js?v=10";
 
 // Looks are sent every few rounds. The number of rounds is the same for every window: about 94 in 100 have all ten sums right by then,
 // and with more practice it falls again.

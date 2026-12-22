@@ -3,7 +3,7 @@
    On a tall screen it is centered there too, unless the picture would then stop short of the right edge. */
 .flight, .rise, .ask, .keep, .switches, .live { display: none; }
 .hero { background: url("/hall.jpg") 100% 30% / cover no-repeat; }
-.how, .dusk { margin: 0; padding: 12vh 0; scroll-margin: 0; }
+@media screen { .how, .dusk { margin: 0; padding: 12vh 0; scroll-margin: 0; } }
 .how [data-part]:not(.ask) { margin-bottom: 0; font-size: 1em; line-height: inherit; }
 .floor { gap: 40px; }
 .slab { background: #131316; border: 1px solid #5f4a20; }

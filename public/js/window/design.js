@@ -1,7 +1,7 @@
 // Turns a trained network into a wheel window. Radius 1 is the edge of the glass; angles run clockwise from the top.
 // The window has the network's own anatomy: the sum goes in at the hub, each pane in the rings is one neuron,
 // and the twelve half-rounds on the rim are its twelve answers.
-import { MONTHS, random, waves } from "./network.js?v=9";
+import { MONTHS, random, waves } from "./network.js?v=10";
 
 const TAU = Math.PI * 2, STEP = TAU / MONTHS, HALF = STEP / 2, BAR = 0.026;
 export const KIND = { foil: 0, lancet: 1, almond: 2, month: 3, bead: 4 };

@@ -1,6 +1,6 @@
 // Where the viewer stands, and what time of day it is, at every point of the scroll: before the window, up and over to
 // look straight down on the floor, back to the window and closer to it, then a step away as the light goes.
-import { look } from "./scene.js?v=9";
+import { look } from "./scene.js?v=10";
 
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
@@ -58,8 +58,8 @@ export function createTour(hall, page, still) {
     // The floor is one long strip that slides under the light. A point of the page lies `meter` pixels per meter along it.
     const start = land + L / 2 - stand(sun(0)) * meter, strip = (Y) => (Y - start) / meter;
     const gone = strip(floor.bottom), atRise = strip(rise + L / 2) - stand(sun(1)), end = hall.bay * Math.ceil(Math.max(atRise, gone) / hall.bay);
-    const stones = new Float32Array(16);
-    slabs.slice(0, 4).forEach((s, i) => stones.set([(s.left - W / 2) / meter, strip(s.top), (s.right - W / 2) / meter, strip(s.bottom)], i * 4));
+    const stones = new Float32Array(20);
+    slabs.slice(0, 5).forEach((s, i) => stones.set([(s.left - W / 2) / meter, strip(s.top), (s.right - W / 2) / meter, strip(s.bottom)], i * 4));
 
     function at(S) {
         const passed = along(land, rise, S), light = sun(passed), down = over(stand(light));

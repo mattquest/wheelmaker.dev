@@ -1,9 +1,9 @@
 // The canvas in the page: sizes it, keeps it in step with the scroll, and draws one frame after another.
-import { hallFor } from "./hall.js?v=9";
-import { createScene } from "./scene.js?v=9";
-import { createGilding } from "./gild.js?v=9";
-import { createShow } from "./show.js?v=9";
-import { camera, createTour } from "./tour.js?v=9";
+import { hallFor } from "./hall.js?v=10";
+import { createScene } from "./scene.js?v=10";
+import { createGilding } from "./gild.js?v=10";
+import { createShow } from "./show.js?v=10";
+import { camera, createTour } from "./tour.js?v=10";
 
 const NAMES = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
 const SPARE = 0.25;            // spare canvas above and below the screen, so a fast fling never shows its edge
@@ -158,7 +158,7 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
     }
     /** Starts the script that trains the networks. It is kept on, so that another window needs nothing more from the server. */
     function hire() {
-        const hand = new Worker(new URL("./worker.js?v=9", import.meta.url), { type: "module" });
+        const hand = new Worker(new URL("./worker.js?v=10", import.meta.url), { type: "module" });
         hand.onmessage = ({ data }) => {
             heard.push(data);
             if (!swapping) show?.hear(data);
@@ -337,7 +337,7 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
             scene.sharpen(side);
             show.complete(turned);
             const D = 13, k = hall.glass * 1.06 / D;
-            scene.draw({ ...light({ dusk: 0, passed: 0, hush: 0, down: 0, drift: 0, sun: tour.at(0).sun }, { sun: 0, day: 1, flare: 0 }, 0), camera: camera({ at: [0, hall.windowY, D + 0.12], down: 0, lens: [k, k, 0, 0] }), turn: turned, grow: 1, time: 0, walked: 0, slabs: new Float32Array(16) });
+            scene.draw({ ...light({ dusk: 0, passed: 0, hush: 0, down: 0, drift: 0, sun: tour.at(0).sun }, { sun: 0, day: 1, flare: 0 }, 0), camera: camera({ at: [0, hall.windowY, D + 0.12], down: 0, lens: [k, k, 0, 0] }), turn: turned, grow: 1, time: 0, walked: 0, slabs: new Float32Array(20) });
             const sheet = Object.assign(document.createElement("canvas"), { width: side, height: side }), c = sheet.getContext("2d"), inset = side * 0.03;
             c.drawImage(canvas, 0, 0);
             c.fillStyle = "#e3b95c";

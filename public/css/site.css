@@ -173,7 +173,7 @@ option { background: #110f12; color: var(--text); }
 
 /* ---- Ledger stones let into the paving ---- */
 .floor { display: grid; gap: 30vh; }
-.slab, #work { scroll-margin-top: 72px; }       /* clear of the menu, with its whole frame in view */
+.slab { scroll-margin-top: 72px; }       /* clear of the menu, with its whole frame in view */
 .slab { width: calc(7.2 * var(--meter)); padding: calc(0.66 * var(--meter)); display: grid; gap: 10px; justify-items: start; }
 .slab.right { margin-left: calc(50% - 1.9 * var(--meter)); }
 .slab.left { margin-left: calc(50% - 4.9 * var(--meter)); }
@@ -288,6 +288,7 @@ footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
     .hall, .gilt, .grip, .tag, .skip, .flight, .rise, .menu, #menu, .ask, .keep, .caption, .btn, #contact-form { display: none !important; }
     .hero, .floor, .how, .dusk, .words, .slab, .slab.left, .slab.right { display: block; width: auto; max-width: none; min-height: 0; margin: 0 0 18px; padding: 0; background: none; box-shadow: none; }
     .words > *, .slab > *, .how [data-part] { margin-bottom: 8px; }
+    .how [data-part] { font-size: 1em; line-height: inherit; }
     .words > * { -webkit-mask-image: none !important; mask-image: none !important; opacity: 1 !important; }
     .dusk h2::after { content: " at wheelmaker.dev"; }
 }

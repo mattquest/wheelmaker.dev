@@ -1,7 +1,7 @@
 // Everything that draws the hall. One picture of the window (uWin) lights all of it: glass, shafts, floor and stone.
-import { HEAD, NOISE } from "./gl.js?v=9";
-import { STONE, hallField } from "./hall.js?v=9";
-import { PANE } from "./glass.js?v=9";
+import { HEAD, NOISE } from "./gl.js?v=10";
+import { STONE, hallField } from "./hall.js?v=10";
+import { PANE } from "./glass.js?v=10";
 
 export const SPAN = 1.02;                  // the window picture reaches this far, in window radii
 const PAVING = 1.12;                       // side of a paving stone, in meters
@@ -135,7 +135,7 @@ void main(){vP=aPos+vec3(0,0,uSlide);vN=aNormal;vUV=aSurface.xy;vStone=int(aSurf
  vec3 bounce=(f.x*mean(4)+f.y*mean(5)+f.z*mean(6))*uSunLight*.62;vGlow=(q.x*mean(0)+q.y*mean(1)+q.z*mean(2)+q.w*mean(3))*uSky*1.5;
  vGlow=mix(vec3(1.,.98,.95)*dot(vGlow,vec3(.4,.4,.2)),vGlow,.30)+mix(vec3(1.,.95,.88)*dot(bounce,vec3(.4,.4,.2)),bounce,.45)*.55;
  gl_Position=project(vP);}`;
-const HALL_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + `in vec3 vP;centroid in vec3 vN,vGlow;in vec2 vUV;centroid in float vOpen;flat in int vStone;flat in float vOwn;out vec4 o;uniform float uWalked;uniform vec4 uSlabs[4];
+const HALL_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + `in vec3 vP;centroid in vec3 vN,vGlow;in vec2 vUV;centroid in float vOpen;flat in int vStone;flat in float vOwn;out vec4 o;uniform float uWalked;uniform vec4 uSlabs[5];
 // A joint w meters wide, at distance d from its middle: it thins out where it is finer than a pixel.
 float gap(float d,float w,float px){return (1.-smoothstep(w*.5,w*.5+px*1.2,d))*min(1.,w*1.3/px);}
 void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);if(dot(N,V)<0.)N=-N;
@@ -173,7 +173,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
  // How the grain of the stone breaks up light that rakes over it.
  float grit=1.+.22*(vn(q*1.8+3.)-.5)+.20*(vn(q*7.1)-.5)+.24*(vn(q*25.)-.5)*smoothstep(.030,.012,px)+.26*(vn(q*96.)-.5)*smoothstep(.009,.003,px);
  if(paving){ // Ledger slabs of dark veined marble in a frame of pale stone, let into the paving wherever the page puts its text.
-  for(int i=0;i<4;i++){vec4 k=uSlabs[i];vec2 m=min(q-k.xy,k.zw-q);float e=min(m.x,m.y);if(e<-.17||k.z<=k.x)continue;vec2 side=m.x<m.y?vec2(q.x<.5*(k.x+k.z)?-1.:1.,0):vec2(0,q.y<.5*(k.y+k.w)?-1.:1.);
+  for(int i=0;i<5;i++){vec4 k=uSlabs[i];vec2 m=min(q-k.xy,k.zw-q);float e=min(m.x,m.y);if(e<-.17||k.z<=k.x)continue;vec2 side=m.x<m.y?vec2(q.x<.5*(k.x+k.z)?-1.:1.,0):vec2(0,q.y<.5*(k.y+k.w)?-1.:1.);
    if(e<0.){float run=(side.x!=0.?q.y:q.x)/.86,f=fract(run+.3),j=min(f,1.-f)*.86;alb=vec3(.33,.30,.25)*mix(.86,1.10,h21(vec2(floor(run+.3),float(i)+side.x)))*mix(.84,1.12,fine.b)*mix(.85,1.1,stain);joint=max(gap(j,.008,px),max(gap(e+.17,.012,px),gap(-e,.014,px)));alb*=1.-.6*joint;lift=side*((1.-smoothstep(.0,.02,-e))*-.6+(1.-smoothstep(.0,.02,e+.17))*.6);continue;}
    // Two families of long fractures, each running roughly one way: wide pale ones, and fine ones across them.
    vec2 a=mat2(.83,.56,-.56,.83)*q,b=mat2(.34,-.94,.94,.34)*q;float far_=fbm(q*1.1+3.)-.5,near_=fbm(q*5.+9.)-.5,da=abs(fract(a.y*.62+far_*.9+near_*.10)-.5)/.62,db=abs(fract(b.y*.9+far_*1.1+near_*.16+.3)-.5)/.9,wa=.0008+.013*pow(vn(a*vec2(.9,.4)+5.),3.),wb=.0005+.005*pow(vn(b*vec2(1.3,.5)+2.),3.),

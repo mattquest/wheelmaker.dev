@@ -1,7 +1,7 @@
 // The page: what the network is up to, asking it sums, turning the wheel, and the contact form.
-import { MONTHS } from "./window/network.js?v=9";
-import { createSound } from "./window/sound.js?v=9";
-import { createStage } from "./window/stage.js?v=9";
+import { MONTHS } from "./window/network.js?v=10";
+import { createSound } from "./window/sound.js?v=10";
+import { createStage } from "./window/stage.js?v=10";
 
 const $ = (selector) => document.querySelector(selector), root = document.documentElement;
 const MONTH = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
@@ -427,7 +427,7 @@ function flat() {
     if (sound.playing) sound.stop();
     say(progress, "This wheel is a small neural network that learned to add months.");
     for (const { node } of blocks) { node.classList.remove("cut", "gone"); node.style.opacity = ""; }
-    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=9", onload() { resume(); spot = null; } }));
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=10", onload() { resume(); spot = null; } }));
 }
 const fonts = Promise.all([document.fonts.load('108px "Manufacturing Consent"'), document.fonts.load("18px Texturina")]).catch(() => {});
 stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ host: $(".hall"), headings: [...document.querySelectorAll("h1, h2")], fonts, measure, each, slow: () => setMotion(false), failed: flat });

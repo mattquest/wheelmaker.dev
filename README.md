@@ -14,7 +14,7 @@ Personal portfolio and contact site for Matt Rademacher / Wheelmaker, LLC.
   - `js/window/sound.js`, `sound-worker.js`: the sound of the hall, off until someone turns it on
   - `css/flat.css`, `hall.jpg`: the still version, for browsers without WebGL, a graphics card or JavaScript, and for high-contrast themes
   - `hall.jpg` (1600 × 900) and `og.jpg` (1200 × 630, for shared links) are screenshots of the opening
-  - Scripts and styles carry a version, `?v=9`, in every import too, so nobody gets a mix of old and new files. When any of them changes, raise them all by one: `grep -rl '?v=' public --include='*.html' --include='*.css' --include='*.js' | xargs perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge'`
+  - Scripts and styles carry a version, `?v=10`, in every import too, so nobody gets a mix of old and new files. When any of them changes, raise them all by one: `grep -rl '?v=' public --include='*.html' --include='*.css' --include='*.js' | xargs perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge'`
 - **API (`server/app.py`):** Zero-dependency Python 3.12 HTTP server (`ThreadingHTTPServer`) bound to `127.0.0.1:8095` behind Caddy:
   - `POST /contact` — origin check, honeypot, per-IP rate limiting (5/min, 20/day), Amazon SES SMTP delivery. Answers in JSON, or by sending a form without script back to `/#letter-sent` or `/#letter-unsent`
   - `POST /download-resume` — origin check, rate limiting (10/min), 302 redirect to `/MattRademacher.pdf`

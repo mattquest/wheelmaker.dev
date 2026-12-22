@@ -19,21 +19,21 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="/fonts/manufacturing-consent.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/texturina.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/css/site.css?v=9">
-    <noscript><link rel="stylesheet" href="/css/flat.css?v=9"></noscript>
-    <link rel="modulepreload" href="/js/window/network.js?v=9">
-    <link rel="modulepreload" href="/js/window/sound.js?v=9">
-    <link rel="modulepreload" href="/js/window/stage.js?v=9">
-    <link rel="modulepreload" href="/js/window/hall.js?v=9">
-    <link rel="modulepreload" href="/js/window/scene.js?v=9">
-    <link rel="modulepreload" href="/js/window/gl.js?v=9">
-    <link rel="modulepreload" href="/js/window/glass.js?v=9">
-    <link rel="modulepreload" href="/js/window/flight.js?v=9">
-    <link rel="modulepreload" href="/js/window/shaders.js?v=9">
-    <link rel="modulepreload" href="/js/window/gild.js?v=9">
-    <link rel="modulepreload" href="/js/window/show.js?v=9">
-    <link rel="modulepreload" href="/js/window/tour.js?v=9">
-    <script type="module" src="/js/main.js?v=9" onerror="document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:'/css/flat.css?v=9'}))"></script>
+    <link rel="stylesheet" href="/css/site.css?v=10">
+    <noscript><link rel="stylesheet" href="/css/flat.css?v=10"></noscript>
+    <link rel="modulepreload" href="/js/window/network.js?v=10">
+    <link rel="modulepreload" href="/js/window/sound.js?v=10">
+    <link rel="modulepreload" href="/js/window/stage.js?v=10">
+    <link rel="modulepreload" href="/js/window/hall.js?v=10">
+    <link rel="modulepreload" href="/js/window/scene.js?v=10">
+    <link rel="modulepreload" href="/js/window/gl.js?v=10">
+    <link rel="modulepreload" href="/js/window/glass.js?v=10">
+    <link rel="modulepreload" href="/js/window/flight.js?v=10">
+    <link rel="modulepreload" href="/js/window/shaders.js?v=10">
+    <link rel="modulepreload" href="/js/window/gild.js?v=10">
+    <link rel="modulepreload" href="/js/window/show.js?v=10">
+    <link rel="modulepreload" href="/js/window/tour.js?v=10">
+    <script type="module" src="/js/main.js?v=10" onerror="document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:'/css/flat.css?v=10'}))"></script>
 </head>
 <body>
     <a class="skip" href="#work">Skip to my work</a>
@@ -81,26 +81,32 @@
 
         <div class="flight"></div>
 
-        <section class="floor" id="work">
+        <section class="floor">
             <article class="slab right">
+                <h2>A feel for it</h2>
+                <p>Add four months to November. Most people count on their fingers. Do it often enough and March is just there.</p>
+                <p>Building with AI has worked that way for me. Whenever a new model or tool comes out, I dive in and build with it to find out where it breaks. After enough of that, you get a feel for what will work before you can explain it. Mostly it tells you what to leave out.</p>
+                <p>I trust that feel, and I still check it.</p>
+            </article>
+            <article class="slab left" id="work">
                 <h2>The work</h2>
-                <h3>Agents that finish the job</h3>
-                <p>An agent is AI that works through a job step by step. It needs tools with strict inputs, a record of what it did, and a way back when a step fails. I design that shared core, the harness, and other teams ship their own agents on it.</p>
-                <h3>Teams that ship faster</h3>
-                <p>With a shared core, no team has to rebuild the hard parts. I also write the architecture standards and mentor engineers on system design and execution.</p>
+                <h3>Agents</h3>
+                <p>An agent is AI that works through a job in steps. Sooner or later a step fails. I designed a shared base, called a harness, that keeps a record, recovers and carries on. Other teams ship their own agents on it without starting from scratch.</p>
+                <h3>Standards</h3>
+                <p>I write the standards for how systems get built, and mentor the engineers who build them. A good standard means having the argument once. After that, a team can move without waiting for me.</p>
+            </article>
+            <article class="slab right">
+                <h3>Evals</h3>
+                <p>Before a new model goes live, I want to know what it breaks. So I build evals, which are tests for AI: cases where we already know the right answer, and written rules for grading the rest. If the results get worse, the change waits. After release, we read what the AI actually did.</p>
+                <h3>Private data</h3>
+                <p>I’ve led engineering on AI assistants that handle sensitive topics and personal data. What each person may see is settled before the model reads a word, and answers are tied to their sources.</p>
+                <h3>Time and cost</h3>
+                <p>Each request has a budget for time and cost, and that decides which model takes it. If that model can’t answer, another one steps in.</p>
             </article>
             <article class="slab left">
-                <h3>Evals that catch mistakes</h3>
-                <p>Evals are tests for AI. I build golden sets, cases with known right answers, and graders that check the AI against them. A new model has to pass them before it replaces the old one. After launch I read the traces, the record of what the AI did.</p>
-                <h3>AI that respects private data</h3>
-                <p>I’ve led engineering on AI products that handle sensitive topics and personal data. What each person may see is settled before the model reads a word, and answers stay grounded in the source documents.</p>
-                <h3>Production that holds up</h3>
-                <p>Each request goes to the model that fits its time and cost budget, with a fallback ready before anyone needs it.</p>
-            </article>
-            <article class="slab right">
                 <h2>I was a founder first</h2>
-                <p>For a decade I ran my own online retail business. I set the product direction, hired and mentored staff, and built the software it ran on, a commerce and warehouse platform with more than 50,000 products.</p>
-                <p>Then I went into software engineering full time, and from there into AI. I’ve been putting agents into production since 2023, and keeping them reliable as the models underneath change.</p>
+                <p>For more than a decade I ran my own businesses. I co-founded one in retail. The other was wholesale, with a big warehouse, more than 50,000 products and more than 100 orders a day. I set the direction, hired people, and built the software it ran on. When it broke, that was my problem.</p>
+                <p>Then I became a full-time software engineer, and from there I moved into AI. I’ve been putting agents into production since 2023, and I still answer for what we ship.</p>
                 <div class="actions">
                     <a class="btn" href="#contact">Get in touch</a>
                     <form method="post" action="/download-resume">
@@ -108,12 +114,12 @@
                     </form>
                 </div>
             </article>
-            <article class="slab left" id="ventures">
+            <article class="slab right" id="ventures">
                 <h2>Other businesses</h2>
                 <h3><a href="https://www.roenwood.com" target="_blank" rel="noopener">ROENWOOD</a></h3>
                 <p>Commercial and residential general contracting.</p>
                 <h3>Automated trading</h3>
-                <p>My own app that places trades automatically.</p>
+                <p>A trading system of my own design.</p>
             </article>
         </section>
 
@@ -123,7 +129,7 @@
             <div class="words">
                 <h2>How the window learned</h2>
                 <p data-part="whole">It’s hard to see what goes on inside a neural network. This window is drawn from the inside of one that learned to add months.</p>
-                <p data-part="start">It started out knowing nothing. It got 68 problems to practice, and ten more were held back to test it.</p>
+                <p data-part="start">It started out knowing nothing. It had 68 problems to practice on and no fingers to count on. Ten more were held back, to check that it had really learned.</p>
                 <p class="live" data-part="heart"></p>
                 <p class="live" data-part="apart"></p>
                 <p class="live" data-part="pattern"></p>
@@ -175,7 +181,7 @@
         <section class="dusk" id="contact">
             <div class="words">
                 <h2>Write to me</h2>
-                <p>Tell me what you’re building. Every message goes straight to my inbox.</p>
+                <p>Tell me what you’re building, or who you’re looking for. A few plain sentences are enough.</p>
                 <form id="contact-form" method="post" action="/contact">
                     <div class="field">
                         <label for="name">Name</label>
