@@ -229,8 +229,10 @@ footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
     font-size: clamp(26px, 3vw, 44px); line-height: 1.2; text-shadow: var(--shade), var(--shade); opacity: 0; transition: opacity 0.3s;
 }
 .asked.said { opacity: 1; }
-/* A small window scrolls, and has no room for the questions. The menu still flies. */
-.roams .doors { display: none; }
+/* A small window scrolls, and has no room for the questions. The menu still flies, and the interview has its button under the first words, in the room they leave for it. */
+.roams .questions { display: none; }
+.roams .doors { position: relative; inset: auto; height: 48px; margin: -64px var(--side) 16px; padding: 0; justify-content: flex-start; background: none; opacity: 1; }
+.roams.flies .doors #watch { display: inline-flex; }
 .roams .flight, .roams .rise { height: 50vh; }
 .roams .dusk { margin-top: 20vh; }
 section:focus { outline: none; }

@@ -292,6 +292,14 @@ test("the interview plays with sound while the hall is quiet, and gives the page
     await expect.poll(() => hall(page)).toBe("running");
 });
 
+test("a window too small for the questions has a button for the interview under the first words", async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await open(page, "/?window=40000");
+    await expect(page.locator("#questions")).toBeHidden();
+    await page.getByRole("link", { name: "Watch the interview" }).click();
+    await expect.poll(() => speaks(ordinary(page))).toBe(true);
+});
+
 test("a link straight to the interview never plays it muted: where the browser refuses, a button starts it", async ({ page }) => {
     await page.addInitScript(() => {            // what a browser does before the first click
         const { play } = HTMLMediaElement.prototype;
