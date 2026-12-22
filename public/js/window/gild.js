@@ -62,7 +62,7 @@ export function createGilding(node, scene) {
     canvas.className = "gilt";
     let cut = null, clip = null, shape = "", lit = "", scale = 1, box = null;
     const heading = {
-        floor: Boolean(node.closest(".slab")),
+        floor: Boolean(node.closest(".floor")),
         /** Notes where the heading is now. It is cut afresh only if its size has changed. */
         lay(sharpness) {
             const r = node.getBoundingClientRect(), now = `${r.width} ${r.height} ${sharpness}`;

@@ -1,6 +1,6 @@
 // Where the viewer stands, and what time of day it is, at every point of the scroll: before the window, up and over to
 // look straight down on the floor, back to the window and closer to it, then a step away as the light goes.
-import { look } from "./scene.js?v=11";
+import { look } from "./scene.js?v=12";
 
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
@@ -29,18 +29,18 @@ export function camera({ at, down, lens }) {
 }
 
 /** How tall and how low the glass sits on a narrow screen, in shares of its height. The stylesheet uses the same numbers. */
-const TALL = { top: 0.035, size: (aspect) => Math.min(0.9 * aspect, 0.46) };
+const TALL = { top: 0.035, size: (aspect) => Math.min(0.9 * aspect, 0.44) };
 
 /** `page` holds the measured page, in pixels: W, L (one screen), and where each part begins and ends. `still` cuts between places instead of flying. */
 export function createTour(hall, page, still) {
-    const { W, L, tall, hero, words, floor, how, lesson, contact, slabs } = page, aspect = W / L;
+    const { W, L, tall, hero, words, floor, how, contact, slabs } = page, aspect = W / L;
     const meter = tall ? W / 8.9 : Math.max(W / 16, 64);       // pixels to a meter of floor
     const size = TALL.size(aspect), edge = Math.min(0.6, Math.max(0.38, (words + 14) / W));      // the nearest pier is as wide as the words need
     const first = tall ? facing(hall, [0, 1.0, 13.4], aspect, { x: 0.5, top: TALL.top, size }) : beside(hall, aspect, { x: 0.445 * edge + 0.556, top: 0.03, size: 0.68, y: 0.85, z: 10.36, edge });
     const close = tall ? first : beside(hall, aspect, { x: 0.515 + edge / 2, top: 0.05, size: Math.min(0.9, (0.95 - edge) * aspect), y: 1.1, z: 9.96, edge: edge + 0.02 });
 
     // Scroll positions where one part hands over to the next.
-    const leave = hero.bottom - L * (tall ? 0.5 : 0.85), land = floor.top - L, rise = floor.bottom, arrive = how.top - L * (tall ? 0.04 : 0.25);
+    const leave = hero.bottom - L * 0.98, land = floor.top - L, rise = floor.bottom, arrive = how.top - L * 0.02;
     const darken = how.bottom - L * 0.6, home = tall ? contact.top : contact.top - L * 0.3;
     const along = (from, to, S) => clamp((S - from) / (to - from)), cut = (t) => (still ? Math.round(t) : t);
 
@@ -67,7 +67,9 @@ export function createTour(hall, page, still) {
         const out = { passed, sun: light, dusk: 0, hush: 0, walked: 0, drift: 0, down: 0, glued: false, slabs: stones };
         if (S < land) {
             const t = cut(along(leave, land, S));
-            return { ...out, sun: ray(DAWN, NOON, smooth(t)), hush: tall ? 0.45 * (1 - smooth(t * 2)) : 0, down: smooth(t), pose: blend(first, down, smooth(t), smooth(t * 1.12 - 0.12)) };
+            // The floor already moves at the page's pace when the viewer arrives over it, so there is no jolt.
+            const walked = still ? 0 : -(land - leave) / meter * t * t * (1 - t);
+            return { ...out, walked, drift: -walked, sun: ray(DAWN, NOON, smooth(t)), hush: tall ? 0.45 * (1 - smooth(t * 2)) : 0, down: smooth(t), pose: blend(first, down, smooth(t), smooth(t * 1.12 - 0.12)) };
         }
         // Whatever stands on the floor by the nearest pier goes by with it, and is met again at the end of the walk.
         if (S <= rise) { const walked = strip(S + L / 2) - stand(light); return { ...out, down: 1, pose: down, glued: true, walked, drift: walked < end / 2 ? -walked : end - walked }; }
@@ -78,11 +80,6 @@ export function createTour(hall, page, still) {
         }
         const t = cut(along(darken, home, S)), last = tall ? facing(hall, first.at, aspect, { x: 0.5, top: TALL.top + (contact.top - S) / L, size }) : first;
         return { ...out, sun: ray(LAST, LAST, 0), hush: tall ? 1 : 0, dusk: still ? t : smooth(t), walked: end, glued: tall && t === 1, pose: blend(close, S < home && tall ? first : last, smooth(t)) };
-    }
-    /** Which two paragraphs about the window the reader is between, and how far along from one to the next. */
-    function reading(S) {
-        const i = lesson.findIndex((p) => p.at > S);
-        return i < 1 ? null : { from: lesson[i - 1].name, to: lesson[i].name, t: (S - lesson[i - 1].at) / (lesson[i].at - lesson[i - 1].at) };
     }
     /** Where the wheel is on the screen, or null when the viewer is not facing it. */
     function wheel({ at: eye, down, lens }) {
@@ -95,5 +92,5 @@ export function createTour(hall, page, still) {
         if (floor) return { uFloor: 1, uMeter: meter, uOrigin: [(x - W / 2) / meter, 0, pose.at[2] + (y - L / 2) / meter] };
         return { uFloor: 0, uMeter: tall ? W / 6 : 220, uOrigin: tall ? [-7, 6, 1.6] : [-6, 6.6, 8] };
     }
-    return { at, reading, wheel, stone, first };
+    return { at, wheel, stone, first };
 }

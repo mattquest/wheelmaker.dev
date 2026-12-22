@@ -1,7 +1,8 @@
 // The page: what the network is up to, asking it sums, turning the wheel, and the contact form.
-import { MONTHS } from "./window/network.js?v=11";
-import { createSound } from "./window/sound.js?v=11";
-import { createStage } from "./window/stage.js?v=11";
+import { createFlights } from "./flights.js?v=12";
+import { MONTHS } from "./window/network.js?v=12";
+import { createSound } from "./window/sound.js?v=12";
+import { createStage } from "./window/stage.js?v=12";
 
 const $ = (selector) => document.querySelector(selector), root = document.documentElement;
 const MONTH = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
@@ -12,54 +13,60 @@ const say = (node, text) => { if (node.textContent !== text) node.textContent = 
 /* ---------------- Where things are on the page ---------------- */
 
 const tallScreen = matchMedia("(max-aspect-ratio: 23/20)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
-const blocks = [...document.querySelectorAll(".words > *, .slab")].map((node) => ({ node, top: 0, height: 0, sinks: Boolean(node.closest(".hero, .how")), told: "part" in node.dataset && node.id !== "ask", cut: null, dim: null }));
-/** Words are read in the middle of the screen, or halfway between the window and the foot of a tall one. */
-const readingLine = (L) => L * (tallScreen.matches ? 0.74 : 0.5);
+let stage = null, moving = !calm.matches;
+/** On a tall screen a place with more words than fit scrolls, and they dissolve where they reach the window. */
+const blocks = [...document.querySelectorAll(".words > *")].map((node) => ({ node, top: 0, height: 0, cut: null }));
 
 function measure() {
     const span = (node) => { const r = node.getBoundingClientRect(); return { top: r.top + scrollY, bottom: r.bottom + scrollY, left: r.left, right: r.right }; };
-    const slabs = [...document.querySelectorAll(".slab")].map(span), L = $(".screen").offsetHeight, tall = tallScreen.matches;
+    const slabs = [...document.querySelectorAll(".slab")].map(span), L = $(".screen").offsetHeight;
     for (const b of blocks) { const { top, bottom } = span(b.node); Object.assign(b, { top, height: bottom - top }); }
-    const line = readingLine(L), lesson = [...document.querySelectorAll("[data-part]:not([hidden])")].map((node) => ({ name: node.dataset.part, at: (span(node).top + span(node).bottom) / 2 - line }));
-    return { W: root.clientWidth, L, H: document.body.offsetHeight, tall, hero: span($(".hero")), words: span($(".hero .words")).right, how: span($(".how")), lesson, slabs, floor: { top: slabs[0].top, bottom: slabs.at(-1).bottom }, contact: span($("#contact")) };
+    flights.measure();
+    return { W: root.clientWidth, L, H: document.body.offsetHeight, tall: tallScreen.matches, hero: span($(".hero")), words: span($(".hero .words")).right, how: span($(".how")), slabs, floor: { top: span($(".joke")).top, bottom: slabs.at(-1).bottom }, contact: span($("#contact")) };
 }
-
-let spot = null;
-/** Notes which block is being read, and how far down it the reader is. */
-function follow(S, L) {
-    const at = S + readingLine(L), away = (b) => Math.max(b.top - at, at - b.top - b.height), block = blocks.filter((b) => b.height).reduce((a, b) => (away(b) < away(a) ? b : a));
-    spot = { node: block.node, share: Math.min(1, Math.max(0, (at - block.top) / block.height)) };
-}
-/** Brings the reader back to that place when the page has changed shape around it. */
-function resume() {
-    if (!spot || scrollY < 40) return;
-    let { node, share } = spot;
-    while (!node.offsetHeight && node.previousElementSibling) [node, share] = [node.previousElementSibling, 1];         // the plain page leaves some out
-    const { top, height } = node.getBoundingClientRect();
-    scrollBy({ top: top + share * height - readingLine($(".screen").offsetHeight), behavior: "instant" });
-}
-tallScreen.addEventListener("change", resume);          // a phone has been turned around
+const flights = createFlights({ moving: () => moving, leave: () => teach(-1, true), arrive: () => { shown = false; tag.hidden || point(null); } });
 
 /* ---------------- What the network is doing ---------------- */
 
 const progress = $("#progress"), question = $("#question"), guess = $("#guess");
 
+let steps = [], lesson = -1;
 /** This visitor's own training run, in words. Every number comes from it. */
 function tell({ points: { heart, apart, pattern }, result: { sum: [start, plus], practiced: { length: all }, unseen }, net }) {
-    const right = net.right(unseen), example = `${MONTH[start]} plus ${plus}`, words = {
-        start: `It started out knowing nothing. It got ${all} problems to practice, and ten more were held back to test it. One of those was ${example}.`,
-        heart: heart && `After ${heart.step} rounds of practice it knew ${heart.practiced === all ? `all ${all}` : `${heart.practiced} of the ${all}`} by heart, but got ${heart.unseen ? `only ${NUMBER[heart.unseen]}` : "none"} of the ten right.${heart.guess === (start + plus) % MONTHS ? "" : ` It thought ${example} was ${MONTH[heart.guess]}.`}`,
-        apart: apart && `Then the memorizing fell apart. Every round also shrinks the network’s numbers by 2 percent, and knowing things by heart takes big numbers. By round ${apart.step} it was down to ${apart.practiced} of its ${all} practice problems.`,
-        pattern: `What it found ${heart ? "instead " : ""}is that the year is a circle. ${pattern ? `By round ${pattern.step} it` : "It"} had ${right === 10 ? "all ten" : `${NUMBER[right]} of the ten`} right, with nothing to go on but the problems it practiced.`,
-        answers: `The answer comes out at the rim. For ${example}, this network ${net.ask(start, plus) === (start + plus) % MONTHS ? "" : "wrongly "}says ${MONTH[net.ask(start, plus)]}.`,
-    };
-    for (const [part, text] of Object.entries(words)) {
-        const node = $(`[data-part=${part}]`);
-        node.hidden = !text;
-        say(node, text ?? "");
-    }
+    const right = net.right(unseen), example = `${MONTH[start]} plus ${plus}`, truth = (start + plus) % MONTHS, says = net.ask(start, plus);
+    steps = [
+        ["start", `It started out knowing nothing. It got ${all} problems to practice, and ten more were held back to test it. One of those was ${example}.`],
+        heart && ["heart", `After ${heart.step} rounds it knew ${heart.practiced === all ? `all ${all}` : `${heart.practiced} of the ${all}`} by heart, and got ${heart.unseen ? `only ${NUMBER[heart.unseen]}` : "none"} of the ten right.${heart.guess === truth ? "" : ` It thought ${example} was ${MONTH[heart.guess]}.`}`],
+        apart && ["apart", `Then the memorizing fell apart. Every round also shrinks its numbers by 2 percent, and knowing things by heart takes big numbers. By round ${apart.step} it was down to ${apart.practiced} of its ${all}.`],
+        ["pattern", `What it found ${heart ? "instead " : ""}is that the year is a circle. ${pattern ? `By round ${pattern.step} it` : "It"} had ${right === 10 ? "all ten" : `${NUMBER[right]} of the ten`} right, with nothing to go on but the problems it practiced.`],
+        ["test", "Those ten are an eval: a test of whether an AI learned the job or just the examples. I build the same kind of test for real products."],
+        ["neurons", "A sum goes in at the twelve small panes around the middle. Every pane in the three rings beyond is one neuron, and its twelve pieces show how it reacts to each month."],
+        ["answers", `The answer comes out at the rim. For ${example}, this one ${says === truth ? "" : "wrongly "}says ${MONTH[says]}.`],
+    ].filter(Boolean);
     answer.classList.toggle("errs", right < 10);        // keeps room for what it says about a wrong answer
 }
+/** Tells one step of the story, while the glass flies apart and comes together to match. At -1 the window is whole again. */
+function teach(i, leaving = false) {
+    if (i === lesson) return;
+    const box = $("#lesson"), inside = box.contains(document.activeElement);
+    lesson = i;
+    box.hidden = i < 0;
+    $("#play").hidden = i >= 0;
+    stage?.teach(steps[i]?.[0]);
+    if (i < 0) return void (inside && !leaving && $("#learn").focus({ preventScroll: true }));
+    point(null);
+    say($("#step"), steps[i][1]);
+    say($("#next"), i === steps.length - 1 ? "Done" : "Next");
+}
+$("#learn").addEventListener("click", () => {
+    if (!stage?.show?.whole || !steps.length) return;
+    stage.show.forget();
+    waiting = false;
+    teach(0);
+    $("#next").focus({ preventScroll: true });
+});
+$("#next").addEventListener("click", () => teach(lesson + 1 < steps.length ? lesson + 1 : -1));
+$("#back").addEventListener("click", () => teach(lesson - 1));
 
 /** The problem in the opening: one the network never practices, and what it makes of it so far. */
 function report({ look, over, net }) {
@@ -250,6 +257,9 @@ grip.addEventListener("pointermove", (event) => {
     held.by += mod(now - held.angle + Math.PI, Math.PI * 2) - Math.PI;
     held.angle = now;
     if (!held.moved && Math.hypot(event.clientX - held.x, event.clientY - held.y) < (event.pointerType === "mouse" ? 6 : 14)) return;
+    // A finger that sets off up or down is asking the next question, not turning the wheel.
+    if (!held.moved && event.pointerType !== "mouse" && Math.abs(event.clientY - held.y) > Math.abs(event.clientX - held.x)) { held = null; return aim(); }
+    if (!held.moved) flights.letGo();
     if (!held.moved) { held.moved = true; stage.show.forget(); point(null); answer.innerHTML = WAITING; }
     stage.turnTo(held.turned + held.by, true);
 });
@@ -287,7 +297,7 @@ $("#pick").addEventListener("click", () => {
 /* ---------------- Every frame ---------------- */
 
 function each(state) {
-    const { S, place, show, still, reading, wheel: seen, rest, speed } = state;
+    const { S, place, show, still, wheel: seen, rest } = state;
     if (!root.classList.contains("gl")) root.classList.add("gl");
     report(show);
     listen(state);
@@ -308,11 +318,11 @@ function each(state) {
         if (kept.textContent) say(kept, `Window ${stage.seed.toLocaleString("en-US")} is ready.`);
         turn();                                     // its first answer, to the sum in the opening
     }
-    if (!shown && !still && reading?.to === "ask" && reading.t > 0.6 && show.whole) {
+    if (!shown && !still && flights.here === "window" && !flights.flying && lesson < 0 && show.whole) {
         shown = true;                               // and once more beside the form, to show how it is asked
         turn();
     }
-    if (waiting && stage.settled && show.whole && !held) {
+    if (waiting && lesson < 0 && stage.settled && show.whole && !held) {
         waiting = false;
         ask(!still);
     }
@@ -321,36 +331,28 @@ function each(state) {
         said = "";
     }
     wheel = place.glued ? null : seen;
-    // The menu steps aside while someone reads downward, and comes back when they turn around.
-    if (S <= 200) menu.classList.remove("away");
-    else if (Math.abs(speed) > 60) menu.classList.toggle("away", speed > 0);
     const [x, y, r] = wheel ? [wheel.x, wheel.y, wheel.r].map(Math.round) : [0, 0, 0], where = `${x} ${y} ${r}`;
     if (where !== grip.dataset.at) {
         grip.dataset.at = where;
         Object.assign(grip.style, { left: `${x - r}px`, top: `${y - r}px`, width: `${r * 2}px`, height: `${r * 2}px` });
     }
-    grip.hidden = !wheel || !show.whole;
-    // On a tall screen the words pass under the window, and each line dissolves as it gets there. They rest just clear of it.
-    const L = $(".screen").offsetHeight, glassEnds = tallScreen.matches ? rest.y + rest.r : -1e4, line = S + readingLine(L);
+    grip.hidden = !wheel || !show.whole || flights.flying;
+    // On a tall screen words that scroll pass under the window, and each line dissolves as it gets there. They rest just clear of it.
+    const glassEnds = tallScreen.matches ? rest.y + rest.r : -1e4;
     for (const b of blocks) {
-        const cut = b.sinks ? Math.round(Math.min(b.height, Math.max(-14, glassEnds - b.top + S))) : -14;
-        if (cut !== b.cut) {
-            b.cut = cut;
-            b.node.classList.toggle("cut", cut > -14);
-            b.node.classList.toggle("gone", cut >= b.height);
-            b.node.style.setProperty("--cut", `${cut}px`);
-        }
-        // Of the story, only the part the window is showing stands out.
-        const dim = b.told && !still ? Math.round(Math.min(1, Math.max(0, (Math.abs(b.top + b.height / 2 - line) - b.height / 2) / L * 4 - 0.2)) * 20) / 20 : 0;
-        if (dim !== b.dim) b.node.style.opacity = 1 - 0.25 * (b.dim = dim);
+        const cut = Math.round(Math.min(b.height, Math.max(-14, glassEnds - b.top + S)));
+        if (cut === b.cut) continue;
+        b.cut = cut;
+        b.node.classList.toggle("cut", cut > -14);
+        b.node.classList.toggle("gone", cut >= b.height);
+        b.node.style.setProperty("--cut", `${cut}px`);
     }
-    follow(S, L);
+    flights.draw(S);
 }
 
 /* ---------------- Keeping a window ---------------- */
 
 const kept = $("#kept"), fresh = () => 1 + crypto.getRandomValues(new Uint32Array(1))[0] % 999999;
-let stage = null;
 function grow(number) {
     stage.grow(number);
     for (const node of document.querySelectorAll(".number")) say(node, number.toLocaleString("en-US"));
@@ -376,9 +378,9 @@ async function save() {
     say(kept, "Picture saved.");
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
-for (const id of ["#save", "#mine"]) $(id).addEventListener("click", save);
+$("#save").addEventListener("click", save);
 const sheet = matchMedia("(pointer: coarse)").matches && navigator.share;
-if (sheet) say($("#link"), "Share it");
+if (sheet) say($("#link"), "share it");
 $("#link").addEventListener("click", async () => {
     const link = `${location.origin}/?window=${stage.seed}`;
     if (sheet) return void navigator.share({ title: document.title, url: link }).catch(() => {});
@@ -389,7 +391,6 @@ $("#link").addEventListener("click", async () => {
 /* ---------------- Motion ---------------- */
 
 const motion = $("#motion");
-let moving = !calm.matches;
 function setMotion(on) {
     moving = on;
     motion.ariaPressed = String(on);
@@ -398,7 +399,6 @@ function setMotion(on) {
 motion.addEventListener("click", () => setMotion(!moving));
 calm.addEventListener("change", () => setMotion(!calm.matches));
 
-addEventListener("pointermove", (event) => event.pointerType === "mouse" && event.clientY < 100 && menu.classList.remove("away"), { passive: true });
 const panel = $("#menu");
 // A choice closes the menu, and so does a tap beside it, which then goes no further.
 panel.addEventListener("click", ({ target, clientX: x, clientY: y }) => {
@@ -478,13 +478,14 @@ function flat() {
     stage = wheel = held = null;
     grip.hidden = tag.hidden = true;
     root.classList.remove("gl");
-    menu.classList.remove("away");
+    teach(-1, true);
     hum();
     say(progress, "This wheel is a small neural network that learned to add months.");
-    for (const { node } of blocks) { node.classList.remove("cut", "gone"); node.style.opacity = ""; }
-    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=11", onload() { resume(); spot = null; } }));
+    for (const { node } of blocks) node.classList.remove("cut", "gone");
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=12", onload: () => flights.stop() }));
 }
 const fonts = Promise.all([document.fonts.load('108px "Manufacturing Consent"'), document.fonts.load("18px Texturina")]).catch(() => {});
+if (!matchMedia("(forced-colors: active)").matches) flights.start();
 stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ host: $(".hall"), headings: [...document.querySelectorAll("h1, h2")], fonts, measure, each, slow: () => setMotion(false), failed: flat });
 if (stage) {
     report({});
@@ -492,6 +493,10 @@ if (stage) {
     const asked = Number(new URLSearchParams(location.search).get("window"));
     grow(Number.isInteger(asked) && asked > 0 && asked < 1e6 ? asked : fresh());
     candles();                                      // some browsers put a half-written letter back after a reload
-    new ResizeObserver(() => stage?.lay()).observe(document.body);
+    new ResizeObserver(() => {
+        stage?.lay();
+        if (stage) flights.settle();
+    }).observe(document.body);
+    addEventListener("resize", () => { stage?.lay(); if (stage) flights.land(); });
 } else flat();
 if (location.hash === "#interview" && film.showModal) watch();
