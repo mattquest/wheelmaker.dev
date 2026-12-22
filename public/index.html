@@ -2,521 +2,217 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="dark">
-    <meta name="theme-color" content="#070709">
+    <meta name="theme-color" content="#0b0a0c">
     <meta name="robots" content="noindex">
-    <meta name="description" content="Matt Rademacher — Staff Software Engineer building AI products, agent harnesses, and eval systems.">
-    <meta name="recaptcha-site-key" content="6Le-PbkUAAAAALW0d-FK732SvEpsKxrOT75lLZK">
-    <title>Matt Rademacher — AI Product Engineering</title>
-    <link rel="icon" href="/favicon.ico">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/site.css?v=7">
-    <script src="https://www.google.com/recaptcha/api.js?render=6Le-PbkUAAAAALW0d-FK732SvEpsKxrOT75lLZK" async defer></script>
+    <meta name="description" content="Matt Rademacher is an AI product engineering leader who has been putting agents into production since 2023 and designs the core that other teams build their agents on.">
+    <title>Matt Rademacher, AI product engineering leader</title>
+    <meta property="og:title" content="Matt Rademacher, AI product engineering leader">
+    <meta property="og:description" content="I’ve been putting AI agents into production since 2023. On this page, a small neural network trains in your browser and becomes a Gothic wheel window, one of 999,999.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://wheelmaker.dev/">
+    <meta property="og:image" content="https://wheelmaker.dev/og.jpg">
+    <meta property="og:image:alt" content="A great round stained-glass window with the twelve months on its rim, lighting a dark stone hall">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="/fonts/manufacturing-consent.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/texturina.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/css/site.css?v=9">
+    <noscript><link rel="stylesheet" href="/css/flat.css?v=9"></noscript>
+    <link rel="modulepreload" href="/js/window/network.js?v=9">
+    <link rel="modulepreload" href="/js/window/sound.js?v=9">
+    <link rel="modulepreload" href="/js/window/stage.js?v=9">
+    <link rel="modulepreload" href="/js/window/hall.js?v=9">
+    <link rel="modulepreload" href="/js/window/scene.js?v=9">
+    <link rel="modulepreload" href="/js/window/gl.js?v=9">
+    <link rel="modulepreload" href="/js/window/glass.js?v=9">
+    <link rel="modulepreload" href="/js/window/flight.js?v=9">
+    <link rel="modulepreload" href="/js/window/shaders.js?v=9">
+    <link rel="modulepreload" href="/js/window/gild.js?v=9">
+    <link rel="modulepreload" href="/js/window/show.js?v=9">
+    <link rel="modulepreload" href="/js/window/tour.js?v=9">
+    <script type="module" src="/js/main.js?v=9" onerror="document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:'/css/flat.css?v=9'}))"></script>
 </head>
 <body>
-    <div class="grain" aria-hidden="true"></div>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip" href="#work">Skip to my work</a>
+    <div class="hall" aria-hidden="true"></div>
+    <div class="grip" aria-hidden="true" hidden></div>
+    <p class="tag" aria-hidden="true" hidden></p>
+    <div class="screen" aria-hidden="true"></div>
 
-    <header class="site-header">
-        <div class="wrap header-inner">
-            <a class="wordmark" href="/">
-                <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.3"/>
-                    <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
-                    <path d="M12 2.5v5.1M12 16.4v5.1M2.5 12h5.1M16.4 12h5.1M5.28 5.28l3.6 3.6M15.12 15.12l3.6 3.6M18.72 5.28l-3.6 3.6M8.88 15.12l-3.6 3.6" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
-                </svg>
-                <span class="wordmark-name">Matt Rademacher</span>
-                <span class="wordmark-domain" aria-hidden="true">/ wheelmaker.dev</span>
-            </a>
-
-            <nav class="site-nav" aria-label="Sections">
-                <a href="#anatomy" data-nav="anatomy">Layers</a>
-                <a href="#principles" data-nav="principles">Principles</a>
-                <a href="#ventures" data-nav="ventures">Ventures</a>
-                <a href="#contact" data-nav="contact">Contact</a>
+    <header>
+        <button class="menu" type="button" popovertarget="menu">Menu</button>
+        <div id="menu" popover>
+            <nav aria-label="Sections">
+                <a href="#top">Matt Rademacher</a>
+                <a href="#work">The work</a>
+                <a href="#ventures">Other businesses</a>
+                <a href="#window">The window</a>
+                <a href="#contact">Contact</a>
             </nav>
-
-            <button class="header-cta" type="button" data-resume-trigger>
-                <span>Résumé</span>
-                <svg class="icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path d="M8 2.5v7.75m0 0L4.75 7M8 10.25 11.25 7M2.75 13.25h10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </button>
+            <div class="switches">
+                <button type="button" id="sound" aria-pressed="false">Sound</button>
+                <button type="button" id="motion" aria-pressed="true">Motion</button>
+            </div>
         </div>
-        <div class="scroll-progress" aria-hidden="true"></div>
     </header>
 
-    <main id="main">
-        <!-- ================= UNIFIED HERO + EXPLODED 3D CALIBRE EXPERIENCE ================= -->
-        <section class="calibre-experience" id="calibre">
-            <div class="hero-glow" aria-hidden="true"></div>
-            <div class="wrap calibre-layout">
-
-                <!-- HERO BLOCK (Desktop col 1 row 1, Mobile row 1) -->
-                <div class="hero-block" data-calibre-step="0">
-                    <p class="eyebrow">
-                        <span class="pulse-dot" aria-hidden="true"></span>
-                        <span>Staff Software Engineer</span>
-                        <span class="eyebrow-sep" aria-hidden="true">/</span>
-                        <span>AI Product Engineering</span>
-                    </p>
-
-                    <h1>
-                        I build <em>AI products</em>,<br>
-                        end to end.
-                    </h1>
-
-                    <p class="lede">
-                        Designing agent harnesses, eval systems, and high-trust interfaces where models do real work.
-                    </p>
-
-                    <div class="hero-actions">
-                        <button class="btn-ivory" id="explodeCta" type="button">
-                            <span>Explode view</span>
-                            <svg class="icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                <path d="M8 2.5v11m0 0L4.25 9.75M8 13.5l3.75-3.75" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </button>
-                        <button class="btn-glass" id="resumeBtn" type="button" data-resume-trigger>
-                            <span>Download résumé</span>
-                            <svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                <path d="M8 2.5v7.75m0 0L4.75 7M8 10.25 11.25 7M2.75 13.25h10.5" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </button>
-                        <a class="btn-glass btn-mobile-contact" href="#contact">
-                            <span>Get in touch</span>
-                            <svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                <path d="M3 8h10m0 0L9 4m4 4-4 4" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
-                        </a>
-                    </div>
-
-                    <div class="hero-links">
-                        <a class="inline-link" href="#principles">
-                            <span>Principles</span>
-                            <span class="arrow" aria-hidden="true">↓</span>
-                        </a>
-                        <span class="dot-sep" aria-hidden="true"></span>
-                        <a class="inline-link" href="#contact">
-                            <span>Get in touch</span>
-                            <span class="arrow" aria-hidden="true">→</span>
-                        </a>
-                    </div>
-
-                    <p class="form-error" id="resumeError" role="alert" hidden></p>
-
-                    <form id="resumeForm" method="post" action="/download-resume" class="visually-hidden" aria-hidden="true" tabindex="-1">
-                        <input type="hidden" name="token" id="resumeToken">
+    <main>
+        <section class="hero" id="top">
+            <div class="words">
+                <h1>Matt Rademacher</h1>
+                <p class="lead">Founder turned software engineer, now leading AI product engineering</p>
+                <div class="actions">
+                    <a class="btn" href="#contact">Get in touch</a>
+                    <form method="post" action="/download-resume">
+                        <button class="btn plain" type="submit">Read my résumé</button>
                     </form>
-
-                    <p class="scroll-cue">
-                        <span class="scroll-cue-line" aria-hidden="true"></span>
-                        <span>Scroll to explode · Drag to orbit</span>
-                    </p>
                 </div>
-
-                <!-- INTERACTIVE 3D WATCH STAGE (Desktop col 2 sticky full span, Mobile row 2) -->
-                <div class="calibre-stage-col" id="stageSection">
-                    <div class="calibre-stage" id="calibreStage">
-                        <span class="corner corner--tl" aria-hidden="true"></span>
-                        <span class="corner corner--tr" aria-hidden="true"></span>
-                        <span class="corner corner--bl" aria-hidden="true"></span>
-                        <span class="corner corner--br" aria-hidden="true"></span>
-
-                        <div class="stage-hud stage-hud--top" aria-hidden="true">
-                            <div class="hud-group">
-                                <span class="hud-dot"></span>
-                                <span>CALIBRE WM-26</span>
-                                <span class="hud-dim" id="hudModeLabel">ASSEMBLED</span>
-                            </div>
-                            <div class="hud-group hud-telemetry">
-                                <span id="hudBeat">5.0 BPS</span>
-                                <span class="hud-sep">·</span>
-                                <span id="hudAngle">+000°</span>
-                                <span class="hud-sep">·</span>
-                                <span id="hudExplodePct">0%</span>
-                            </div>
-                        </div>
-
-                        <canvas id="calibreCanvas" class="calibre-canvas" aria-label="Interactive 3D mechanical watch movement representing Matt Rademacher's AI product engineering principles. Drag to orbit, or use the controls below to explode layers, adjust speed, or pause."></canvas>
-
-                        <svg id="calloutSvg" class="callout-svg" aria-hidden="true"></svg>
-                        <div id="calloutPins" class="callout-pins" aria-label="Exploded calibre layers"></div>
-
-                        <div class="webgl-fallback" id="webglFallback" hidden>
-                            <p>Interactive 3D view requires WebGL.</p>
-                            <p class="fallback-sub">Explore the six layers alongside this panel.</p>
-                        </div>
-
-                        <div class="stage-dock" role="region" aria-label="3D movement controls">
-                            <div class="dock-scrubber">
-                                <label class="dock-label" for="explodeSlider">Explode</label>
-                                <input id="explodeSlider" class="explode-slider" type="range" min="0" max="100" value="0" aria-label="Explode movement percentage">
-                                <button class="dock-btn dock-btn--accent" id="toggleExplodeBtn" type="button">Explode</button>
-                            </div>
-
-                            <div class="dock-controls">
-                                <div class="dock-group" role="group" aria-label="Movement speed">
-                                    <button class="dock-btn is-active" id="speedNormalBtn" type="button" data-speed="1">1×</button>
-                                    <button class="dock-btn" id="speedSlowBtn" type="button" data-speed="0.2">0.2× Slow</button>
-                                </div>
-
-                                <div class="dock-group" role="group" aria-label="Camera angle">
-                                    <button class="dock-btn is-active" type="button" data-preset="auto">Auto</button>
-                                    <button class="dock-btn" type="button" data-preset="dial">Top</button>
-                                    <button class="dock-btn" type="button" data-preset="side">Side</button>
-                                </div>
-
-                                <button class="dock-btn dock-btn--icon" id="playPauseBtn" type="button" aria-label="Pause movement">
-                                    <span id="playPauseLabel">Pause</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- EXPLODED ANATOMY CHAPTERS (Desktop col 1 row 2, Mobile clean vertical list) -->
-                <div class="anatomy-track" id="anatomy">
-                    <div class="anatomy-intro">
-                        <span class="section-index">Architecture</span>
-                        <h2>Six layers. <br><em>No</em> framework noise.</h2>
-                        <p>Frameworks change constantly. Good AI products come down to six layers working together.<span class="hint-desktop"> Scroll or select any layer to inspect it.</span></p>
-                    </div>
-
-                    <div class="layer-cards" id="layerCards" role="list">
-                        <button class="layer-card" type="button" data-layer="6" data-calibre-step="6" role="listitem">
-                            <div class="layer-card-head">
-                                <span class="layer-code">L-06</span>
-                                <span class="layer-part">Sapphire Crystal &amp; Bezel</span>
-                            </div>
-                            <h3>AI Product Craft</h3>
-                            <p>Streaming interfaces, verifiable outputs, and human-in-the-loop controls that make probabilistic models clear and easy to trust.</p>
-                            <div class="layer-tags">
-                                <span>Streaming UX</span>
-                                <span>Human-in-the-loop</span>
-                                <span>Verification</span>
-                            </div>
-                        </button>
-
-                        <button class="layer-card" type="button" data-layer="5" data-calibre-step="5" role="listitem">
-                            <div class="layer-card-head">
-                                <span class="layer-code">L-05</span>
-                                <span class="layer-part">Bridges &amp; Screws</span>
-                            </div>
-                            <h3>Generalized Agent Harnesses</h3>
-                            <p>Reusable agent loops with typed tool contracts, clean context assembly, explicit state, and predictable recovery.</p>
-                            <div class="layer-tags">
-                                <span>Agent Loops</span>
-                                <span>Tool Contracts</span>
-                                <span>Context</span>
-                            </div>
-                        </button>
-
-                        <button class="layer-card" type="button" data-layer="4" data-calibre-step="4" role="listitem">
-                            <div class="layer-card-head">
-                                <span class="layer-code">L-04</span>
-                                <span class="layer-part">Balance Wheel &amp; Hairspring</span>
-                            </div>
-                            <h3>Eval-Driven Reliability</h3>
-                            <p>Golden datasets, automated graders, regression gates, and trace review to keep quality and safety steady across model updates.</p>
-                            <div class="layer-tags">
-                                <span>Eval Suites</span>
-                                <span>Graders</span>
-                                <span>Trace Review</span>
-                            </div>
-                        </button>
-
-                        <button class="layer-card" type="button" data-layer="3" data-calibre-step="3" role="listitem">
-                            <div class="layer-card-head">
-                                <span class="layer-code">L-03</span>
-                                <span class="layer-part">Lever Escapement</span>
-                            </div>
-                            <h3>AI-Native Engineering</h3>
-                            <p>Spec-driven coding workflows, automated verification, and clear design standards that multiply team output.</p>
-                            <div class="layer-tags">
-                                <span>Spec-Driven</span>
-                                <span>Verification</span>
-                                <span>Team Leverage</span>
-                            </div>
-                        </button>
-
-                        <button class="layer-card" type="button" data-layer="2" data-calibre-step="2" role="listitem">
-                            <div class="layer-card-head">
-                                <span class="layer-code">L-02</span>
-                                <span class="layer-part">Gear Train &amp; Bearings</span>
-                            </div>
-                            <h3>Sensitive Data &amp; Grounding</h3>
-                            <p>Permission-scoped retrieval, strict data boundaries, and policy guardrails for AI working over private, individualized context.</p>
-                            <div class="layer-tags">
-                                <span>Access Control</span>
-                                <span>Personalization</span>
-                                <span>Grounding</span>
-                            </div>
-                        </button>
-
-                        <button class="layer-card" type="button" data-layer="1" data-calibre-step="1" role="listitem">
-                            <div class="layer-card-head">
-                                <span class="layer-code">L-01</span>
-                                <span class="layer-part">Mainspring &amp; Mainplate</span>
-                            </div>
-                            <h3>Production Inference</h3>
-                            <p>Model routing, latency and cost budgets, streaming gateways, and graceful fallbacks under real traffic.</p>
-                            <div class="layer-tags">
-                                <span>Routing</span>
-                                <span>Latency &amp; Cost</span>
-                                <span>Fallbacks</span>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Spec Strip -->
-            <div class="wrap">
-                <dl class="spec-strip" aria-label="At a glance">
-                    <div class="spec-cell">
-                        <dt><span class="spec-idx">01</span> Focus</dt>
-                        <dd>AI-Native Product Engineering</dd>
-                    </div>
-                    <div class="spec-cell">
-                        <dt><span class="spec-idx">02</span> Architecture</dt>
-                        <dd>Generalized Agent Harnesses</dd>
-                    </div>
-                    <div class="spec-cell">
-                        <dt><span class="spec-idx">03</span> Discipline</dt>
-                        <dd>Eval-Driven Reliability</dd>
-                    </div>
-                    <div class="spec-cell">
-                        <dt><span class="spec-idx">04</span> Studio</dt>
-                        <dd>Wheelmaker, LLC</dd>
-                    </div>
-                </dl>
-            </div>
-        </section>
-
-        <!-- ================= 01 PRINCIPLES ================= -->
-        <section class="section" id="principles">
-            <div class="wrap">
-                <div class="section-header">
-                    <div class="section-title-group">
-                        <span class="section-index">01</span>
-                        <h2>Principles</h2>
-                    </div>
-                    <p class="section-caption">What matters when shipping AI.</p>
-                </div>
-
-                <blockquote class="manifesto">
-                    The work has shifted from writing boilerplate to designing <em>agent harnesses</em>, <em>evals</em>, and interfaces people can trust.
-                </blockquote>
-
-                <div class="ledger">
-                    <article class="ledger-row" data-spotlight>
-                        <span class="ledger-num">01</span>
-                        <div class="ledger-content">
-                            <h3>Generalized harnesses over one-off wrappers</h3>
-                            <p>The leverage isn't in clever prompts — it's in reusable agent loops with typed tool contracts, clean context assembly, and predictable recovery.</p>
-                        </div>
-                        <div class="ledger-badge">
-                            <span class="pill pill--live"><span class="pill-dot" aria-hidden="true"></span>Harnesses</span>
-                        </div>
-                    </article>
-
-                    <article class="ledger-row" data-spotlight>
-                        <span class="ledger-num">02</span>
-                        <div class="ledger-content">
-                            <h3>Evals are the spec</h3>
-                            <p>Without golden sets, automated graders, and production trace review, every model upgrade is a guess. Good evals make non-deterministic software dependable.</p>
-                        </div>
-                        <div class="ledger-badge">
-                            <span class="pill">Reliability</span>
-                        </div>
-                    </article>
-
-                    <article class="ledger-row" data-spotlight>
-                        <span class="ledger-num">03</span>
-                        <div class="ledger-content">
-                            <h3>Trust first on sensitive data</h3>
-                            <p>When AI operates over private, individualized context, permission scoping, grounding, and clear human controls matter more than demos.</p>
-                        </div>
-                        <div class="ledger-badge">
-                            <span class="pill">Product Craft</span>
-                        </div>
-                    </article>
-
-                    <article class="ledger-row" data-spotlight>
-                        <span class="ledger-num">04</span>
-                        <div class="ledger-content">
-                            <h3>Build AI-native workflows</h3>
-                            <p>Clear specs, automated verification, and strong standards let small teams ship faster without giving up quality.</p>
-                        </div>
-                        <div class="ledger-badge">
-                            <span class="pill">Velocity</span>
-                        </div>
-                    </article>
+                <p class="status" id="resume-problem" role="alert"></p>
+                <div class="caption">
+                    <p class="guess live"><span id="question"></span> <b id="guess"></b> <span id="wrong"></span></p>
+                    <p>Rademacher is an old German word for wheel maker. <span id="progress">This wheel is a small neural network that learned to add months.</span> <a href="#window">How it learned</a></p>
+                    <p class="mine live">This is window <span class="number"></span> of 999,999. <button class="word" type="button" id="mine">Save it</button></p>
                 </div>
             </div>
         </section>
 
-        <!-- ================= 02 OUTSIDE ENGINEERING (MINIMIZED VENTURES) ================= -->
-        <section class="section" id="ventures">
-            <div class="wrap">
-                <div class="section-header">
-                    <div class="section-title-group">
-                        <span class="section-index">02</span>
-                        <h2>Outside Engineering</h2>
-                    </div>
-                    <p class="section-caption">Selected ventures.</p>
+        <div class="flight"></div>
+
+        <section class="floor" id="work">
+            <article class="slab right">
+                <h2>The work</h2>
+                <h3>Agents that finish the job</h3>
+                <p>An agent is AI that works through a job step by step. It needs tools with strict inputs, a record of what it did, and a way back when a step fails. I design that shared core, the harness, and other teams ship their own agents on it.</p>
+                <h3>Teams that ship faster</h3>
+                <p>With a shared core, no team has to rebuild the hard parts. I also write the architecture standards and mentor engineers on system design and execution.</p>
+            </article>
+            <article class="slab left">
+                <h3>Evals that catch mistakes</h3>
+                <p>Evals are tests for AI. I build golden sets, cases with known right answers, and graders that check the AI against them. A new model has to pass them before it replaces the old one. After launch I read the traces, the record of what the AI did.</p>
+                <h3>AI that respects private data</h3>
+                <p>I’ve led engineering on AI products that handle sensitive topics and personal data. What each person may see is settled before the model reads a word, and answers stay grounded in the source documents.</p>
+                <h3>Production that holds up</h3>
+                <p>Each request goes to the model that fits its time and cost budget, with a fallback ready before anyone needs it.</p>
+            </article>
+            <article class="slab right">
+                <h2>I was a founder first</h2>
+                <p>For a decade I ran my own online retail business. I set the product direction, hired and mentored staff, and built the software it ran on, a commerce and warehouse platform with more than 50,000 products.</p>
+                <p>Then I went into software engineering full time, and from there into AI. I’ve been putting agents into production since 2023, and keeping them reliable as the models underneath change.</p>
+                <div class="actions">
+                    <a class="btn" href="#contact">Get in touch</a>
+                    <form method="post" action="/download-resume">
+                        <button class="btn plain" type="submit">Read my résumé</button>
+                    </form>
                 </div>
+            </article>
+            <article class="slab left" id="ventures">
+                <h2>Other businesses</h2>
+                <h3><a href="https://www.roenwood.com" target="_blank" rel="noopener">ROENWOOD</a></h3>
+                <p>Commercial and residential general contracting.</p>
+                <h3>Automated trading</h3>
+                <p>My own app that places trades automatically.</p>
+            </article>
+        </section>
 
-                <div class="ventures-grid">
-                    <a class="venture-card venture-card--link" href="https://www.roenwood.com" target="_blank" rel="noopener" data-spotlight>
-                        <div class="venture-visual" aria-hidden="true">
-                            <svg class="schematic" viewBox="0 0 460 150" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <text x="24" y="28" fill="rgba(244,240,232,0.52)" font-family="JetBrains Mono, monospace" font-size="9" letter-spacing="1.2">ELEVATION // ROENWOOD</text>
-                                <g stroke="rgba(244,240,232,0.14)" stroke-width="1">
-                                    <rect x="44" y="54" width="372" height="68"/>
-                                    <line x1="44" y1="88" x2="416" y2="88"/>
-                                    <line x1="168" y1="54" x2="168" y2="122"/>
-                                    <line x1="292" y1="54" x2="292" y2="122"/>
-                                </g>
-                                <path d="M32 54 L 230 34 L 428 54" stroke="#E07A47" stroke-width="1.6" stroke-linejoin="round"/>
-                                <line x1="230" y1="34" x2="230" y2="122" stroke="rgba(224,122,71,0.4)" stroke-width="1" stroke-dasharray="3 3"/>
-                                <text x="230" y="140" text-anchor="middle" fill="rgba(244,240,232,0.42)" font-family="JetBrains Mono, monospace" font-size="8.5" letter-spacing="1">COMMERCIAL · RESIDENTIAL</text>
-                            </svg>
-                        </div>
-                        <div class="venture-body">
-                            <div class="bento-top">
-                                <h3>ROENWOOD</h3>
-                                <span class="card-arrow" aria-hidden="true">↗</span>
-                            </div>
-                            <p>Commercial and residential general contracting.</p>
-                            <div class="bento-foot">
-                                <span class="mono-meta">roenwood.com · Est. 2026</span>
-                            </div>
-                        </div>
-                    </a>
+        <div class="rise"></div>
 
-                    <article class="venture-card" data-spotlight>
-                        <div class="venture-visual" aria-hidden="true">
-                            <svg class="schematic" viewBox="0 0 460 150" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <text x="24" y="28" fill="rgba(244,240,232,0.52)" font-family="JetBrains Mono, monospace" font-size="9" letter-spacing="1.2">FUND // PRIVATE EQUITY</text>
-                                <g stroke="rgba(244,240,232,0.08)" stroke-width="1">
-                                    <line x1="36" y1="56" x2="424" y2="56"/>
-                                    <line x1="36" y1="88" x2="424" y2="88"/>
-                                    <line x1="36" y1="120" x2="424" y2="120"/>
-                                </g>
-                                <path d="M36 116 C 120 112, 184 96, 256 78 C 322 62, 376 54, 424 46" stroke="#E07A47" stroke-width="1.6" stroke-linecap="round"/>
-                                <circle cx="256" cy="78" r="3.5" fill="#09090c" stroke="#E07A47" stroke-width="1.6"/>
-                                <circle cx="424" cy="46" r="4" fill="#09090c" stroke="#F4F0E8" stroke-width="1.6"/>
-                                <text x="230" y="140" text-anchor="middle" fill="rgba(244,240,232,0.42)" font-family="JetBrains Mono, monospace" font-size="8.5" letter-spacing="1">PRIVATE EQUITY · COMING SOON</text>
-                            </svg>
-                        </div>
-                        <div class="venture-body">
-                            <div class="bento-top">
-                                <h3>Private Equity</h3>
-                                <span class="pill">Coming soon</span>
-                            </div>
-                            <p>Private equity fund focused on operating businesses.</p>
-                            <div class="bento-foot">
-                                <span class="mono-meta">Site in progress</span>
-                            </div>
-                        </div>
-                    </article>
+        <section class="how" id="window">
+            <div class="words">
+                <h2>How the window learned</h2>
+                <p data-part="whole">It’s hard to see what goes on inside a neural network. This window is drawn from the inside of one that learned to add months.</p>
+                <p data-part="start">It started out knowing nothing. It got 68 problems to practice, and ten more were held back to test it.</p>
+                <p class="live" data-part="heart"></p>
+                <p class="live" data-part="apart"></p>
+                <p class="live" data-part="pattern"></p>
+                <p data-part="test">Those ten are an eval, a test of whether an AI learned the job or just the examples. I build the same kind of test for real products.</p>
+                <p data-part="input">The glass is a drawing of what the network found. A problem goes in at the twelve small panes around the middle.</p>
+                <p data-part="neurons">Every pane in the three rings beyond is one neuron, a small part of the network. Twelve pieces in it show how it reacts to each month. Practice turned nearly every neuron’s reactions into a wave around the year, and their two colors are its highs and lows.</p>
+                <p data-part="answers">The answer comes out at the rim.</p>
+                <form class="ask" id="ask" data-part="ask">
+                    <h2>Test it yourself</h2>
+                    <div class="sum">
+                        <label for="from">Start in</label>
+                        <span class="pick">
+                            <select id="from" name="from">
+                                <option value="1">January</option>
+                                <option value="2">February</option>
+                                <option value="3">March</option>
+                                <option value="4">April</option>
+                                <option value="5">May</option>
+                                <option value="6">June</option>
+                                <option value="7">July</option>
+                                <option value="8">August</option>
+                                <option value="9">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="0">December</option>
+                            </select>
+                        </span>
+                        <span class="steps">
+                            <button type="button" id="fewer" aria-label="One month fewer">−</button>
+                            <output id="add" for="fewer more" aria-live="off">plus 3 months</output>
+                            <button type="button" id="more" aria-label="One month more">+</button>
+                        </span>
+                    </div>
+                    <p class="answer" id="answer" aria-live="off"></p>
+                    <p class="hint">You can also turn the wheel by hand, or <button class="word" type="button" id="pick">pick a pane</button> to see what it does.<span class="unseen" id="pane" role="status"></span></p>
+                </form>
+                <div class="keep">
+                    <p>This is window <span class="number"></span> of 999,999. Its link brings it back.</p>
+                    <div class="actions">
+                        <button class="btn plain" type="button" id="again">Grow another</button>
+                        <button class="btn plain" type="button" id="save">Save it</button>
+                        <button class="btn plain" type="button" id="link">Copy link</button>
+                    </div>
+                    <p class="status" id="kept" role="status"></p>
                 </div>
             </div>
         </section>
 
-        <!-- ================= 03 CONTACT ================= -->
-        <section class="section section--contact" id="contact">
-            <div class="wrap">
-                <div class="contact-frame" data-spotlight>
-                    <div class="contact-aside">
-                        <span class="section-index">03 / Contact</span>
-                        <h2>Get in <em>touch.</em></h2>
-                        <p class="contact-lead">Want to talk about AI product engineering, agent systems, or working together? Send a note.</p>
-
-                        <ul class="contact-facts">
-                            <li>
-                                <span class="fact-k">Direct</span>
-                                <span class="fact-v">Goes straight to my inbox</span>
-                            </li>
-                            <li>
-                                <span class="fact-k">Résumé</span>
-                                <button class="fact-btn" type="button" data-resume-trigger>Download PDF ↓</button>
-                            </li>
-                            <li>
-                                <span class="fact-k">Construction</span>
-                                <a class="fact-link" href="https://www.roenwood.com" target="_blank" rel="noopener">roenwood.com ↗</a>
-                            </li>
-                        </ul>
+        <section class="dusk" id="contact">
+            <div class="words">
+                <h2>Write to me</h2>
+                <p>Tell me what you’re building. Every message goes straight to my inbox.</p>
+                <form id="contact-form" method="post" action="/contact">
+                    <div class="field">
+                        <label for="name">Name</label>
+                        <input id="name" name="name" type="text" autocomplete="name" required maxlength="100" data-problem="Add your name so I know who’s writing." aria-describedby="name-problem">
+                        <p class="problem" id="name-problem"></p>
                     </div>
-
-                    <div class="contact-form-wrap">
-                        <form id="contactForm" method="post" action="/contact" novalidate>
-                            <div class="field-row">
-                                <div class="field">
-                                    <label for="cf-name">Name</label>
-                                    <input id="cf-name" name="name" type="text" autocomplete="name" placeholder="Jane Doe" required maxlength="100" data-error="cf-name-error">
-                                    <p id="cf-name-error" class="field-error">Please enter your name.</p>
-                                </div>
-                                <div class="field">
-                                    <label for="cf-email">Email</label>
-                                    <input id="cf-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="150" data-error="cf-email-error">
-                                    <p id="cf-email-error" class="field-error">Please enter a valid email address.</p>
-                                </div>
-                            </div>
-
-                            <div class="field">
-                                <label for="cf-company">Company <span class="optional">(optional)</span></label>
-                                <input id="cf-company" name="company" type="text" autocomplete="organization" placeholder="Company or team" maxlength="100">
-                            </div>
-
-                            <div class="field">
-                                <label for="cf-message">Message</label>
-                                <textarea id="cf-message" name="message" rows="5" placeholder="What are you building?" required maxlength="5000" data-error="cf-message-error"></textarea>
-                                <p id="cf-message-error" class="field-error">Please enter a message.</p>
-                            </div>
-
-                            <div class="field honeypot" aria-hidden="true">
-                                <label for="cf-website">Website</label>
-                                <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off">
-                            </div>
-
-                            <input type="hidden" name="token" id="contactToken">
-
-                            <div class="form-footer">
-                                <button class="btn-ivory" type="submit" id="contactSubmit">
-                                    <span>Send message</span>
-                                    <svg class="icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                        <path d="M3 8h10m0 0L9 4m4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                                    </svg>
-                                </button>
-                                <p class="form-status" id="contactStatus" role="status" aria-live="polite"></p>
-                            </div>
-                        </form>
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <input id="email" name="email" type="email" autocomplete="email" required maxlength="150" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" data-problem="Add an email address I can reply to." aria-describedby="email-problem">
+                        <p class="problem" id="email-problem"></p>
                     </div>
-                </div>
+                    <div class="field">
+                        <label for="company">Company <span>(optional)</span></label>
+                        <input id="company" name="company" type="text" autocomplete="organization" maxlength="100" aria-describedby="company-problem">
+                        <p class="problem" id="company-problem"></p>
+                    </div>
+                    <div class="field">
+                        <label for="message">Message</label>
+                        <textarea id="message" name="message" rows="4" required maxlength="5000" data-problem="Write a message first." aria-describedby="message-problem"></textarea>
+                        <p class="problem" id="message-problem"></p>
+                    </div>
+                    <div class="field trap" aria-hidden="true">
+                        <label for="website">Website</label>
+                        <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+                    </div>
+                    <div class="actions">
+                        <button class="btn" type="submit">Send message</button>
+                        <p class="status" id="sent" role="status"></p>
+                        <p class="letter" id="letter-sent">Message sent. I’ll reply by email.</p>
+                        <p class="letter" id="letter-unsent">The message didn’t send. Try again in a minute.</p>
+                    </div>
+                </form>
+                <footer>
+                    <p>© 2026 Matt Rademacher, Wheelmaker, LLC</p>
+                </footer>
             </div>
         </section>
     </main>
-
-    <footer class="site-footer">
-        <div class="wrap footer-inner">
-            <div class="footer-brand">
-                <svg class="brand-mark brand-mark--muted" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.4"/>
-                    <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
-                    <path d="M12 2.5v5.1M12 16.4v5.1M2.5 12h5.1M16.4 12h5.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-                </svg>
-                <p>© <span id="year">2026</span> Matt Rademacher · Wheelmaker, LLC</p>
-            </div>
-            <p class="footer-note">No trackers · No cookies.</p>
-        </div>
-    </footer>
-
-    <script type="module" src="/js/site.js?v=7"></script>
 </body>
 </html>

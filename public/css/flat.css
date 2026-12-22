@@ -1,0 +1,22 @@
+/* One still picture in place of the moving hall, for browsers without WebGL or JavaScript.
+   In hall.jpg (1600 x 900) the glass is 612 pixels across, centered 1160 from the left, and starts 27 from the top.
+   On a tall screen it is centered there too, unless the picture would then stop short of the right edge. */
+.flight, .rise, .ask, .keep, .switches, .live { display: none; }
+.hero { background: url("/hall.jpg") 100% 30% / cover no-repeat; }
+.how, .dusk { margin: 0; padding: 12vh 0; scroll-margin: 0; }
+.how [data-part]:not(.ask) { margin-bottom: 0; font-size: 1em; line-height: inherit; }
+.floor { gap: 40px; }
+.slab { background: #131316; border: 1px solid #5f4a20; }
+
+/* On a phone on its side the glass reaches behind the words. */
+@media (max-width: 900px) and (min-aspect-ratio: 23/20) {
+    .hero { background: linear-gradient(90deg, #0b0a0cd9 46%, #0b0a0c00 72%), url("/hall.jpg") 100% 30% / cover no-repeat; }
+}
+@media (max-aspect-ratio: 23/20) {
+    .hero {
+        background:
+            linear-gradient(#0b0a0c00 var(--glass), var(--stone) calc(1.4 * var(--glass))),
+            url("/hall.jpg") max(calc(50vw - 1.895 * var(--glass)), 100%) 0 / calc(2.614 * var(--glass)) auto no-repeat;
+    }
+    .dusk .words { grid-template-rows: none; }
+}

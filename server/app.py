@@ -27,7 +27,6 @@ import sys
 import threading
 import time
 from urllib.parse import parse_qs, urlparse
-from urllib.request import Request, urlopen
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MAX_BODY_BYTES = 64 * 1024
@@ -66,7 +65,6 @@ class Config:
         self.mail_from_address = env.get("MAIL_FROM_ADDRESS", "noreply@wheelmaker.dev")
         self.mail_from_name = env.get("MAIL_FROM_NAME", "wheelmaker.dev")
         self.mail_to_address = env.get("MAIL_TO_ADDRESS", "matt.t.rademacher@gmail.com")
-        self.recaptcha_secret = env.get("GOOGLE_RECAPTCHA_SECRET", "")
         self.public_dir = public_dir
 
 
@@ -87,27 +85,6 @@ class RateLimiter:
                 return False
             q.append(now)
             return True
-
-
-def verify_recaptcha(secret: str, token: str, remote_ip: str) -> bool:
-    if not secret:
-        return True
-    if not token:
-        return False
-    payload = f"secret={secret}&response={token}&remoteip={remote_ip}".encode("utf-8")
-    req = Request(
-        "https://www.google.com/recaptcha/api/siteverify",
-        data=payload,
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
-        method="POST",
-    )
-    try:
-        with urlopen(req, timeout=8) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        return bool(data.get("success")) and float(data.get("score", 0.0)) >= 0.5
-    except Exception as exc:
-        print(f"[wheelmaker-api] recaptcha error: {exc}", file=sys.stderr, flush=True)
-        return False
 
 
 def send_contact_email(config: Config, *, name: str, email: str, company: str, message: str) -> None:
@@ -159,7 +136,7 @@ def parse_request_fields(content_type: str, raw_body: bytes) -> dict[str, str]:
     return {k: vals[0] if vals else "" for k, vals in qs.items()}
 
 
-def make_handler(config: Config, limiter: RateLimiter, mailer=send_contact_email, captcha_fn=verify_recaptcha):
+def make_handler(config: Config, limiter: RateLimiter, mailer=send_contact_email):
     class WheelmakerHandler(BaseHTTPRequestHandler):
         server_version = "wheelmaker"
         sys_version = ""
@@ -173,10 +150,10 @@ def make_handler(config: Config, limiter: RateLimiter, mailer=send_contact_email
                 return xff.split(",")[0].strip()
             return self.client_address[0]
 
-        def check_origin(self) -> bool:
+        def check_origin(self, required: bool = False) -> bool:
             origin = self.headers.get("Origin")
             if not origin:
-                return True
+                return not required
             host = (urlparse(origin).hostname or "").lower()
             return host in ALLOWED_ORIGIN_HOSTS
 
@@ -188,6 +165,16 @@ def make_handler(config: Config, limiter: RateLimiter, mailer=send_contact_email
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(body)
+
+        def answer_letter(self, status: int, payload: dict) -> None:
+            # The page's script asks for JSON. A form sent without it goes back to the page, which shows one of two notes.
+            if "application/json" in self.headers.get("Accept", ""):
+                self.send_json(status, payload)
+                return
+            self.send_response(HTTPStatus.SEE_OTHER)
+            self.send_header("Location", "/#letter-sent" if status == HTTPStatus.OK else "/#letter-unsent")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
 
         def read_body(self) -> bytes | None:
             try:
@@ -250,15 +237,22 @@ def make_handler(config: Config, limiter: RateLimiter, mailer=send_contact_email
                 self.send_json(HTTPStatus.NOT_FOUND, {"status": "error", "message": "Not found."})
 
         def _handle_contact(self) -> None:
-            if not self.check_origin():
+            # Every browser says where a posted form comes from.
+            if not self.check_origin(required=True):
                 self.send_json(HTTPStatus.FORBIDDEN, {"status": "error", "message": "Invalid request origin."})
                 return
 
             ip = self.client_ip()
             if not limiter.allow("contact", ip, limit=5, window_seconds=60):
-                self.send_json(
+                self.answer_letter(
                     HTTPStatus.TOO_MANY_REQUESTS,
-                    {"status": "error", "message": "Too many messages right now. Please try again in a minute."},
+                    {"status": "error", "message": "That’s a lot of messages. Try again in a minute."},
+                )
+                return
+            if not limiter.allow("contact-day", ip, limit=20, window_seconds=86_400):
+                self.answer_letter(
+                    HTTPStatus.TOO_MANY_REQUESTS,
+                    {"status": "error", "message": "That’s a lot of messages for one day. Try again tomorrow."},
                 )
                 return
 
@@ -269,28 +263,28 @@ def make_handler(config: Config, limiter: RateLimiter, mailer=send_contact_email
             try:
                 fields = parse_request_fields(self.headers.get("Content-Type", ""), raw)
             except Exception:
-                self.send_json(HTTPStatus.BAD_REQUEST, {"status": "error", "message": "Malformed request body."})
+                self.answer_letter(HTTPStatus.BAD_REQUEST, {"status": "error", "message": "Malformed request body."})
                 return
 
             # Honeypot: answer with fake success so bots cannot tell it's a trap.
             if fields.get("website", "").strip():
-                self.send_json(HTTPStatus.OK, {"status": "ok"})
+                self.log_message("letter dropped: the hidden box was filled in")
+                self.answer_letter(HTTPStatus.OK, {"status": "ok"})
                 return
 
             name = fields.get("name", "").strip()
             email = fields.get("email", "").strip()
             company = fields.get("company", "").strip()
             message = fields.get("message", "").strip()
-            token = fields.get("token", "").strip()
 
             errors: dict[str, list[str]] = {}
             if not name:
-                errors["name"] = ["Please enter your name."]
+                errors["name"] = ["Add your name so I know who’s writing."]
             elif len(name) > 100:
                 errors["name"] = ["Name must be 100 characters or fewer."]
 
             if not email or not EMAIL_RE.match(email):
-                errors["email"] = ["Please enter a valid email address."]
+                errors["email"] = ["Add an email address I can reply to."]
             elif len(email) > 150:
                 errors["email"] = ["Email must be 150 characters or fewer."]
 
@@ -298,32 +292,25 @@ def make_handler(config: Config, limiter: RateLimiter, mailer=send_contact_email
                 errors["company"] = ["Company must be 100 characters or fewer."]
 
             if not message:
-                errors["message"] = ["Please enter a message."]
+                errors["message"] = ["Write a message first."]
             elif len(message) > 5000:
                 errors["message"] = ["Message must be 5000 characters or fewer."]
 
             if errors:
-                self.send_json(HTTPStatus.UNPROCESSABLE_ENTITY, {"status": "error", "errors": errors})
-                return
-
-            if not captcha_fn(config.recaptcha_secret, token, ip):
-                self.send_json(
-                    HTTPStatus.UNPROCESSABLE_ENTITY,
-                    {"status": "error", "message": "The bot check did not pass. Please try again."},
-                )
+                self.answer_letter(HTTPStatus.UNPROCESSABLE_ENTITY, {"status": "error", "errors": errors})
                 return
 
             try:
                 mailer(config, name=name, email=email, company=company, message=message)
             except Exception as exc:
                 print(f"[wheelmaker-api] mail send failed: {exc}", file=sys.stderr, flush=True)
-                self.send_json(
+                self.answer_letter(
                     HTTPStatus.INTERNAL_SERVER_ERROR,
-                    {"status": "error", "message": "Could not send message right now. Please try again shortly."},
+                    {"status": "error", "message": "The message didn’t send. Try again in a minute."},
                 )
                 return
 
-            self.send_json(HTTPStatus.OK, {"status": "ok"})
+            self.answer_letter(HTTPStatus.OK, {"status": "ok"})
 
         def _handle_download_resume(self) -> None:
             if not self.check_origin():
@@ -337,20 +324,7 @@ def make_handler(config: Config, limiter: RateLimiter, mailer=send_contact_email
                 self.end_headers()
                 return
 
-            raw = self.read_body()
-            if raw is None:
-                return
-
-            try:
-                fields = parse_request_fields(self.headers.get("Content-Type", ""), raw)
-            except Exception:
-                fields = {}
-
-            token = fields.get("token", "").strip()
-            if not captcha_fn(config.recaptcha_secret, token, ip):
-                self.send_response(HTTPStatus.FOUND)
-                self.send_header("Location", "/?resume_error=bot_check")
-                self.end_headers()
+            if self.read_body() is None:
                 return
 
             self.send_response(HTTPStatus.FOUND)
