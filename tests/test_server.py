@@ -116,6 +116,14 @@ class ServerTest(unittest.TestCase):
         with self.opener.open(self.url(ctx.exception.headers["Location"])) as resp:
             self.assertEqual(resp.headers["Content-Type"], "application/pdf")
 
+    def test_film_is_served_in_pieces(self) -> None:
+        whole = (Path(__file__).resolve().parent.parent / "public/interview.mp4").read_bytes()
+        for asked, piece in (("bytes=0-1", whole[:2]), ("bytes=1000-", whole[1000:])):
+            with self.opener.open(Request(self.url("/interview.mp4"), headers={"Range": asked})) as resp:
+                self.assertEqual((resp.status, resp.headers["Content-Type"]), (206, "video/mp4"))
+                self.assertTrue(resp.headers["Content-Range"].endswith(f"/{len(whole)}"))
+                self.assertEqual(resp.read(), piece)
+
 
 if __name__ == "__main__":
     unittest.main()

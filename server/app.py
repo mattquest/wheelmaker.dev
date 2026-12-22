@@ -220,7 +220,18 @@ def make_handler(config: Config, limiter: RateLimiter, mailer=send_contact_email
                 return
             data = filepath.read_bytes()
             ctype, _ = mimetypes.guess_type(str(filepath))
+            # Browsers ask for film a piece at a time: Safari plays none without this, and others cannot skip ahead.
+            size, first = len(data), None
+            asked = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
+            if status == HTTPStatus.OK and asked and int(asked[1]) < size:
+                first = int(asked[1])
+                last = min(int(asked[2] or size - 1), size - 1)
+                if last >= first:
+                    data, status = data[first : last + 1], HTTPStatus.PARTIAL_CONTENT
             self.send_response(status)
+            if status == HTTPStatus.PARTIAL_CONTENT:
+                self.send_header("Content-Range", f"bytes {first}-{first + len(data) - 1}/{size}")
+            self.send_header("Accept-Ranges", "bytes")
             self.send_header("Content-Type", ctype or "application/octet-stream")
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-cache")
