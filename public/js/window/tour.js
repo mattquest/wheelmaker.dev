@@ -1,5 +1,6 @@
 // Where the viewer stands, and what time of day it is, at every point of the scroll: before the window, up and over to
 // look straight down on the floor, back to the window and closer to it, then a step away as the light goes.
+import { DESK } from "./hall.js?v=13";
 import { look } from "./scene.js?v=13";
 
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, t) => a + (b - a) * t;
@@ -23,29 +24,28 @@ function beside(hall, aspect, { x, top, size, y, z, edge }) {
 }
 const blend = (a, b, t, tilt = t) => ({ at: a.at.map((v, i) => mix(v, b.at[i], t)), down: mix(a.down, b.down, tilt), lens: a.lens.map((v, i) => mix(v, b.lens[i], t)) });
 
-const REACH = 0.58;                       // meters from the edge of the parapet to the top of the head of the one behind it
+const REACH = 0.58, EYES = 0.42;           // meters from the desk to the top of the head of the one who sits at it, and to their eyes
 /**
- * The viewer before the one who is interviewed. In shares of the picture, `size` is how tall the glass is, `reach` how tall they are from the parapet up, `x` and `across`
- * where the middles of the two go, and `edge` how far down the parapet begins. `above` is how steeply the viewer looks down on it.
+ * The viewer before the one who is interviewed, `far` meters away. For each of those meters they stand `side` meters to the right and `low` meters below the other's eyes. In shares
+ * of the picture, `reach` is how tall the other is from the desk up, `across` where their middle goes, and `edge` how far down the edge of the desk.
  */
-function before(hall, seat, aspect, { size, reach, x, across, edge, above }) {
-    const q = REACH * size / (2 * hall.glass * reach), d = q * (seat.z - 0.12) / (1 - q), D = seat.z + d - 0.12, hy = hall.glass / D / size, hx = hy * aspect;
-    const ex = (seat.x / d - 2 * (across - x) * hx) / (1 / d - 1 / D);
-    return { at: [ex, seat.top + above * (d - 0.11), seat.z + d], down: 0, lens: [hx, hy, -ex / D - (2 * x - 1) * hx, -above - (1 - 2 * edge) * hy] };
+function before(seat, aspect, { far, side, low, reach, across, edge }) {
+    const hy = REACH / (2 * far * reach), hx = hy * aspect, y = seat.top + EYES - low * far;
+    return { at: [seat.x + side * far, y, seat.z + far], down: 0, lens: [hx, hy, -side - (2 * across - 1) * hx, (seat.top - y) / (far - DESK.front) - (1 - 2 * edge) * hy] };
 }
 /** What before() would have been given for a pose. */
-function framing(hall, seat, { at: [ex, ey, ez], lens: [hx, hy, sx, sy] }) {
-    const D = ez - 0.12, d = ez - seat.z, above = (ey - seat.top) / (d - 0.11);
-    return { size: hall.glass / D / hy, reach: REACH / (2 * hy * d), x: ((-ex / D - sx) / hx + 1) / 2, across: (((seat.x - ex) / d - sx) / hx + 1) / 2, edge: (1 + (above + sy) / hy) / 2, above };
+function framing(seat, { at: [x, y, z], lens: [hx, hy, sx, sy] }) {
+    const far = z - seat.z, side = (x - seat.x) / far;
+    return { far, side, low: (seat.top + EYES - y) / far, reach: REACH / (2 * hy * far), across: ((-side - sx) / hx + 1) / 2, edge: (1 - ((seat.top - y) / (far - DESK.front) - sy) / hy) / 2 };
 }
 /** From one framing to another. What grows does so by the same share every moment, as things do for someone walking up to them. */
-const between = (a, b, t) => Object.fromEntries(Object.keys(a).map((k) => [k, k === "size" || k === "reach" ? a[k] * (b[k] / a[k]) ** t : mix(a[k], b[k], t)]));
+const between = (a, b, t) => Object.fromEntries(Object.keys(a).map((k) => [k, k === "far" || k === "reach" ? a[k] * (b[k] / a[k]) ** t : mix(a[k], b[k], t)]));
 
 // The camera's part in the interview: when each shot begins, in seconds, and the framing it opens and closes with. They all lean in a little.
-const SHOT = { x: 0.5, across: 0.515, above: 0.1 }, ENDS = 51.9;
+const SHOT = { side: 0.12, low: 0.42, across: 0.47 }, ENDS = 55;
 const SHOTS = {
-    wide: [[0, { size: 0.62, reach: 0.50, edge: 0.79 }, { size: 0.66, reach: 0.56, edge: 0.80 }], [22.9, { size: 0.74, reach: 0.72, edge: 0.90 }, { size: 0.76, reach: 0.76, edge: 0.92 }], [28.48, { size: 0.60, reach: 0.44, edge: 0.785 }, { size: 0.66, reach: 0.56, edge: 0.80 }]],
-    tall: [[0, { size: 1, reach: 0.40, edge: 0.70 }, { size: 1.04, reach: 0.44, edge: 0.71 }], [22.9, { size: 1.18, reach: 0.55, edge: 0.75 }, { size: 1.20, reach: 0.57, edge: 0.755 }], [28.48, { size: 1, reach: 0.37, edge: 0.69 }, { size: 1.04, reach: 0.42, edge: 0.70 }]],
+    wide: [[0, { far: 1.38, reach: 0.44, edge: 0.86 }, { far: 1.2, reach: 0.51, edge: 0.87 }], [22.9, { far: 1.05, reach: 0.60, edge: 0.905 }, { far: 0.95, reach: 0.68, edge: 0.925 }], [31.74, { far: 1.42, reach: 0.42, edge: 0.86 }, { far: 1.2, reach: 0.51, edge: 0.87 }]],
+    tall: [[0, { far: 1.5, reach: 0.40, edge: 0.70 }, { far: 1.4, reach: 0.44, edge: 0.71 }], [22.9, { far: 1.1, reach: 0.55, edge: 0.75 }, { far: 1.05, reach: 0.57, edge: 0.755 }], [31.74, { far: 1.6, reach: 0.37, edge: 0.69 }, { far: 1.4, reach: 0.42, edge: 0.70 }]],
 };
 
 export function camera({ at, down, lens }) {
@@ -64,17 +64,14 @@ export function createTour(hall, page, still) {
     const first = tall ? facing(hall, [0, 1.0, 13.4], aspect, { x: 0.5, top: TALL.top, size }) : beside(hall, aspect, { x: 0.445 * edge + 0.556, top: 0.03, size: 0.68, y: 0.85, z: 10.36, edge });
     const close = tall ? first : beside(hall, aspect, { x: 0.515 + edge / 2, top: 0.05, size: Math.min(0.9, (0.95 - edge) * aspect), y: 1.1, z: 9.96, edge: edge + 0.02 });
 
-    /** Where the one who is interviewed sits. On a wide screen that is right under the wheel, as the opening shows it. */
-    const seat = { ...hall.seat, x: tall ? 0 : first.at[0] * (hall.seat.z - 0.12) / (first.at[2] - 0.12) }, opening = framing(hall, seat, first);
-    const sits = (move = [0, 0, 0]) => ({ at: [seat.x + move[0], seat.top + move[1], seat.z + move[2]], move });
+    /** Where the one who is interviewed sits, and the opening as it would be framed around them. `there` is how much of them shows. On a tall screen the interview opens on a view of its own. */
+    const { seat, set } = hall, opening = tall ? { far: 4, side: 0, low: 0.2, reach: 0.12, across: 0.5, edge: 0.74 } : framing(seat, first);
+    const sits = (move, there = 1) => ({ at: [seat.x + move[0], seat.top + move[1], seat.z + move[2]], move, there });
     /** The viewer `t` seconds into the interview, or `near` of the way there from the opening. */
     function interview(t, near) {
         const shots = SHOTS[tall ? "tall" : "wide"], i = Math.max(0, shots.findIndex((_, k) => k === shots.length - 1 || t < shots[k + 1][0])), [from, a, b] = shots[i];
         const shot = between({ ...SHOT, ...a }, { ...SHOT, ...b }, clamp((t - from) / ((shots[i + 1]?.[0] ?? ENDS) - from)));
-        if (!tall) return { pose: before(hall, seat, aspect, near < 1 ? between(opening, shot, near) : shot), seat: sits() };
-        // The gallery comes up from below as the viewer rises to it.
-        const there = before(hall, seat, aspect, { ...shot, size: shot.size * size }), pose = blend(first, there, near);
-        return { pose, seat: sits([0, pose.at[1] - there.at[1] - (1 - near), pose.at[2] - there.at[2]]) };
+        return { pose: before(set, aspect, near < 1 ? between(opening, shot, near) : shot), seat: sits([set.x - seat.x, set.top - seat.top, set.z - seat.z]) };
     }
 
     // Scroll positions where one part hands over to the next.
@@ -101,8 +98,9 @@ export function createTour(hall, page, still) {
 
     function at(S) {
         const place = spot(S);
-        // Nobody sits under the wheel for a viewer who hangs over the floor: by the time they are gone, they are out of sight.
-        return { ...place, seat: tall || place.down > 0.4 ? null : sits() };
+        // They sit on the floor that goes by. Someone who looks down on them from above would see how flat they are, so by then they have left.
+        // On a tall screen there is room for them in the opening only.
+        return { ...place, seat: tall && place.passed > 0.5 ? null : sits([0, 0, place.drift], 1 - smooth((place.down - 0.12) / 0.2)) };
     }
     function spot(S) {
         const passed = along(land, rise, S), light = sun(passed), down = over(stand(light));
@@ -134,7 +132,7 @@ export function createTour(hall, page, still) {
     function person({ pose: { at: eye, down, lens }, seat }) {
         if (!seat || down > 0.001) return null;
         const d = eye[2] - seat.at[2], x = (X) => (1 + ((seat.at[0] + X - eye[0]) / d - lens[2]) / lens[0]) * W / 2, y = (Y) => (1 - ((seat.at[1] + Y - eye[1]) / d - lens[3]) / lens[1]) * L / 2;
-        const [left, right, top, bottom] = [x(-0.33), x(0.33), y(REACH), y(0)];
+        const [left, right, top, bottom] = [x(-DESK.long), x(DESK.long), y(REACH), y(-seat.at[1])];
         return right < 0 || left > W || top > L ? null : { left, top, width: right - left, height: bottom - top };
     }
     /** Which piece of stone lies behind a point of the screen, for carving a heading there: the pier or wall being faced, or the floor below. */

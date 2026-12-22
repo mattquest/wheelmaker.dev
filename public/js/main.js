@@ -206,7 +206,7 @@ film.addEventListener("click", ({ target }) => target === film && (video === cut
 film.addEventListener("close", () => {
     video.pause();
     stage?.interview(false);
-    root.classList.remove("filming");
+    if (!stage) root.classList.remove("filming");       // in the hall the words come back when the viewer does
     spoken.textContent = "";
     if (location.hash === "#interview") history.replaceState(null, "", location.pathname + location.search);
     if (!navigator.userActivation || navigator.userActivation.hasBeenActive) hum();
@@ -347,11 +347,12 @@ $("#pick").addEventListener("click", () => {
 /* ---------------- Every frame ---------------- */
 
 function each(state) {
-    const { S, place, show, still, wheel: seen, rest, guest } = state, filming = root.classList.contains("filming");
+    const { S, place, show, still, wheel: seen, rest, guest, near } = state, filming = root.classList.contains("filming");
     if (!root.classList.contains("gl")) root.classList.add("gl");
     report(show);
     listen(state);
     if (still || stage.hosts) arrive();
+    if (filming && !film.open && near < 0.25) root.classList.remove("filming");
     if (current && show !== current) {
         waiting = shown = false;
         answer.textContent = said = "";
@@ -387,7 +388,8 @@ function each(state) {
         grip.dataset.at = where;
         Object.assign(grip.style, { left: `${x - r}px`, top: `${y - r}px`, width: `${r * 2}px`, height: `${r * 2}px` });
     }
-    sitter.hidden = !guest || flights.flying;
+    // Whoever sits there can be clicked, unless words stand in front of them.
+    sitter.hidden = !guest || flights.flying || (tallScreen.matches && blocks.some((b) => b.top - S < guest.top + guest.height && b.top + b.height - S > guest.top));
     if (guest) for (const [side, length] of Object.entries(guest)) sitter.style[side] = `${Math.round(length)}px`;
     grip.hidden = !wheel || !show.whole || flights.flying;
     // On a tall screen words that scroll pass under the window, and each line dissolves as it gets there. They rest just clear of it.
@@ -530,7 +532,7 @@ if (new URLSearchParams(location.search).get("resume_error") === "rate_limit") {
 function flat() {
     stage = wheel = held = null;
     grip.hidden = tag.hidden = true;
-    root.classList.remove("gl");
+    root.classList.remove("gl", "filming");
     teach(-1, true);
     hum();
     say(progress, "This wheel is a small neural network that learned to add months.");

@@ -215,9 +215,9 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
             const flicker = still ? 1 : 0.88 + 0.24 * Math.sin(time * 9 + i * 7) * Math.sin(time * 5.3 + i);
             candles.set([x, (stand ?? hall.ledge) + 0.34, z + (stand ? place.drift : 0), power * flames[i] * flicker * mix(1, 0.4, day * away)], i * 4);
         });
-        // Up in the gallery the parapet is out of their reach, so one group lends it its light from beside the viewer.
+        // Up in the gallery the desk is out of their reach, so one group lends it its light from beside the viewer.
         if (guest.here && page.tall) { const [x, y, z] = place.seat.at; candles.set([x - 0.9, y + 0.3, z + 0.6, 0.09], 0); }
-        const sunlit = day * away, front = mix(mix(0.30, 0.62, sunlit), mix(0.61, 0.95, sunlit), guest.near) / 2.4;       // they are lit for the camera once it is near
+        const sunlit = day * away, front = mix(mix(0.40, 0.80, sunlit), mix(0.61, 0.95, sunlit), guest.near) / 2.4;       // they are lit for the camera once it is near
         return {
             sun, candles, flames, front: [front, front, front], flicker: still ? 1 : 1 + 0.1 * Math.sin(time * 9) * Math.sin(time * 5.3),
             sunLight: [S, S * mix(0.95, 0.84, passed), S * mix(0.86, 0.60, passed)],
@@ -230,7 +230,7 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
     function draw(dt, S, time = 0) {
         // During the interview the viewer is not where the page is, but before the one who gives it.
         const place = guest.here ? { ...tour.at(0), ...tour.interview(guest.at, guest.near) } : tour.at(S), { pose, seat } = place, eye = pose.at;
-        const l = show ? show.step(dt, { turn: turned, eye, reading: guest.here ? { at: guest.window } : reading(), still }) : { sun: 1, day: 1, flare: 0, grow: 1 };
+        const l = show ? show.step(dt, { turn: turned, eye, reading: guest.here && guest.asked ? { at: guest.window } : reading(), still }) : { sun: 1, day: 1, flare: 0, grow: 1 };
         // On the floor the canvas is part of the page, so stone and words cannot slip. Elsewhere it stays with the screen.
         const lead = Math.max(-1, Math.min(1, speed / 1500)) * 0.8;
         let y = place.glued ? Math.max(0, Math.min(page.H - height, S - spare * (1 - lead))) : S - spare;
@@ -292,7 +292,7 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
             }
         } else night += (1 - night) * ease(2.5);
         const spot = tour.at(S);
-        guest.step(dt, Boolean(spot.home));
+        guest.step(dt, Boolean(spot.home) && !page.tall);
         const moving = guest.busy || S !== seenAt || (lesson && now - lesson.since < 3400) || Math.abs(heading - turned) > 1e-4 || !show.over || glow > 0.01 || night < 0.99 || draw.glowing || dirty;
         if (moving) quietSince = now;
         seenAt = S;
@@ -312,7 +312,7 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
         const { place, l } = draw(dt, S, still ? 0 : now / 1000);
         draw.glowing = l.glowing;
         if (show.over && !draw.glowing) gilt.find((g) => !g.ready)?.cut();         // the others are cut one at a time, before anyone gets there
-        each({ S, place, show, still, day: l.day, wheel: guest.here ? null : tour.wheel(place.pose), guest: guest.here || !guest.seen ? null : tour.person(place), rest: tour.wheel(tour.first), turned, speed });
+        each({ S, place, show, still, day: l.day, wheel: guest.here ? null : tour.wheel(place.pose), guest: guest.here || !guest.seen ? null : tour.person(place), near: guest.near, rest: tour.wheel(tour.first), turned, speed });
     }
 
     document.addEventListener("visibilitychange", () => (last = 0));

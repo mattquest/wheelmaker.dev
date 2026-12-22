@@ -2,7 +2,7 @@
 // It is film of a real person, cut out of its background: each frame holds the colors on its left half and how solid each point is on its right.
 const COMES = 2.8, LEAVES = 2.4;             // seconds for the way there, and back
 const HALFWAY = 0.55;                        // where someone who was elsewhere joins that way
-const CUE = 31.58;                           // seconds into the interview: the light breaks here
+const CUE = 34.85;                           // seconds into the interview: the light breaks here
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, t) => a + (b - a) * t;
 const ease = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
 
@@ -33,6 +33,8 @@ export function createGuest({ host, still, quiet, film }) {
         /** The moment of the interview that is on the screen. A frame's time may be cut off just short of the shot it opens. */
         get at() { return talk.at + 0.004; },
         get window() { return replay(talk.at); },
+        /** Whether the interview is on. Once it is over the window behind them needs no more waiting for what they say. */
+        get asked() { return called; },
         /** Whether there is a picture of them to show. */
         get seen() { return shown; },
         /** Whether anything is under way that has to be drawn. */
