@@ -11,8 +11,11 @@ const COMMON = {
 // On a wide screen the first is on tall iron holders at the foot of the nearest pier, beside the words. The others stand on the ledge.
 const WIDE = [{ x: -5.06, z: 8.25, many: 5, stand: 0.72, power: 0.15, low: 0.6 }, { x: -1.9, z: 1.72, many: 3, power: 0.16, low: 0 }, { x: 0.8, z: 1.70, many: 7, power: 0.16, low: 0.6 }, { x: 3.0, z: 1.72, many: 4, power: 0.16, low: 0 }];
 const TALL = [{ x: -3.0, z: 1.72, many: 5, power: 0.16, low: 0 }, { x: -1.0, z: 1.70, many: 3, power: 0.16, low: 0 }, { x: 1.1, z: 1.70, many: 7, power: 0.16, low: 0.6 }, { x: 3.1, z: 1.72, many: 4, power: 0.16, low: 0 }];
+// Where the one who is interviewed sits: at a stone desk on the floor below the wheel, small and off to one side. `top` is how high the desk is.
+// On a tall screen the wheel hangs too high to be seen from down there, so for the interview the desk stands up in a gallery instead.
+const NAVE = { x: 1.2, z: 2.9, top: 0.72 }, FOOT = { x: 2.3, z: 2.9, top: 0.72 }, GALLERY = { x: 0, z: 11.4, top: 5 };
 /** On a wide screen the wheel stands low and close. On a tall one it hangs high, so words fit on the wall beneath it. `below` is how much of the beams is left for someone looking down through them, and `fill` how much soft light the paving gets. */
-export const hallFor = (tall) => ({ ...COMMON, ...(tall ? { windowY: 12.6, spring: 13.6, arcade: 6.6, below: 0.25, fill: 3.6, candles: TALL } : { windowY: 6.4, spring: 8.8, arcade: 4.9, below: 0.5, fill: 1.8, candles: WIDE }) });
+export const hallFor = (tall) => ({ ...COMMON, ...(tall ? { windowY: 12.6, spring: 13.6, arcade: 6.6, below: 0.25, fill: 3.6, candles: TALL, seat: FOOT, set: GALLERY } : { windowY: 6.4, spring: 8.8, arcade: 4.9, below: 0.5, fill: 1.8, candles: WIDE, seat: NAVE, set: NAVE }) });
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -30,7 +33,10 @@ const arc = (cx, cy, r, from, to, n = 5) => Array.from({ length: n + 1 }, (_, i)
     return [cx + r * Math.cos(t), cy + r * Math.sin(t)];
 });
 
-export const STONE = { wall: 0, pier: 1, vault: 2, floor: 3, wedge: 4, shaft: 5 };
+export const STONE = { wall: 0, pier: 1, vault: 2, floor: 3, wedge: 4, shaft: 5, desk: 6 };
+
+/** The desk in meters: half its length and half its depth, both whole numbers of the rings carved on it, and how far its front stands before the one who sits at it. */
+export const DESK = { long: 0.88, deep: 0.24, front: 0.26 };
 
 /** `detail` scales how finely curves are cut: 1 for a laptop, about 0.5 for a phone. */
 export function buildHall(H, detail = 1) {
@@ -160,7 +166,16 @@ export function buildHall(H, detail = 1) {
         sheet(cut(40), cut(8), (i, j) => [s * (H.half + j * (H.aisle - H.half)), 7.7 + Math.sin(j * Math.PI) * 1.1, i * lit, i * lit, j * 4.6], STONE.vault, s > 0);
     }
     sheet(cut(60), cut(140), (i, j) => [(i * 2 - 1) * H.aisle, 0, j * (length + 8), (i * 2 - 1) * H.aisle, j * (length + 8)], STONE.floor, true);
-    return { vertices: new Float32Array(V), indices: new Uint32Array(I), count: V.length / 9, front, behind };
+    // The desk: four sides and a top, cut from one block. Its edge is rounded; the carving on its sides is drawn by the shader, which counts from the foot up.
+    const desk = I.length, { x: cx, z: cz, top } = H.seat, { long, deep, front: ahead } = DESK, middle = cz + ahead - deep, lip = 0.003;
+    const side = [[0, top - 0.72], [0, top - 0.062], ...arc(lip, top - 0.054, 0.005, -90, 90, cut(4)), [lip, top - 0.0485], ...arc(0.006, top - 0.037, 0.0105, 250, 110, cut(6)), [lip, top - 0.026], ...arc(lip, top - 0.0125, 0.0125, -90, 90, cut(8))];
+    for (const [a, b, c, s] of [[long, deep, 1, 0], [deep, long, 0, 1], [long, deep, -1, 0], [deep, long, 0, -1]]) sweep(side, 6, (u, y, t) => {
+        // Every side is flat up to its corners, where it meets the next at a slant. The faces beside them are too narrow to see.
+        const w = [-1, -0.999, -0.5, 0, 0.5, 0.999, 1][Math.round(t * 6)], along = w * a + (Math.abs(w) === 1 ? w * u : 0), out = b + u;
+        return [cx + along * c + out * s, y, middle + out * c - along * s, w * a];
+    }, STONE.desk, true);
+    sheet(4, 2, (i, j) => { const x = (i * 2 - 1) * (long + lip), z = (j * 2 - 1) * (deep + lip); return [cx + x, top, middle + z, x, z + 1.5]; }, STONE.desk, true);
+    return { vertices: new Float32Array(V), indices: new Uint32Array(I), count: V.length / 9, front, behind, desk };
 }
 
 const n = (x) => x.toFixed(4);

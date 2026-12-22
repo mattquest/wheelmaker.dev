@@ -1,8 +1,8 @@
 // The page: what the network is up to, asking it sums, turning the wheel, and the contact form.
-import { createFlights } from "./flights.js?v=12";
-import { MONTHS } from "./window/network.js?v=12";
-import { createSound } from "./window/sound.js?v=12";
-import { createStage } from "./window/stage.js?v=12";
+import { createFlights } from "./flights.js?v=13";
+import { MONTHS } from "./window/network.js?v=13";
+import { createSound } from "./window/sound.js?v=13";
+import { createStage } from "./window/stage.js?v=13";
 
 const $ = (selector) => document.querySelector(selector), root = document.documentElement;
 const MONTH = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
@@ -115,7 +115,8 @@ const remember = (on) => { try { on ? localStorage.removeItem("sound") : localSt
 let loud = true;
 try { loud = localStorage.getItem("sound") !== "off"; } catch { /* as above */ }
 
-const film = $("#film"), video = film.querySelector("video"), aloud = $("#aloud");
+const film = $("#film"), player = film.querySelector("video"), cutout = $("#cutout"), aloud = $("#aloud"), pause = $("#pause"), spoken = $("#spoken");
+let video = player;                                 // the one that plays: in a frame of its own, or in the hall
 /** The hall sounds when it is wanted, there is a hall, and nobody is talking in the interview. */
 function hum() {
     const on = loud && Boolean(stage) && !film.open;
@@ -147,32 +148,81 @@ async function play() {
     } catch (error) {
         aloud.hidden = error.name !== "NotAllowedError" || !film.open;
         if (!aloud.hidden) aloud.focus();
+        pause.hidden = !aloud.hidden;
     }
 }
+let broken = false, wanted = location.hash === "#interview" && Boolean(film.showModal);
+/** A link has led straight here. The interview begins once it is clear where: in the hall, if there is one. */
+function arrive() {
+    if (!wanted) return;
+    wanted = false;
+    watch();
+}
+/** The interview is given in the hall, where Matt sits. Without a hall, or if things should hold still, it is an ordinary film. */
 function watch() {
+    if (film.open) return;
+    const live = Boolean(stage?.hosts) && !broken;
+    video = live ? cutout : player;
+    film.classList.toggle("live", live);
+    root.classList.toggle("filming", live);
+    if (live) {
+        if (cutout.currentTime) cutout.currentTime = 0;
+        teach(-1, true);
+        point(null);
+        stage.show.forget();
+        waiting = false;
+        stage.interview(true);
+    }
     film.showModal();
     if (sound.playing) hum();
     play();
 }
 // Without this script, or in a browser too old for it, the link opens the film itself.
-if (film.showModal) $("#watch").addEventListener("click", (event) => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-    event.preventDefault();
-    watch();
-});
+if (film.showModal) {
+    $("#watch").addEventListener("click", (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        watch();
+    });
+    $(".guest").addEventListener("click", watch);
+    // Someone who is about to ask should not have to wait for it.
+    for (const node of [$("#watch"), $(".guest")]) node.addEventListener("pointerenter", () => { if (stage?.hosts && cutout.preload === "none") { cutout.preload = "auto"; cutout.load(); } });
+}
+const stop = () => (video.paused ? play() : video.pause());
 aloud.addEventListener("click", play);
-video.addEventListener("playing", () => (aloud.hidden = true));       // started with its own controls
+pause.addEventListener("click", stop);
+for (const one of [player, cutout]) one.addEventListener("playing", () => { aloud.hidden = true; pause.hidden = false; });       // or started with its own controls
+for (const type of ["play", "pause"]) cutout.addEventListener(type, () => say(pause, cutout.paused ? "Play" : "Pause"));
+cutout.addEventListener("ended", () => film.close());
+// If the browser cannot play this one after all, there is still the ordinary film.
+for (const node of [cutout, cutout.querySelector("source:last-of-type")]) node.addEventListener("error", () => {
+    broken = true;
+    if (video !== cutout || !film.open) return;
+    film.addEventListener("close", watch, { once: true });
+    film.close();
+});
 $("#leave").addEventListener("click", () => film.close());
-film.addEventListener("click", ({ target }) => target === film && film.close());
+film.addEventListener("click", ({ target }) => target === film && (video === cutout ? stop() : film.close()));
 film.addEventListener("close", () => {
     video.pause();
+    stage?.interview(false);
+    if (!stage) root.classList.remove("filming");       // in the hall the words come back when the viewer does
+    spoken.textContent = "";
     if (location.hash === "#interview") history.replaceState(null, "", location.pathname + location.search);
     if (!navigator.userActivation || navigator.userActivation.hasBeenActive) hum();
+});
+// The hall shows what is said in letters of its own: questions in quotation marks, as everywhere on this page.
+const lines = cutout.querySelector("track").track;
+lines.mode = "hidden";
+lines.addEventListener("cuechange", () => {
+    const [who, words = ""] = (lines.activeCues[0]?.text ?? "").split(/: (.*)/s);
+    spoken.classList.toggle("asks", who === "Interviewer");
+    say(spoken, who === "Interviewer" ? `“${words}”` : words);
 });
 
 /* ---------------- Asking it a sum, and turning the wheel ---------------- */
 
-const menu = $(".menu"), from = $("#from"), add = $("#add"), answer = $("#answer"), grip = $(".grip"), tag = $(".tag");
+const menu = $(".menu"), sitter = $(".guest"), from = $("#from"), add = $("#add"), answer = $("#answer"), grip = $(".grip"), tag = $(".tag");
 const WAITING = '<span aria-hidden="true">…</span>';
 let months = 3, waiting = false, said = "", held = null, picked = 0, current = null, told = null, finished = null, wheel = null, chosen = false, shown = false;
 
@@ -297,10 +347,12 @@ $("#pick").addEventListener("click", () => {
 /* ---------------- Every frame ---------------- */
 
 function each(state) {
-    const { S, place, show, still, wheel: seen, rest } = state;
+    const { S, place, show, still, wheel: seen, rest, guest, near } = state, filming = root.classList.contains("filming");
     if (!root.classList.contains("gl")) root.classList.add("gl");
     report(show);
     listen(state);
+    if (still || stage.hosts) arrive();
+    if (filming && !film.open && near < 0.25) root.classList.remove("filming");
     if (current && show !== current) {
         waiting = shown = false;
         answer.textContent = said = "";
@@ -313,12 +365,12 @@ function each(state) {
         showSum();
         stage.turnTo((1 - Number(from.value) - months) * notch, true);      // no glass is in place yet, so nobody sees this: only the last notch is left to turn when the sun comes out
     }
-    if (show.over && finished !== show) {
+    if (show.over && finished !== show && !filming) {
         finished = show;
         if (kept.textContent) say(kept, `Window ${stage.seed.toLocaleString("en-US")} is ready.`);
         turn();                                     // its first answer, to the sum in the opening
     }
-    if (!shown && !still && flights.here === "window" && !flights.flying && lesson < 0 && show.whole) {
+    if (!shown && !still && !filming && flights.here === "window" && !flights.flying && lesson < 0 && show.whole) {
         shown = true;                               // and once more beside the form, to show how it is asked
         turn();
     }
@@ -336,6 +388,9 @@ function each(state) {
         grip.dataset.at = where;
         Object.assign(grip.style, { left: `${x - r}px`, top: `${y - r}px`, width: `${r * 2}px`, height: `${r * 2}px` });
     }
+    // Whoever sits there can be clicked, unless words stand in front of them.
+    sitter.hidden = !guest || flights.flying || (tallScreen.matches && blocks.some((b) => b.top - S < guest.top + guest.height && b.top + b.height - S > guest.top));
+    if (guest) for (const [side, length] of Object.entries(guest)) sitter.style[side] = `${Math.round(length)}px`;
     grip.hidden = !wheel || !show.whole || flights.flying;
     // On a tall screen words that scroll pass under the window, and each line dissolves as it gets there. They rest just clear of it.
     const glassEnds = tallScreen.matches ? rest.y + rest.r : -1e4;
@@ -477,16 +532,17 @@ if (new URLSearchParams(location.search).get("resume_error") === "rate_limit") {
 function flat() {
     stage = wheel = held = null;
     grip.hidden = tag.hidden = true;
-    root.classList.remove("gl");
+    root.classList.remove("gl", "filming");
     teach(-1, true);
     hum();
     say(progress, "This wheel is a small neural network that learned to add months.");
+    arrive();
     for (const { node } of blocks) node.classList.remove("cut", "gone");
-    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=12", onload: () => flights.stop() }));
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=13", onload: () => flights.stop() }));
 }
 const fonts = Promise.all([document.fonts.load('108px "Manufacturing Consent"'), document.fonts.load("18px Texturina")]).catch(() => {});
 if (!matchMedia("(forced-colors: active)").matches) flights.start();
-stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ host: $(".hall"), headings: [...document.querySelectorAll("h1, h2")], fonts, measure, each, slow: () => setMotion(false), failed: flat });
+stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ host: $(".hall"), headings: [...document.querySelectorAll("h1, h2")], fonts, measure, each, films: { still: "/cutout.jpg", quiet: [["/cutout-quiet.mp4", "video/mp4"], ["/cutout-quiet.webm", "video/webm"]], film: cutout }, slow: () => setMotion(false), failed: flat });
 if (stage) {
     report({});
     setMotion(moving);
@@ -499,4 +555,4 @@ if (stage) {
     }).observe(document.body);
     addEventListener("resize", () => { stage?.lay(); if (stage) flights.land(); });
 } else flat();
-if (location.hash === "#interview" && film.showModal) watch();
+setTimeout(arrive, 9000);

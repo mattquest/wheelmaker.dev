@@ -8,13 +8,15 @@ Personal portfolio and contact site for Matt Rademacher / Wheelmaker, LLC.
   - A small neural network trains in the visitor's browser on adding months, and the page draws it as a Gothic wheel window: twelve small panes around the middle where a sum goes in, 37 panes that are neurons, and twelve on the rim where the answer comes out. A window's number seeds its training, so `/?window=40000` is the same window in every browser.
   - `js/main.js`: the page itself: the story in words, asking sums, turning the wheel, the contact form
   - `js/flights.js`: getting around. The page has eight places. A door at the foot of the screen, one scroll, one swipe or one key flies the viewer to the next. Windows too small for the words scroll like any other page
-  - The copy has two areas that never mix. "The interview" is only questions and punch lines, in giant letters on the floor, plus the film. Everything else is meant exactly as written and does not refer to the jokes
+  - The copy has two areas that never mix. "The interview" is only questions and punch lines, in giant letters on the floor, plus the film Matt gives it in. Everything else is meant exactly as written and does not refer to the jokes
   - `js/window/network.js`, `worker.js`, `design.js`: the network, its training, and the window drawn from it
   - `js/window/stage.js`, `tour.js`: the canvas, and where the viewer stands at every point of the page
   - `js/window/show.js`, `flight.js`: the glass coming together, asking it sums, and the lesson that takes it apart
   - `js/window/scene.js`, `shaders.js`, `glass.js`, `hall.js`, `gl.js`, `gild.js`: the WebGL 2 drawing, down to the gilded headings
   - `js/window/sound.js`, `sound-worker.js`: the sound of the hall. It is on unless the visitor turns it off, which their browser remembers, and starts with their first click, tap or key: no browser allows it sooner
-  - `interview.mp4`, `.webm`, `.jpg`, `.vtt`: the interview, opened by a button at the top of the page, or straight away by the link `/#interview`
+  - `js/window/guest.js`: Matt, who sits at a stone desk in the hall. "Watch the interview", a click on them, or the link `/#interview` walks the viewer up to them, and they talk. `tour.js` has the camera's shots (`SHOTS`), `hall.js` the desk and where it stands (`NAVE`; on tall screens `FOOT`, and `GALLERY` during the interview)
+  - `cutout.mp4`, `.webm`: that film without its background: colors on the left half, how solid each point is on the right. `cutout-quiet.*` and `cutout.jpg` show Matt waiting. If the film is ever cut anew, `SHOTS`, `ENDS` and `CUE` (the second the window lights up) go with it
+  - `interview.mp4`, `.webm`, `.jpg`: the same interview as an ordinary film, for browsers without the hall and for visitors who have turned motion off. `interview.vtt` has the captions of both
   - `css/flat.css`, `hall.jpg`: the still version, for browsers without WebGL, a graphics card or JavaScript, and for high-contrast themes
   - `hall.jpg` (1600 × 900) and `og.jpg` (1200 × 630, for shared links) are screenshots of the opening
   - Scripts and styles carry a version, `?v=10`, in every import too, so nobody gets a mix of old and new files. When any of them changes, raise them all by one: `grep -rl '?v=' public --include='*.html' --include='*.css' --include='*.js' | xargs perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge'`

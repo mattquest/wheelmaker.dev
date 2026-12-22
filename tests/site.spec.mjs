@@ -233,10 +233,55 @@ test("the hall sounds from the first click on, until it is turned off, and stays
     expect(await hall(page)).toBe("none");
 });
 
+/** The interview comes in two films: one for the hall, where Matt sits, and an ordinary one for everybody who has no hall or wants things to hold still. */
+const ordinary = (page) => page.locator("#film video:not(#cutout)"), inHall = (page) => page.locator("#cutout");
+const speaks = (video) => video.evaluate((v) => !v.paused && !v.muted && v.volume === 1 && v.currentTime > 0);
+
+test("in the hall the viewer walks up to Matt for the interview, and back when it is over", async ({ page }) => {
+    const errors = watch(page), film = inHall(page), top = page.getByRole("heading", { name: "Matt Rademacher" });
+    await listen(page);
+    await open(page, "/?window=40000");
+    await move(page);
+    await page.getByRole("link", { name: "Watch the interview" }).click();
+    await expect.poll(() => speaks(film)).toBe(true);
+    await expect(ordinary(page)).toBeHidden();
+    await expect(page.getByRole("main")).toHaveCSS("opacity", "0");
+    await expect.poll(() => hall(page)).not.toBe("running");
+    await page.getByRole("button", { name: "Pause" }).click();
+    expect(await film.evaluate((v) => v.paused)).toBe(true);
+    await film.evaluate((v) => (v.currentTime = 2));
+    await expect(page.getByText("“Do you write code?”")).toBeVisible();
+    await page.getByRole("button", { name: "Play" }).click();
+    await expect.poll(() => speaks(film)).toBe(true);
+    await film.evaluate((v) => (v.currentTime = v.duration - 0.3));
+    await expect(page.locator("#film")).toBeHidden();
+    await expect(page.locator("html")).not.toHaveClass(/filming/);
+    expect(await uncovered(top)).toBe(true);
+    await expect.poll(() => hall(page)).toBe("running");
+
+    // They can be asked in person as well, and nobody has to hear them out.
+    await page.locator(".guest").click();
+    await expect.poll(() => speaks(film)).toBe(true);
+    expect(await film.evaluate((v) => v.currentTime)).toBeLessThan(30);           // from the beginning
+    await page.keyboard.press("Escape");
+    await expect(page.locator("html")).not.toHaveClass(/filming/);
+    expect(await film.evaluate((v) => v.paused)).toBe(true);
+    expect(errors).toEqual([]);
+});
+
+test("where the film for the hall cannot be played, the ordinary one is", async ({ page }) => {
+    await page.route("**/cutout.{mp4,webm}", (route) => route.abort());
+    await open(page, "/?window=40000");
+    await move(page);
+    await page.getByRole("link", { name: "Watch the interview" }).click();
+    await expect.poll(() => speaks(ordinary(page))).toBe(true);
+    await expect(page.locator("html")).not.toHaveClass(/filming/);
+});
+
 test("the interview plays with sound while the hall is quiet, and gives the page back when it is closed", async ({ page }) => {
     await listen(page);
     await open(page, "/?window=40000");
-    const video = page.locator("#film video"), playing = () => video.evaluate((v) => !v.paused && !v.muted && v.volume === 1 && v.currentTime > 0);
+    const video = ordinary(page), playing = () => speaks(video);
     await page.getByRole("link", { name: "Watch the interview" }).click();
     await expect.poll(playing).toBe(true);
     await expect(page.getByRole("button", { name: "Play with sound" })).toBeHidden();
@@ -245,6 +290,14 @@ test("the interview plays with sound while the hall is quiet, and gives the page
     await expect(video).toBeHidden();
     expect(await video.evaluate((v) => v.paused)).toBe(true);
     await expect.poll(() => hall(page)).toBe("running");
+});
+
+test("a window too small for the questions has a button for the interview under the first words", async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await open(page, "/?window=40000");
+    await expect(page.locator("#questions")).toBeHidden();
+    await page.getByRole("link", { name: "Watch the interview" }).click();
+    await expect.poll(() => speaks(ordinary(page))).toBe(true);
 });
 
 test("a link straight to the interview never plays it muted: where the browser refuses, a button starts it", async ({ page }) => {
@@ -256,7 +309,7 @@ test("a link straight to the interview never plays it muted: where the browser r
     const start = page.getByRole("button", { name: "Play with sound" });
     await expect(start).toBeFocused();
     await start.click();
-    await expect.poll(() => page.locator("#film video").evaluate((v) => !v.paused && !v.muted && v.currentTime > 0)).toBe(true);
+    await expect.poll(() => speaks(ordinary(page))).toBe(true);
     await expect(start).toBeHidden();
     await page.keyboard.press("Escape");
     await expect(page.locator("#film")).toBeHidden();
