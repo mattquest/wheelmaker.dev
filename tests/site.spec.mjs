@@ -7,9 +7,9 @@ const later = (month, by) => MONTHS[(MONTHS.indexOf(month) + by) % 12];
 const open = async (page, path = "/") => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(path);
-    await expect(page.getByText("just learned to add months")).toBeAttached({ timeout: 30_000 });
+    await expect(page.locator("#progress")).toContainText("just learned to add months", { timeout: 30_000 });
 };
-const ask = (page) => page.locator("form", { has: page.getByLabel("Start in") });
+const ask = (page) => page.locator("#ask");
 const answer = (page) => ask(page).getByText(/The network says/);
 /** Motion switches itself off on a computer that draws slowly. */
 const move = async (page) => {
@@ -23,10 +23,14 @@ const fill = async (page) => {
     await page.getByLabel("Email").fill("alex@example.com");
     await page.getByLabel("Message").fill("Hello, Matt!");
 };
-const toTop = async (page) => {
-    await page.evaluate(() => scrollTo(0, 0));
-    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+/** Asks a question from the menu, as someone would who knows where they are going. */
+const visit = async (page, name) => {
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("navigation").getByRole("link", { name, exact: true }).click();
+    await landed(page);
 };
+/** Waits until nobody is being flown anywhere. */
+const landed = (page) => expect(page.locator("html")).not.toHaveClass(/flying/);
 
 /** The middle of the element is on the screen, nothing is lying over it, and it has not dissolved under the window. */
 const uncovered = (locator) =>
@@ -65,7 +69,7 @@ test("a wheel turned by hand asks the sum that puts its answer at the top", asyn
     await open(page, "/?window=40000");
     const form = ask(page);
     await form.getByLabel("Start in").selectOption("January");
-    await form.scrollIntoViewIfNeeded();
+    await landed(page);
     await expect(answer(page)).toContainText("April");
     await page.locator(".grip").hover();        // once it stands still
     const wheel = await page.locator(".grip").boundingBox();
@@ -93,19 +97,28 @@ test("even half a turn of the wheel is too slow to flash", async ({ page }) => {
 
 test("a window's link opens the same window, and another number grows another", async ({ page, context }) => {
     // The story is told from the training run itself, so it is this window's fingerprint.
-    const story = async () => (await page.locator("p[data-part]").allTextContents()).join(" ");
+    const story = () => page.evaluate(() => {
+        const at = (id) => document.getElementById(id), told = [];
+        at("learn").click();
+        while (!at("lesson").hidden) { told.push(at("step").textContent); at("next").click(); }
+        return told.join(" ");
+    });
     await open(page);
+    await visit(page, "The window");
     const first = await story();
+    expect(first).toMatch(/knowing nothing.*the year is a circle.*comes out at the rim/);
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.getByRole("button", { name: "Copy link" }).click();
+    await page.getByRole("button", { name: "copy its link" }).click();
     await expect(page.getByText("Link copied")).toBeVisible();
     const link = await page.evaluate(() => navigator.clipboard.readText());
 
     await page.getByRole("button", { name: "Grow another" }).click();
-    await expect.poll(story).not.toBe(first);
+    await expect(page.getByText(/^Window .* is ready\./)).toBeVisible();
+    expect(await story()).not.toBe(first);
     const second = await story();
     await page.reload();                        // the address is of the window on the screen
-    await expect.poll(story).toBe(second);
+    await expect(page.locator("#progress")).toContainText("just learned", { timeout: 30_000 });
+    expect(await story()).toBe(second);
 
     await open(page, link);
     expect(await story()).toBe(first);
@@ -132,10 +145,14 @@ test("the window assembles while the network learns a sum it has never seen, and
     await expect(guess).toHaveText(later(month, Number(by)));
     await expect(answer(page)).toBeAttached();
 
-    const beside = (part) => page.locator(`[data-part=${part}]`).evaluate((node) => node.scrollIntoView({ block: "center" }));
-    await beside("start");
+    await visit(page, "The window");
+    await expect(wheel).toBeVisible();
+    await page.getByRole("button", { name: "How it learned" }).click();
+    await expect(page.locator("#step")).toContainText("knowing nothing");
     await expect(wheel).toBeHidden();           // in pieces, so there is no wheel to turn
-    await beside("answers");
+    const next = page.getByRole("button", { name: "Next" });
+    while (await next.isVisible()) await next.click();
+    await page.getByRole("button", { name: "Done" }).click();
     await expect(wheel).toBeVisible();
     await seeGlass(page);
 });
@@ -168,7 +185,6 @@ test("the window comes back after the browser takes the graphics away", async ({
         const canvas = document.querySelector(".hall canvas");                // none while the hall is being built again
         return Boolean(canvas) && canvas !== old && !canvas.getContext("webgl2").isContextLost();
     }, lost)).toBe(true);
-    await toTop(page);
     await seeGlass(page);
     await ask(page).getByRole("button", { name: "One month more" }).click();
     await expect(answer(page)).toBeVisible();
@@ -305,10 +321,8 @@ for (const [device, viewport] of Object.entries({
         await page.setViewportSize(viewport);
         const errors = watch(page);
         await open(page);
-        for (const [link, heading] of [["Contact", "Write to me"], ["Other businesses", "Other businesses"], ["The work", "The work"], ["The window", "How the window learned"], ["Matt Rademacher", "Matt Rademacher"]]) {
-            await toTop(page);
-            await page.getByRole("button", { name: "Menu" }).click();
-            await page.getByRole("navigation").getByRole("link", { name: link }).click();
+        for (const [link, heading] of [["Contact", "Write to me"], ["The interview", "I say no."], ["Experience", "I was a founder first"], ["The work", "The work"], ["The window", "How the window works"], ["Matt Rademacher", "Matt Rademacher"]]) {
+            await visit(page, link);
             await expect.poll(() => uncovered(page.getByRole("heading", { name: heading, exact: true })), { message: link }).toBe(true);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
@@ -371,7 +385,7 @@ test("on a phone nothing below the answer moves when the answer changes", async 
     expect([...gaps]).toHaveLength(1);
 });
 
-test("held down on the + button, Enter adds one month and an arrow still scrolls the page", async ({ page }) => {
+test("held down on the + button, Enter adds one month and an arrow still leads back", async ({ page }) => {
     await open(page, "/?window=40000");
     const more = page.getByRole("button", { name: "One month more" }), sum = ask(page).getByText(/^plus/);
     const hold = async (key) => { for (let i = 0; i < 10; i++) await page.keyboard.down(key); await page.keyboard.up(key); };
@@ -379,9 +393,8 @@ test("held down on the + button, Enter adds one month and an arrow still scrolls
     const before = Number((await sum.textContent()).match(/\d+/));
     await hold("Enter");
     await expect(sum).toContainText(`plus ${(before + 1) % 12} `);
-    const from = await page.evaluate(() => scrollY);
-    await hold("ArrowUp");
-    await expect.poll(() => page.evaluate((from) => from - scrollY, from)).toBeGreaterThan(200);
+    await hold("ArrowUp");                      // one place back, however long it is held
+    await expect.poll(() => uncovered(page.getByRole("heading", { name: "I was a founder first" }))).toBe(true);
 });
 
 test("text doubled in the browser's settings is larger here too, and still fits a small phone", async ({ page }) => {
@@ -451,6 +464,62 @@ test.describe("contact form", () => {
         await expect(status(page)).toContainText("Too many messages");
         await expect(page.getByLabel("Message")).toHaveValue("Hello, Matt!");
     });
+});
+
+const place = (page) => page.locator("html").getAttribute("data-here");
+/** What a trackpad sends for one flick: a push that goes on and on, fading. */
+const flick = (page, way) => page.evaluate(async (way) => {
+    for (let i = 0, by = 90; i < 60; i++, by = Math.max(1, by * 0.93)) {
+        window.dispatchEvent(new WheelEvent("wheel", { deltaY: way * by, cancelable: true }));
+        await new Promise((done) => setTimeout(done, 16));
+    }
+}, way);
+
+test("the doors lead through the interview, and from there to the facts", async ({ page }) => {
+    await open(page);
+    const doors = page.getByRole("group", { name: "Where to next" }).getByRole("button"), area = page.getByText("The interview", { exact: true }).and(page.locator(".area"));
+    await expect(doors).toHaveText(["“So what do you actually do?”", "The work"]);          // nobody has to sit through the jokes
+    for (const [door, heading, funny] of [["“So what do you actually do?”", "I say no.", 1], ["“And when it’s good?”", "I say nothing.", 1], ["“Is that a job?”", "Full time.", 1], ["The work", "The work", 0], ["Experience", "I was a founder first", 0], ["The window", "How the window works", 0], ["Contact", "Write to me", 0]]) {
+        await expect(doors.first()).toHaveText(door);
+        await doors.first().click();
+        await landed(page);
+        await expect.poll(() => uncovered(page.getByRole("heading", { name: heading, exact: true })), { message: door }).toBe(true);
+        await expect(area).toHaveCSS("opacity", String(funny));
+    }
+    await page.goBack();
+    await expect.poll(() => place(page)).toBe("window");
+});
+
+test("one flick, one notch or one key goes one place on", async ({ page }) => {
+    await open(page);
+    await flick(page, 1);
+    await expect.poll(() => place(page)).toBe("no");
+    await page.mouse.move(700, 300);
+    await page.mouse.wheel(0, 100);
+    await expect.poll(() => place(page)).toBe("nothing");
+    await page.keyboard.press("Space");
+    await expect.poll(() => place(page)).toBe("full-time");
+    await page.waitForTimeout(400);
+    await flick(page, -1);
+    await expect.poll(() => place(page)).toBe("nothing");
+    await page.keyboard.press("End");
+    await expect.poll(() => place(page)).toBe("contact");
+});
+
+test("a swipe goes to the next place, also when it starts on the wheel", async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage(), touch = await context.newCDPSession(page);
+    await open(page, "/?window=40000");
+    const swipe = async (from, to) => {
+        await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 120, y: from }] });
+        for (let i = 1; i <= 8; i++) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 120, y: from + (to - from) * i / 8 }] });
+        await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    await swipe(250, 60);
+    await expect.poll(() => place(page)).toBe("no");
+    await swipe(300, 600);
+    await expect.poll(() => place(page)).toBe("top");
+    await context.close();
 });
 
 test("the résumé button hands over the PDF", async ({ page }) => {

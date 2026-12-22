@@ -1,7 +1,7 @@
-// Plays one window from the first rough lump to full daylight, runs it back and forth beside the words that explain it,
+// Plays one window from the first rough lump to full daylight, takes it apart and back together as its story is told,
 // and lights it up when it is asked a sum. What it shows is the real training run: time never gets ahead of the learning.
-import { HOLDS, createFlight, stepAt, timeOf } from "./flight.js?v=11";
-import { reader } from "./network.js?v=11";
+import { HOLDS, createFlight, stepAt, timeOf } from "./flight.js?v=12";
+import { reader } from "./network.js?v=12";
 
 const NEURONS = 384;
 const SPEED = 7;                             // how much faster than life the lesson may run to catch up with the reader
@@ -11,11 +11,11 @@ const STORY = { start: 0, heart: 0.8, apart: 1.2 };
 const clamp = (x) => Math.min(1, Math.max(0, x)), smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const pulse = (t, fade) => (t < 0 ? 0 : smooth(t / 0.12) * Math.exp(-t / fade));
 
-// Which panes light up beside the words about each part of the window. `s` runs from 0 to 1 while those words go by, `said` is the month it answers with there.
+// Which panes light up beside the words about each part of the window. `s` runs from 0 to 1 while those words stand there, `said` is the month it answers with there.
 const RINGS = { hub: 0.20, petal: 0.28, round: 0.38, small: 0.48 };
 const PARTS = {
     input: (p) => (p.part === "input" ? 1 : 0),
-    neurons: (p, s) => (p.neuron ? smooth((s - RINGS[p.part]) / 0.1) : 0),
+    neurons: (p, s) => (p.neuron ? smooth((s - RINGS[p.part]) / 0.1) : PARTS.input(p) * smooth(s / 0.1)),
     answers: (p, s, said) => (p.part === "month" ? smooth((s - 0.2 - 0.025 * p.month) / 0.06) * (p.month === said ? 1.6 : 0.35) : 0),
 };
 
@@ -142,7 +142,7 @@ export function createShow(scene, hall, seed, clear) {
             if ((from || to) && show.over) {
                 // Beside the words about its parts, the rest of the window steps back.
                 const k = smooth((reading.t - 0.35) / 0.3), dim = (from ? 1 - k : 0) + (to ? k : 0);
-                result.panes.forEach((p, i) => { gains[i] *= 1 - 0.76 * dim + (from ? (1 - k) * from(p, 0.5 + reading.t / 2, said) : 0) + (to ? k * to(p, reading.t / 2, said) : 0); });
+                result.panes.forEach((p, i) => { gains[i] *= 1 - 0.76 * dim + (from ? (1 - k) * from(p, 1, said) : 0) + (to ? k * to(p, reading.s, said) : 0); });
                 painted = null;
             }
             const aim = pointed < 0 ? 0 : 1;

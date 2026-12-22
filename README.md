@@ -7,9 +7,11 @@ Personal portfolio and contact site for Matt Rademacher / Wheelmaker, LLC.
 - **Frontend (`public/`):** One static page, hand-written CSS and vanilla JS modules, served directly by Caddy (`encode zstd gzip`). No build step, no libraries, no third-party requests, no trackers, no cookies.
   - A small neural network trains in the visitor's browser on adding months, and the page draws it as a Gothic wheel window: twelve small panes around the middle where a sum goes in, 37 panes that are neurons, and twelve on the rim where the answer comes out. A window's number seeds its training, so `/?window=40000` is the same window in every browser.
   - `js/main.js`: the page itself: the story in words, asking sums, turning the wheel, the contact form
+  - `js/flights.js`: getting around. The page has eight places. A door at the foot of the screen, one scroll, one swipe or one key flies the viewer to the next. Windows too small for the words scroll like any other page
+  - The copy has two areas that never mix. "The interview" is only questions and punch lines, in giant letters on the floor, plus the film. Everything else is meant exactly as written and does not refer to the jokes
   - `js/window/network.js`, `worker.js`, `design.js`: the network, its training, and the window drawn from it
-  - `js/window/stage.js`, `tour.js`: the canvas, and where the viewer stands at every point of the scroll
-  - `js/window/show.js`, `flight.js`: the glass coming together, asking it sums, and the lesson that runs it back and forth
+  - `js/window/stage.js`, `tour.js`: the canvas, and where the viewer stands at every point of the page
+  - `js/window/show.js`, `flight.js`: the glass coming together, asking it sums, and the lesson that takes it apart
   - `js/window/scene.js`, `shaders.js`, `glass.js`, `hall.js`, `gl.js`, `gild.js`: the WebGL 2 drawing, down to the gilded headings
   - `js/window/sound.js`, `sound-worker.js`: the sound of the hall. It is on unless the visitor turns it off, which their browser remembers, and starts with their first click, tap or key: no browser allows it sooner
   - `interview.mp4`, `.webm`, `.jpg`, `.vtt`: the interview, opened by a button at the top of the page, or straight away by the link `/#interview`

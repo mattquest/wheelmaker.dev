@@ -62,6 +62,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button, select { cursor: pointer; }
 :focus-visible { outline: 3px solid #ffe2a0; outline-offset: 3px; border-radius: 3px; }
 a, button, input, select, textarea { scroll-margin-block: 16px; }
+.flies main :is(a, button, input, select, textarea) { scroll-margin-block: 76px 92px; }      /* clear of the menu and the doors */
 ::selection { background: #6d4a12; color: #fff; }
 [hidden] { display: none !important; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -86,10 +87,9 @@ main { position: relative; }
 .skip:focus { transform: none; }
 .menu {
     position: fixed; z-index: 4; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); min-height: 46px; padding: 0 18px;
-    font-weight: 600; transition: transform 0.3s;
+    font-weight: 600;
 }
 .menu:focus-visible { outline-offset: 1px; }
-.menu.away:not(:focus-visible) { transform: translateY(-300%); }
 .menu:hover { color: var(--gold); }
 #menu {
     inset: 0 0 auto auto; margin: max(68px, calc(env(safe-area-inset-top) + 54px)) max(12px, env(safe-area-inset-right)) 0 0; padding: 28px 32px 24px; min-width: 270px; color: var(--text);
@@ -127,27 +127,22 @@ main { position: relative; }
 
 /* ---- Before the window: words on the dark face of the nearest pier ---- */
 .words { width: calc(37% - var(--side)); min-width: 300px; margin-left: var(--side); display: grid; gap: 20px; justify-items: start; }
-.hero { min-height: 100vh; min-height: 100svh; display: grid; align-content: center; padding: 84px 0 40px; }
+.hero, .how, .dusk { min-height: 100vh; min-height: 100svh; display: grid; align-content: center; padding: 66px 0 78px; }
 h1 { font-size: min(7.5vw, 17vh); line-height: 0.84; }
 .lead { font-size: 1.11em; line-height: 1.5; text-wrap: balance; }
-.caption { display: grid; gap: 6px; min-height: 7.4em; }
+.caption { display: grid; gap: 6px; }
 .caption p:not(.guess) { color: var(--quiet); }
-.caption a { white-space: nowrap; }
-.mine { visibility: hidden; }
-.learned .mine { visibility: visible; }
 .hero p, .how p { text-shadow: var(--shade); }
 .guess b, .answer b { color: var(--gold); font: 400 1.5em/1 "Manufacturing Consent", serif; }
-.guess { font-size: 1.22em; line-height: 1.3; }
+.guess { min-height: 1.4em; font-size: 1.22em; line-height: 1.3; }
 /* Its guesses are dull until it has learned, and then the last one catches the light with everything else. */
 .guess b { color: #b9a88a; }
 .learned .guess b { color: var(--gold); animation: caught 1.6s ease-out; }
 @keyframes caught { 12% { color: #fff3d2; text-shadow: 0 0 14px #ffcf70, 0 0 34px #ffb84d; } }
-.how { padding: 16vh 0 0; }
+/* Beside the window: a sum to try, or the story of how it learned, one step at a time. */
 .how .words { gap: 18px; }
-.how [data-part] { margin-bottom: 34vh; font-size: 1.11em; line-height: 1.5; }
-.how .ask { margin-bottom: 0; font-size: 1em; }
-.how [data-part] { transition: opacity 0.25s; }
-.how .live:empty { min-height: 4.5em; }        /* room for the story, so the page does not jump when it is known */
+.lesson, .play { justify-self: stretch; display: grid; gap: 16px; justify-items: start; }
+.lesson { min-height: 15em; align-content: start; }
 
 .ask { justify-self: stretch; display: grid; gap: 14px; }
 .sum { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
@@ -163,27 +158,36 @@ option { background: #110f12; color: var(--text); }
 .steps button:hover { color: var(--gold); }
 .steps output { min-width: min(8.6em, 100vw - 150px); text-align: center; }
 .answer { min-height: 1.6em; font-size: 1.5em; line-height: 1.3; }
-.answer.errs { min-height: 4.1em; }
-.hint, .keep p { color: var(--quiet); font-size: 0.89em; text-wrap: balance; }
-.keep { display: grid; gap: 12px; margin-top: 14px; }
+.answer.errs { min-height: 2.8em; }
+.hint { color: var(--quiet); font-size: 0.89em; text-wrap: balance; }
 
 /* ---- Flying down to the floor, and back up at dusk ---- */
-.flight { height: 150vh; height: 150lvh; }
-.rise { height: 150vh; height: 150lvh; }
+.flight { height: 110vh; height: 110lvh; }
+.rise { height: 90vh; height: 90lvh; }
 
-/* ---- Ledger stones let into the paving ---- */
-.floor { display: grid; gap: 30vh; }
+/* ---- The interview: a question, and its answer in giant letters where the light falls ---- */
+.joke { display: grid; gap: 10px; justify-items: center; align-content: center; min-height: 46vh; padding: 0 20px; text-align: center; }
+.joke p { font-size: clamp(24px, 2.6vw, 40px); line-height: 1.25; text-shadow: var(--shade), var(--shade); }
+.joke h2 { font-size: min(13vw, 30vh); line-height: 0.95; }
+
+/* ---- Ledger stones let into the paving: here every word is meant as it stands ---- */
+.floor { display: grid; gap: 34vh; }
 .slab { scroll-margin-top: 72px; }       /* clear of the menu, with its whole frame in view */
-.slab { width: calc(7.2 * var(--meter)); padding: calc(0.66 * var(--meter)); display: grid; gap: 10px; justify-items: start; }
+.slab { width: calc(7.8 * var(--meter)); padding: calc(0.5 * var(--meter)) calc(0.6 * var(--meter)); display: grid; gap: 12px; justify-items: start; }
 .slab.right { margin-left: calc(50% - 1.9 * var(--meter)); }
-.slab.left { margin-left: calc(50% - 4.9 * var(--meter)); }
-.slab h2 { margin-bottom: 10px; }
-.slab :is(h3, p) { text-shadow: 0 0 2px #0b0a0ccc, 0 0 9px #0b0a0ccc; }
-.slab h3 { margin-top: 12px; overflow-wrap: anywhere; }
-.slab .actions { margin-top: 12px; }
+.slab.left { margin-left: calc(50% - 5.5 * var(--meter)); }
+.slab :is(p, dt, dd) { text-shadow: 0 0 2px #0b0a0ccc, 0 0 9px #0b0a0ccc; }
+.slab dl { margin: 4px 0 0; display: grid; gap: 7px; }
+.slab dt { font-weight: 650; }
+.slab dd { margin: 0; }
+@media (min-width: 900px) and (min-aspect-ratio: 23/20) {
+    .slab dl { grid-template-columns: max-content 1fr; column-gap: 1.2em; }
+    .slab, .how, .dusk { font-size: clamp(1rem, 0.75vw + 0.45rem, 1.6rem); }
+    :is(.slab, .how, .dusk) h2 { font-size: clamp(44px, 4.6vw, 76px); }
+}
 
 /* ---- Dusk ---- */
-.dusk { margin-top: 60vh; min-height: 100vh; min-height: 100svh; display: grid; align-content: center; padding: 84px 0 28px; }
+.dusk { margin-top: 60vh; }
 .dusk .words { gap: 16px; }
 #contact-form { width: 100%; display: grid; gap: 12px; }
 .field label { display: block; margin-bottom: 4px; font-weight: 600; }
@@ -196,6 +200,37 @@ option { background: #110f12; color: var(--text); }
 .problem { margin-top: 5px; color: var(--wrong); font-size: 0.89em; }
 .trap { position: absolute; left: -9999px; }
 footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
+
+/* ---- The questions, and one in the air while the visitor is flown to its answer ---- */
+@media screen {
+    /* A flight takes the page along, so nothing else may scroll it. `roams` is for windows too small for the words. */
+    .flies { scrollbar-width: none; overscroll-behavior: none; }
+    .flies::-webkit-scrollbar { display: none; }
+    .flies:not(.roams) { overflow: hidden; }
+    .flies:not(.roams) body { touch-action: pinch-zoom; }
+}
+.doors, .asked, .flies .area { position: fixed; z-index: 3; pointer-events: none; }
+.doors { bottom: max(14px, env(safe-area-inset-bottom)); left: 12px; right: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; transition: opacity 0.35s; }
+.questions { display: contents; }
+.doors .btn { min-height: 48px; font-size: min(1.125rem, 22px); pointer-events: auto; }
+#watch { order: 1; }
+.flies:not([data-area="interview"], [data-here="top"]) #watch { display: none; }
+.flying .doors { opacity: 0; }
+.flying .doors .btn { pointer-events: none; }
+/* The interview has a name over it, for as long as it lasts. */
+.area { color: var(--gold); font: 400 30px/1.1 "Manufacturing Consent", serif; }
+.flies .area { top: max(20px, env(safe-area-inset-top)); left: var(--side); text-shadow: var(--shade), var(--shade); opacity: 0; transition: opacity 0.5s; }
+.flies[data-area="interview"] .area { opacity: 1; }
+.asked {
+    inset: auto 0 12vh; width: fit-content; max-width: min(24em, calc(100vw - 40px)); margin: 0 auto; padding: 0 12px; text-align: center; text-wrap: balance;
+    font-size: clamp(26px, 3vw, 44px); line-height: 1.2; text-shadow: var(--shade), var(--shade); opacity: 0; transition: opacity 0.3s;
+}
+.asked.said { opacity: 1; }
+/* A small window scrolls, and has no room for the questions. The menu still flies. */
+.roams .doors { display: none; }
+.roams .flight, .roams .rise { height: 50vh; }
+.roams .dusk { margin-top: 20vh; }
+section:focus { outline: none; }
 
 /* ---- The interview ---- */
 #film { width: min(1280px, 100vw - 24px, (100vh - 120px) * 16 / 9); width: min(1280px, 100vw - 24px, (100dvh - 120px) * 16 / 9); max-width: none; max-height: none; padding: 0; background: none; border: 0; color: var(--text); overflow: visible; }
@@ -212,23 +247,20 @@ footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
 /* ---- Tall screens: the window above, the words on the wall beneath it. main.js asks the same question. ---- */
 @media (max-aspect-ratio: 23/20) {
     :root {
-        --glass: min(90vw, 46vh);
+        --glass: min(90vw, 44vh);
         --below: calc(3.5vh + var(--glass));
         --meter: calc(100vw / 8.9);
     }
     @supports (height: 1lvh) {
-        :root { --glass: min(90vw, 46lvh); --below: calc(3.5lvh + var(--glass)); }
+        :root { --glass: min(90vw, 44lvh); --below: calc(3.5lvh + var(--glass)); }
     }
     .menu { right: 4px; top: max(4px, env(safe-area-inset-top)); }
     .btn { padding: 0 17px; }
     .words { width: auto; max-width: 34em; min-width: 0; margin-inline: var(--side); }
-    .hero { align-content: start; padding: calc(var(--below) + 14px) 0 24px; }
+    .hero, .how, .dusk { align-content: start; padding: calc(var(--below) + 14px) 0 78px; }
     h1 { font-size: min(13.6vw, 84px); }
     .lead { font-size: 1em; }
     .hero .words { gap: 14px; }
-    .caption { min-height: 8.2em; }
-    .how { padding: calc(var(--below) + 22px) 0 0; }
-    .flight { height: 140vh; height: 140lvh; }
     .cut { -webkit-mask-image: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + 14px)); mask-image: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + 14px)); }
     .gone { opacity: 0 !important; -webkit-mask-image: none; mask-image: none; pointer-events: none; }       /* unseen, but still there for the keyboard and for reading aloud */
     /* Links and the Tab key bring things to rest below the window, not behind it. */
@@ -238,28 +270,43 @@ footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
     :is(.hero, .how) .words > :is(h1, h2) { margin-inline: -12px; padding-inline: 12px; }       /* their gold reaches 8px further */
     h1, .how :is(h2, label) { text-shadow: var(--shade); }
     .how .ask { margin-bottom: -8px; padding-bottom: 8px; }       /* room for the ring around the last thing in it */
-    .caption p, .hint, .keep p { text-shadow: var(--shade), var(--shade); }
-    /* The answer gets a line of its own, always there, so nothing below it moves. */
-    .answer { min-height: 4.3em; font-size: 1.22em; }
-    .answer.errs { min-height: 6.65em; }
-    .answer b { display: block; font-size: min(2.5em, 18vw); line-height: 1.1; }
-    .keep .actions { gap: 8px; }
-    .keep .btn { padding: 0 10px; }
-    .floor { gap: 44vh; }
-    .slab, .slab.left, .slab.right { width: auto; margin-inline: 12px; padding: 40px 28px; }
-    .rise { height: 110vh; height: 110lvh; }
-    .dusk { align-content: start; padding: calc(var(--below) + 22px) 0 32px; }
-    .dusk .words { grid-template-rows: auto calc(0.95 * var(--glass) - 70px); }
+    .caption p, .hint { text-shadow: var(--shade), var(--shade); }
+    .how .words, .dusk .words, .lesson, .play { gap: 10px; }
+    .lesson { min-height: 0; }
+    .answer { min-height: 1.4em; font-size: 1.3em; }
+    .answer b { font-size: 1.4em; }
+    .slab, .slab.left, .slab.right { width: auto; margin-inline: 12px; padding: 34px 26px; }
 }
-@media (min-width: 1200px) and (min-aspect-ratio: 23/20) {
-    .how [data-part]:not(.ask) { font-size: 1.36em; line-height: 1.42; }
+@media (max-width: 699px) and (max-aspect-ratio: 23/20) {
+    .words, .slab.left, .slab.right { font-size: 1rem; line-height: 1.42; }
+    :is(.slab, .how, .dusk) h2 { font-size: min(11vw, 72px); }
+    .joke h2 { font-size: 21vw; }
+    .hero .words { gap: 10px; }
+    .guess { font-size: 1.1em; }
+    .btn { min-height: 46px; padding: 0 11px; }
+    .actions { gap: 8px; }
+    .slab.left, .slab.right { padding: 28px 24px; gap: 9px; }
+    .slab dl { gap: 2px; }
+    .slab dd { margin-bottom: 5px; }
+    .sum { gap: 8px; }
+    select { padding: 0 34px 0 12px; }
+    .pick::after { right: 12px; }
+    .steps button { width: 42px; }
+    .steps output { min-width: 7.2em; }
+    .roomy, #progress { display: none; }
+    .flies .hero { padding-bottom: 132px; }        /* two rows of doors */
+    #pick { display: inline-block; }
+    #pick::first-letter { text-transform: uppercase; }
+    .doors { inset: auto 0 0; padding: 26px 12px max(14px, env(safe-area-inset-bottom)); background: linear-gradient(#0b0a0c00, #0b0a0cd9 45%); }
+    .play { gap: 8px; }
+    #contact-form { grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+    #contact-form > .field:nth-of-type(n + 3), #contact-form > .actions { grid-column: 1 / -1; }
+    .field label { margin-bottom: 2px; }
 }
 @media (min-width: 700px) and (max-aspect-ratio: 23/20) {
     body { font-size: 1.375rem; }
-    h2 { font-size: 72px; }
+    :is(.slab, .how, .dusk) h2 { font-size: 72px; }
     .lead { font-size: 1.09em; }
-    .how [data-part] { font-size: 1.22em; }
-    .how .ask { font-size: 1em; }
     .words { margin-inline: auto; width: calc(100% - 2 * var(--side)); }
     .slab, .slab.left, .slab.right { margin-inline: auto; width: min(40em, 84%); padding: 64px; }
 }
@@ -272,6 +319,17 @@ footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
     .words { position: relative; z-index: 3; width: auto; min-width: 0; margin-inline: var(--side); background: #0b0a0cd9; box-shadow: 0 0 22px 18px #0b0a0cd9; }
 }
 
+@media (max-aspect-ratio: 23/20) {
+    [data-here="contact"] .doors { display: none; }       /* the letter needs the room */
+    .dusk { padding-bottom: 24px; }
+}
+@media (min-aspect-ratio: 23/20) {
+    [data-here="contact"] .doors { justify-content: flex-end; }
+    [data-here="contact"] .doors .btn:nth-child(n + 3) { display: none; }
+}
+@media (max-width: 899px) and (min-aspect-ratio: 23/20) {
+    .questions .btn:nth-child(n + 2) { display: none; }
+}
 @media (max-height: 500px) {
     main :is(a, button, select, input, textarea) { scroll-margin-block: 100px 24px; }       /* a box comes to rest with its name in view */
 }
@@ -291,10 +349,9 @@ footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
     body { font-size: 11pt; }
     h1, h2, h3 { break-after: avoid; }
     .slab { break-inside: avoid; }
-    .hall, .gilt, .grip, .tag, .skip, .flight, .rise, .menu, #menu, .ask, .keep, .caption, .btn, #contact-form, #film { display: none !important; }
+    .hall, .gilt, .grip, .tag, .skip, .flight, .rise, .menu, #menu, .ask, .keep, .lesson, .caption, .btn, .doors, .asked, #contact-form, #film { display: none !important; }
     .hero, .floor, .how, .dusk, .words, .slab, .slab.left, .slab.right { display: block; width: auto; max-width: none; min-height: 0; margin: 0 0 18px; padding: 0; background: none; box-shadow: none; }
-    .words > *, .slab > *, .how [data-part] { margin-bottom: 8px; }
-    .how [data-part] { font-size: 1em; line-height: inherit; }
+    .words > *, .slab > * { margin-bottom: 8px; }
     .words > * { -webkit-mask-image: none !important; mask-image: none !important; opacity: 1 !important; }
     .dusk h2::after { content: " at wheelmaker.dev"; }
 }

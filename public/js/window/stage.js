@@ -1,9 +1,9 @@
 // The canvas in the page: sizes it, keeps it in step with the scroll, and draws one frame after another.
-import { hallFor } from "./hall.js?v=11";
-import { createScene } from "./scene.js?v=11";
-import { createGilding } from "./gild.js?v=11";
-import { createShow } from "./show.js?v=11";
-import { camera, createTour } from "./tour.js?v=11";
+import { hallFor } from "./hall.js?v=12";
+import { createScene } from "./scene.js?v=12";
+import { createGilding } from "./gild.js?v=12";
+import { createShow } from "./show.js?v=12";
+import { camera, createTour } from "./tour.js?v=12";
 
 const NAMES = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
 const SPARE = 0.25;            // spare canvas above and below the screen, so a fast fling never shows its edge
@@ -48,6 +48,9 @@ function capable(gl) {
  * is called after every frame. Returns null if this browser cannot draw the hall. `failed` is called if that turns out later, and `slow` if nothing here will move smoothly.
  */
 export function createStage({ host, headings, fonts, measure, each, slow, failed }) {
+    let lesson = null;
+    /** Which step of the lesson is showing, how far along the way to it things are, and how much of what it lights is lit. */
+    const reading = (now = performance.now()) => lesson && { from: lesson.from, to: lesson.to, t: still ? 1 : Math.min(1, (now - lesson.since) / 1500), s: still ? 1 : Math.min(1, (now - lesson.since) / 3200) };
     let gilt = [], canvas, gl, scene = null, hall, tour, show = null, page, worker = null, busy = false, heard = [], seed = 0;
     let width = 0, height = 0, sharp = 1, ratio = 1, spare = 0, touched = 0, raf = 0, last = 0, losses = 0, lostAt = -Infinity, still = false, dirty = true, quietSince = 0, seenAt = -1, odd = false, density = 0, swapping = false;
     let heading = 0, turned = 0, lit = [0, 0, 0, 0], flames = [0, 0, 0, 0], night = 1, glow = 0, speed = 0;
@@ -158,7 +161,7 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
     }
     /** Starts the script that trains the networks. It is kept on, so that another window needs nothing more from the server. */
     function hire() {
-        const hand = new Worker(new URL("./worker.js?v=11", import.meta.url), { type: "module" });
+        const hand = new Worker(new URL("./worker.js?v=12", import.meta.url), { type: "module" });
         hand.onmessage = ({ data }) => {
             heard.push(data);
             if (!swapping) show?.hear(data);
@@ -219,7 +222,7 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
     }
     function draw(dt, S, time = 0) {
         const place = tour.at(S), { pose } = place, eye = pose.at;
-        const l = show ? show.step(dt, { turn: turned, eye, reading: tour.reading(S), still }) : { sun: 1, day: 1, flare: 0, grow: 1 };
+        const l = show ? show.step(dt, { turn: turned, eye, reading: reading(), still }) : { sun: 1, day: 1, flare: 0, grow: 1 };
         // On the floor the canvas is part of the page, so stone and words cannot slip. Elsewhere it stays with the screen.
         const lead = Math.max(-1, Math.min(1, speed / 1500)) * 0.8;
         let y = place.glued ? Math.max(0, Math.min(page.H - height, S - spare * (1 - lead))) : S - spare;
@@ -280,7 +283,7 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
                 if (still && show.result) show.finish();
             }
         } else night += (1 - night) * ease(2.5);
-        const moving = S !== seenAt || Math.abs(heading - turned) > 1e-4 || !show.over || glow > 0.01 || night < 0.99 || draw.glowing || dirty;
+        const moving = S !== seenAt || (lesson && now - lesson.since < 3400) || Math.abs(heading - turned) > 1e-4 || !show.over || glow > 0.01 || night < 0.99 || draw.glowing || dirty;
         if (moving) quietSince = now;
         seenAt = S;
         if (still && !show.result) return;                       // nothing half-made is shown when things should hold still
@@ -298,7 +301,7 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
         const { place, l } = draw(dt, S, still ? 0 : now / 1000);
         draw.glowing = l.glowing;
         if (show.over && !draw.glowing) gilt.find((g) => !g.ready)?.cut();         // the others are cut one at a time, before anyone gets there
-        each({ S, place, show, still, day: l.day, reading: tour.reading(S), wheel: tour.wheel(place.pose), rest: tour.wheel(tour.first), turned, speed });
+        each({ S, place, show, still, day: l.day, wheel: tour.wheel(place.pose), rest: tour.wheel(tour.first), turned, speed });
     }
 
     document.addEventListener("visibilitychange", () => (last = 0));
@@ -317,6 +320,8 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
         get settled() { return Math.abs(heading - turned) < 0.015; },
         /** Turns the wheel. Whole notches keep a month at the top. */
         turnTo(angle, atOnce = false) { heading = angle; if (atOnce) turned = angle; dirty = true; },
+        /** Shows one step of the lesson, or the whole window again without one. */
+        teach(step) { lesson = step ? { from: lesson?.to ?? "whole", to: step, since: performance.now() } : null; dirty = true; },
         /** Singles out one pane of the window, or none at -1. */
         point(i, dim) { show?.point(i, dim); dirty = true; },
         /** Four candles for the contact form, each 0 to 1. */
