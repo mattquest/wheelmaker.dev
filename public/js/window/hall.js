@@ -11,8 +11,11 @@ const COMMON = {
 // On a wide screen the first is on tall iron holders at the foot of the nearest pier, beside the words. The others stand on the ledge.
 const WIDE = [{ x: -5.06, z: 8.25, many: 5, stand: 0.72, power: 0.15, low: 0.6 }, { x: -1.9, z: 1.72, many: 3, power: 0.16, low: 0 }, { x: 0.8, z: 1.70, many: 7, power: 0.16, low: 0.6 }, { x: 3.0, z: 1.72, many: 4, power: 0.16, low: 0 }];
 const TALL = [{ x: -3.0, z: 1.72, many: 5, power: 0.16, low: 0 }, { x: -1.0, z: 1.70, many: 3, power: 0.16, low: 0 }, { x: 1.1, z: 1.70, many: 7, power: 0.16, low: 0.6 }, { x: 3.1, z: 1.72, many: 4, power: 0.16, low: 0 }];
+// Where the one who is interviewed sits: how far from the window, and how high the parapet before them is. On a wide screen they are there all day, under the wheel.
+// On a tall one there is no room for them beside the words. They sit up in a gallery, and are seen only while the interview plays.
+const NAVE = { z: 7.7, top: 0.72 }, GALLERY = { z: 11.4, top: 5 };
 /** On a wide screen the wheel stands low and close. On a tall one it hangs high, so words fit on the wall beneath it. `below` is how much of the beams is left for someone looking down through them, and `fill` how much soft light the paving gets. */
-export const hallFor = (tall) => ({ ...COMMON, ...(tall ? { windowY: 12.6, spring: 13.6, arcade: 6.6, below: 0.25, fill: 3.6, candles: TALL } : { windowY: 6.4, spring: 8.8, arcade: 4.9, below: 0.5, fill: 1.8, candles: WIDE }) });
+export const hallFor = (tall) => ({ ...COMMON, ...(tall ? { windowY: 12.6, spring: 13.6, arcade: 6.6, below: 0.25, fill: 3.6, candles: TALL, seat: GALLERY } : { windowY: 6.4, spring: 8.8, arcade: 4.9, below: 0.5, fill: 1.8, candles: WIDE, seat: NAVE }) });
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -30,7 +33,7 @@ const arc = (cx, cy, r, from, to, n = 5) => Array.from({ length: n + 1 }, (_, i)
     return [cx + r * Math.cos(t), cy + r * Math.sin(t)];
 });
 
-export const STONE = { wall: 0, pier: 1, vault: 2, floor: 3, wedge: 4, shaft: 5 };
+export const STONE = { wall: 0, pier: 1, vault: 2, floor: 3, wedge: 4, shaft: 5, parapet: 6 };
 
 /** `detail` scales how finely curves are cut: 1 for a laptop, about 0.5 for a phone. */
 export function buildHall(H, detail = 1) {
@@ -160,7 +163,11 @@ export function buildHall(H, detail = 1) {
         sheet(cut(40), cut(8), (i, j) => [s * (H.half + j * (H.aisle - H.half)), 7.7 + Math.sin(j * Math.PI) * 1.1, i * lit, i * lit, j * 4.6], STONE.vault, s > 0);
     }
     sheet(cut(60), cut(140), (i, j) => [(i * 2 - 1) * H.aisle, 0, j * (length + 8), (i * 2 - 1) * H.aisle, j * (length + 8)], STONE.floor, true);
-    return { vertices: new Float32Array(V), indices: new Uint32Array(I), count: V.length / 9, front, behind };
+    // The parapet, from pier to pier. Its cap is cut in the round; the carving on its face is drawn by the shader, which counts from the foot of the face up.
+    const parapet = I.length, { z: seat, top } = H.seat, face = 0.107;
+    sweep([[face, top - 0.72], [face, top - 0.062], ...arc(0.110, top - 0.054, 0.005, -90, 90, cut(4)), [0.110, top - 0.0485], ...arc(0.113, top - 0.037, 0.0105, 250, 110, cut(6)), [0.110, top - 0.026], ...arc(0.110, top - 0.0125, 0.0125, -90, 90, cut(8)), [0.02, top]],
+        cut(24), (u, y, t) => { const x = (t * 2 - 1) * (H.half - 0.9); return [x, y, seat + u, x]; }, STONE.parapet, true);
+    return { vertices: new Float32Array(V), indices: new Uint32Array(I), count: V.length / 9, front, behind, parapet };
 }
 
 const n = (x) => x.toFixed(4);

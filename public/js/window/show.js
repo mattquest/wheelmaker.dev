@@ -1,7 +1,7 @@
 // Plays one window from the first rough lump to full daylight, takes it apart and back together as its story is told,
 // and lights it up when it is asked a sum. What it shows is the real training run: time never gets ahead of the learning.
-import { HOLDS, createFlight, stepAt, timeOf } from "./flight.js?v=12";
-import { reader } from "./network.js?v=12";
+import { HOLDS, createFlight, stepAt, timeOf } from "./flight.js?v=13";
+import { reader } from "./network.js?v=13";
 
 const NEURONS = 384;
 const SPEED = 7;                             // how much faster than life the lesson may run to catch up with the reader
@@ -95,7 +95,7 @@ export function createShow(scene, hall, seed, clear) {
             if (from === "heart") return { pane, home: 1, fallen, seated: !fallen };
             return from === "apart" ? { pane, home: 0, back: clamp(t / 0.3) } : null;
         },
-        /** `turn` is how far the wheel has been turned, in radians, clockwise. `reading` says which words are beside it; `still` keeps the glass in place. */
+        /** `turn` is how far the wheel has been turned, in radians, clockwise. `reading` says which words are beside it, or `at` which moment of the opening it stands; `still` keeps the glass in place. */
         step(dt, { turn, eye, reading, still }) {
             const { result } = show, before = shown;
             played = Math.max(played, Math.min(played + dt, result ? flight.end + REST : Math.min(HOLDS, timeOf(looks.at(-1)?.step ?? 0))));
@@ -103,7 +103,7 @@ export function createShow(scene, hall, seed, clear) {
             show.over = played > flight.end;
             // Beside the words about the training, the glass flies apart and comes together again as they are read.
             const moment = (name) => STORY[name] ?? flight.end + 1.5, telling = show.over && !still && reading;
-            const lesson = telling ? moment(reading.from) + (moment(reading.to) - moment(reading.from)) * smooth(reading.t) : Infinity;
+            const lesson = reading?.at ?? (telling ? moment(reading.from) + (moment(reading.to) - moment(reading.from)) * smooth(reading.t) : Infinity);
             shown = before + Math.max(-SPEED * dt, Math.min(show.over ? SPEED * dt : dt, Math.min(played, lesson) - before));
             const t = shown;
             show.whole = t > flight.end;

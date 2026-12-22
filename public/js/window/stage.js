@@ -1,9 +1,10 @@
 // The canvas in the page: sizes it, keeps it in step with the scroll, and draws one frame after another.
-import { hallFor } from "./hall.js?v=12";
-import { createScene } from "./scene.js?v=12";
-import { createGilding } from "./gild.js?v=12";
-import { createShow } from "./show.js?v=12";
-import { camera, createTour } from "./tour.js?v=12";
+import { hallFor } from "./hall.js?v=13";
+import { createScene } from "./scene.js?v=13";
+import { createGilding } from "./gild.js?v=13";
+import { createShow } from "./show.js?v=13";
+import { createGuest } from "./guest.js?v=13";
+import { camera, createTour } from "./tour.js?v=13";
 
 const NAMES = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
 const SPARE = 0.25;            // spare canvas above and below the screen, so a fast fling never shows its edge
@@ -45,14 +46,16 @@ function capable(gl) {
 
 /**
  * `host` holds the canvas, `headings` are the words to carve and gild once their `fonts` are there, `measure()` returns where the parts of the page are, and `each(state)`
- * is called after every frame. Returns null if this browser cannot draw the hall. `failed` is called if that turns out later, and `slow` if nothing here will move smoothly.
+ * is called after every frame. `films` are the ones of whoever is interviewed. Returns null if this browser cannot draw the hall. `failed` is called if that turns out later,
+ * and `slow` if nothing here will move smoothly.
  */
-export function createStage({ host, headings, fonts, measure, each, slow, failed }) {
+export function createStage({ host, headings, fonts, measure, films, each, slow, failed }) {
     let lesson = null;
     /** Which step of the lesson is showing, how far along the way to it things are, and how much of what it lights is lit. */
     const reading = (now = performance.now()) => lesson && { from: lesson.from, to: lesson.to, t: still ? 1 : Math.min(1, (now - lesson.since) / 1500), s: still ? 1 : Math.min(1, (now - lesson.since) / 3200) };
     let gilt = [], canvas, gl, scene = null, hall, tour, show = null, page, worker = null, busy = false, heard = [], seed = 0;
     let width = 0, height = 0, sharp = 1, ratio = 1, spare = 0, touched = 0, raf = 0, last = 0, losses = 0, lostAt = -Infinity, still = false, dirty = true, quietSince = 0, seenAt = -1, odd = false, density = 0, swapping = false;
+    const guest = createGuest({ host, ...films });
     let heading = 0, turned = 0, lit = [0, 0, 0, 0], flames = [0, 0, 0, 0], night = 1, glow = 0, speed = 0;
 
     /** Takes up a new canvas. False if this browser cannot draw the hall on it. */
@@ -83,6 +86,7 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
             if (own.isContextLost()) return;        // given up, or begun again on another canvas, before the fonts came
             scene = made;
             scene.setNames(drawNames());
+            guest.feed(scene, true);
             gilt = headings.map((node) => createGilding(node, scene));
             draw.style = null;
             size.done = false;
@@ -161,7 +165,7 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
     }
     /** Starts the script that trains the networks. It is kept on, so that another window needs nothing more from the server. */
     function hire() {
-        const hand = new Worker(new URL("./worker.js?v=12", import.meta.url), { type: "module" });
+        const hand = new Worker(new URL("./worker.js?v=13", import.meta.url), { type: "module" });
         hand.onmessage = ({ data }) => {
             heard.push(data);
             if (!swapping) show?.hear(data);
@@ -211,8 +215,11 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
             const flicker = still ? 1 : 0.88 + 0.24 * Math.sin(time * 9 + i * 7) * Math.sin(time * 5.3 + i);
             candles.set([x, (stand ?? hall.ledge) + 0.34, z + (stand ? place.drift : 0), power * flames[i] * flicker * mix(1, 0.4, day * away)], i * 4);
         });
+        // Up in the gallery the parapet is out of their reach, so one group lends it its light from beside the viewer.
+        if (guest.here && page.tall) { const [x, y, z] = place.seat.at; candles.set([x - 0.9, y + 0.3, z + 0.6, 0.09], 0); }
+        const sunlit = day * away, front = mix(mix(0.30, 0.62, sunlit), mix(0.61, 0.95, sunlit), guest.near) / 2.4;       // they are lit for the camera once it is near
         return {
-            sun, candles, flames,
+            sun, candles, flames, front: [front, front, front], flicker: still ? 1 : 1 + 0.1 * Math.sin(time * 9) * Math.sin(time * 5.3),
             sunLight: [S, S * mix(0.95, 0.84, passed), S * mix(0.86, 0.60, passed)],
             sky: [sky * mix(1, 0.92, late), sky * mix(1.02, 0.86, late), sky * mix(1.06, 1.25, late)],
             air: [0.030 + 0.11 * l.sun, 0.046 + 0.10 * l.sun, 0.085 + 0.09 * l.sun].map((v) => v * mix(1, 0.4, dusk)),
@@ -221,8 +228,9 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
         };
     }
     function draw(dt, S, time = 0) {
-        const place = tour.at(S), { pose } = place, eye = pose.at;
-        const l = show ? show.step(dt, { turn: turned, eye, reading: reading(), still }) : { sun: 1, day: 1, flare: 0, grow: 1 };
+        // During the interview the viewer is not where the page is, but before the one who gives it.
+        const place = guest.here ? { ...tour.at(0), ...tour.interview(guest.at, guest.near) } : tour.at(S), { pose, seat } = place, eye = pose.at;
+        const l = show ? show.step(dt, { turn: turned, eye, reading: guest.here ? { at: guest.window } : reading(), still }) : { sun: 1, day: 1, flare: 0, grow: 1 };
         // On the floor the canvas is part of the page, so stone and words cannot slip. Elsewhere it stays with the screen.
         const lead = Math.max(-1, Math.min(1, speed / 1500)) * 0.8;
         let y = place.glued ? Math.max(0, Math.min(page.H - height, S - spare * (1 - lead))) : S - spare;
@@ -236,12 +244,12 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
         // The pose is for the screen; the canvas is taller, so its lens reaches further.
         const [hx, hy, sx, sy] = pose.lens, lens = [hx, hy * height / page.L, sx, sy + hy * (1 - height / page.L - 2 * (y - S) / page.L)];
         const lights = { ...light(place, l, time), turn: turned };
-        lights.exposure *= night;
+        lights.exposure *= night * guest.curtain;
         // The gold is dull until the day comes, and at dusk it warms up as the candles are lit.
         lights.base = mix(0.9, 1.15, l.day) * mix(1, 0.8 + 0.06 * lit.reduce((a, b) => a + b), place.dusk);
         size.empty = false;
-        for (const g of gilt) g.draw(lights, S, page.L, (x, y, floor) => tour.stone(x, y - S, floor, place));
-        scene.draw({ ...lights, camera: camera({ ...pose, lens }), grow: l.grow, time, walked: place.walked, slabs: place.slabs });
+        if (guest.near < 1) for (const g of gilt) g.draw(lights, S, page.L, (x, y, floor) => tour.stone(x, y - S, floor, place));
+        scene.draw({ ...lights, camera: camera({ ...pose, lens }), grow: l.grow, time, walked: place.walked, slabs: place.slabs, seat: seat && { ...seat, talks: guest.talks }, soft: guest.here ? [(eye[2] - seat.at[2]) * 2, guest.near * page.L * ratio * 0.0031] : [0, 0] });
         return { place, l };
     }
 
@@ -283,25 +291,28 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
                 if (still && show.result) show.finish();
             }
         } else night += (1 - night) * ease(2.5);
-        const moving = S !== seenAt || (lesson && now - lesson.since < 3400) || Math.abs(heading - turned) > 1e-4 || !show.over || glow > 0.01 || night < 0.99 || draw.glowing || dirty;
+        const spot = tour.at(S);
+        guest.step(dt, Boolean(spot.home));
+        const moving = guest.busy || S !== seenAt || (lesson && now - lesson.since < 3400) || Math.abs(heading - turned) > 1e-4 || !show.over || glow > 0.01 || night < 0.99 || draw.glowing || dirty;
         if (moving) quietSince = now;
         seenAt = S;
         if (still && !show.result) return;                       // nothing half-made is shown when things should hold still
         const quiet = now - Math.max(quietSince, touched);
+        guest.wait(still || page.tall || !show.over || quiet > REST || !spot.seat);
         if (still ? !dirty && quiet > 400 : quiet > REST || (quiet > 2000 && (odd = !odd))) return;       // at rest, every other frame is enough
         if (!still && now - quietSince < 2000) adapt(gap);
 
         const left = heading - turned;
         turned = Math.abs(left) < 1e-4 || still ? heading : turned + Math.sign(left) * Math.min(Math.abs(left) * ease(5.5), TURN * dt);
-        const dusk = tour.at(S).dusk;
         // Some burn low all day. They flare up, and the others are lit, as the letter is filled in.
-        hall.candles.forEach(({ low }, i) => { flames[i] += (low + (1 - low) * lit[i] * dusk - flames[i]) * (still ? 1 : ease(3)); });
+        hall.candles.forEach(({ low }, i) => { flames[i] += (low + (1 - low) * lit[i] * spot.dusk - flames[i]) * (still ? 1 : ease(3)); });
         glow *= Math.exp(-dt / 1.6);
         dirty = false;
+        guest.feed(scene);
         const { place, l } = draw(dt, S, still ? 0 : now / 1000);
         draw.glowing = l.glowing;
         if (show.over && !draw.glowing) gilt.find((g) => !g.ready)?.cut();         // the others are cut one at a time, before anyone gets there
-        each({ S, place, show, still, day: l.day, wheel: tour.wheel(place.pose), rest: tour.wheel(tour.first), turned, speed });
+        each({ S, place, show, still, day: l.day, wheel: guest.here ? null : tour.wheel(place.pose), guest: guest.here || !guest.seen ? null : tour.person(place), rest: tour.wheel(tour.first), turned, speed });
     }
 
     document.addEventListener("visibilitychange", () => (last = 0));
@@ -327,6 +338,10 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
         /** Four candles for the contact form, each 0 to 1. */
         candles(values) { lit = values; dirty = true; },
         glow() { glow = 1; dirty = true; },
+        /** Whether the interview can be given here in the hall. */
+        get hosts() { return Boolean(scene && show && !still && guest.seen); },
+        /** Brings the viewer to the one who is interviewed, or back to where they were. */
+        interview(on) { guest.call(on); dirty = true; },
         /** Holds everything still: no flights, no flicker, no floating glass. */
         rest(value) { still = value; lay(); if (still && show?.result) show.finish(); dirty = true; },
         /** The page has changed shape. A canvas of a new size is empty, so it is drawn again before anyone sees it. */
@@ -342,7 +357,7 @@ export function createStage({ host, headings, fonts, measure, each, slow, failed
             scene.sharpen(side);
             show.complete(turned);
             const D = 13, k = hall.glass * 1.06 / D;
-            scene.draw({ ...light({ dusk: 0, passed: 0, hush: 0, down: 0, drift: 0, sun: tour.at(0).sun }, { sun: 0, day: 1, flare: 0 }, 0), camera: camera({ at: [0, hall.windowY, D + 0.12], down: 0, lens: [k, k, 0, 0] }), turn: turned, grow: 1, time: 0, walked: 0, slabs: new Float32Array(20) });
+            scene.draw({ ...light({ dusk: 0, passed: 0, hush: 0, down: 0, drift: 0, sun: tour.at(0).sun }, { sun: 0, day: 1, flare: 0 }, 0), camera: camera({ at: [0, hall.windowY, D + 0.12], down: 0, lens: [k, k, 0, 0] }), turn: turned, grow: 1, time: 0, walked: 0, slabs: new Float32Array(20), seat: null });
             const sheet = Object.assign(document.createElement("canvas"), { width: side, height: side }), c = sheet.getContext("2d"), inset = side * 0.03;
             c.drawImage(canvas, 0, 0);
             c.fillStyle = "#e3b95c";

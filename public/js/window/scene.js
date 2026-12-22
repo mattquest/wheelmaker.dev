@@ -1,9 +1,9 @@
 // Draws the hall and its window. Owns every WebGL object; knows nothing about the page.
-import { SCREEN, linked, program, target } from "./gl.js?v=12";
-import { FLOATS, PANE_ATTRIBUTES, PANE_FRAGMENT, PANE_VERTEX, pack } from "./glass.js?v=12";
-import { AROUND, PIECE } from "./flight.js?v=12";
-import { buildHall } from "./hall.js?v=12";
-import { SPAN, shaders } from "./shaders.js?v=12";
+import { SCREEN, linked, program, target } from "./gl.js?v=13";
+import { FLOATS, PANE_ATTRIBUTES, PANE_FRAGMENT, PANE_VERTEX, pack } from "./glass.js?v=13";
+import { AROUND, PIECE } from "./flight.js?v=13";
+import { buildHall } from "./hall.js?v=13";
+import { SPAN, shaders } from "./shaders.js?v=13";
 
 const TABLE_W = 512, TABLE_H = 256, SHADOW = 2048, STONE_MAP = 1024, BAKE_W = 512, MOTES = 700;
 
@@ -20,11 +20,12 @@ export async function createScene(gl, HALL, detail) {
         table: program(gl, SCREEN, S.TABLE),
         shafts: program(gl, SCREEN, S.SHAFTS),
         tile: program(gl, SCREEN, S.TILE),
-        bake: program(gl, S.BAKE_VERTEX(BAKE_W, bakeH), S.BAKE_FRAGMENT, ["aPos", "aNormal"]),
+        bake: program(gl, S.BAKE_VERTEX(BAKE_W, bakeH), S.BAKE_FRAGMENT, ["aPos", "aNormal", "aSurface"]),
         shadow: program(gl, S.SHADOW_VERTEX, S.SHADOW_FRAGMENT, ["aPos"]),
         hall: program(gl, S.HALL_VERTEX, S.HALL_FRAGMENT, ["aPos", "aNormal", "aSurface", "aWindow", "aRest"]),
         wheel: program(gl, S.WHEEL_VERTEX, S.WHEEL_FRAGMENT),
         piece: program(gl, S.PIECE_VERTEX, S.PIECE_FRAGMENT, S.PIECE_ATTRIBUTES),
+        guest: program(gl, S.GUEST_VERTEX, S.GUEST_FRAGMENT),
         candle: program(gl, S.CANDLE_VERTEX, S.CANDLE_FRAGMENT, ["aStand", "aShape"]),
         dust: program(gl, S.DUST_VERTEX, S.DUST_FRAGMENT),
         gild: program(gl, SCREEN, S.GILD),
@@ -62,15 +63,18 @@ export async function createScene(gl, HALL, detail) {
     [0, 1, 2].forEach((i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, i * 12); });
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, hall.indices, gl.STATIC_DRAW);
-    /** Draws the hall. The window wall stays put; the rest may be slid along, a bay at a time, to make the nave endless. */
-    function stone(p, slide) {
+    /** Draws the hall. The window wall stays put; the rest may be slid along, a bay at a time, to make the nave endless. The parapet goes where the one behind it is, if anywhere. */
+    function stone(p, slide, seat) {
         gl.bindVertexArray(mesh);
-        const { front, behind, indices } = hall, part = (from, to) => gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_INT, from * 4);
-        set(p, "uSlide", slide);
+        const { front, behind, parapet, indices } = hall, part = (from, to) => gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_INT, from * 4);
+        set(p, "uMove", [0, 0, slide]);
         part(0, front);
-        part(behind, indices.length);
-        set(p, "uSlide", 0);
+        part(behind, parapet);
+        set(p, "uMove", [0, 0, 0]);
         part(front, behind);
+        if (!seat) return;
+        set(p, "uMove", seat.move);
+        part(parapet, indices.length);
     }
 
     const tile = target(gl, 512, 512, gl.RGBA8, { mips: true, wrap: gl.REPEAT });
@@ -130,6 +134,18 @@ export async function createScene(gl, HALL, detail) {
     gl.vertexAttribPointer(PANE_ATTRIBUTES.length - 1, 1, gl.FLOAT, false, 0, 0);
     gl.vertexAttribDivisor(PANE_ATTRIBUTES.length - 1, 1);
     let paneCount = 0;
+
+    // ---- The one who is interviewed: a picture of them sitting quietly, and one of them talking.
+    const plates = { quiet: gl.createTexture(), film: gl.createTexture() };
+    /** Takes the next frame of either: a film, or a still picture. */
+    function setPlate(name, frame) {
+        gl.bindTexture(gl.TEXTURE_2D, plates[name]);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, frame);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    }
+    for (const name in plates) setPlate(name, new ImageData(2, 1));          // nobody is there yet
 
     // ---- Things in the air and on the ledge.
     const pieces = { ...copies(PIECE / 4), outline: gl.createTexture(), count: 0 };
@@ -275,8 +291,8 @@ export async function createScene(gl, HALL, detail) {
         gl.clearColor(0, 0, 0, 100);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         const light = { uAverages: averages, uTile: tile, uShadow: shadow, uSunLight: s.sunLight, uCandles: s.candles, uFlames: s.flames, uTime: s.time, uStars: s.stars };
-        use(P.hall, { ...view, ...beam, ...light, uWalked: s.walked, uSlabs: s.slabs });
-        stone(P.hall, slide);
+        use(P.hall, { ...view, ...beam, ...light, uWalked: s.walked, uSlabs: s.slabs, uSeat: s.seat ? s.seat.at : [0, -9, 0] });
+        stone(P.hall, slide, s.seat);
         use(P.wheel, { ...view, ...beam, ...light, uStoneMap: stoneMap, uGrow: s.grow });
         gl.bindVertexArray(blank);
         gl.depthMask(false);     // glass settles into its opening behind the face of the stone bars
@@ -285,6 +301,20 @@ export async function createScene(gl, HALL, detail) {
         // See-through things, over the stone. The picture's alpha stays the distance to the stone behind.
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+        if (s.seat) {
+            use(P.guest, { ...view, ...beam, uQuiet: plates.quiet, uFilm: plates.film, uTalks: s.seat.talks, uSeat: s.seat.at, uFront: s.front, uFlicker: s.flicker, uSunLight: s.sunLight, uSolid: 0 });
+            gl.bindVertexArray(blank);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            // The beams end at them, and glass that hangs behind them is hidden.
+            gl.disable(gl.BLEND);
+            gl.colorMask(false, false, false, true);
+            gl.depthMask(true);
+            set(P.guest, "uSolid", 1);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            gl.colorMask(true, true, true, true);
+            gl.depthMask(false);
+            gl.enable(gl.BLEND);
+        }
         use(P.candle, { ...view, ...light });
         set(P.candle, "uSky", s.sky);
         gl.bindVertexArray(candles.array);
@@ -316,7 +346,7 @@ export async function createScene(gl, HALL, detail) {
         gl.disable(gl.BLEND);
 
         screen(null);
-        use(P.finish, { uScene: scene, uShafts: shafts, uNear: bloom[0], uBloom: bloom[1], uR: [size.w, size.h], uExposure: s.exposure });
+        use(P.finish, { uScene: scene, uShafts: shafts, uNear: bloom[0], uBloom: bloom[1], uR: [size.w, size.h], uExposure: s.exposure, uSoft: s.soft ?? [0, 0] });
         fill();
     }
     /** Keeps one heading's letters, as distances from their edges. */
@@ -346,7 +376,7 @@ export async function createScene(gl, HALL, detail) {
             copy(gl.canvas, x, y);
         }
     }
-    return { setLetters, dropLetters, gild, setNames, clearWindow, setWindow, setPieces, sharpen, paint, resize, draw };
+    return { setLetters, dropLetters, gild, setNames, setPlate, clearWindow, setWindow, setPieces, sharpen, paint, resize, draw };
 }
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
