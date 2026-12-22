@@ -197,6 +197,12 @@ option { background: #110f12; color: var(--text); }
 .trap { position: absolute; left: -9999px; }
 footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
 
+/* ---- The interview ---- */
+#film { width: min(1280px, 100vw - 24px, (100vh - 120px) * 16 / 9); width: min(1280px, 100vw - 24px, (100dvh - 120px) * 16 / 9); max-width: none; max-height: none; padding: 0; background: none; border: 0; color: var(--text); overflow: visible; }
+#film::backdrop { background: #0b0a0ce6; }
+#film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+#film .actions { margin-top: 14px; justify-content: flex-end; }
+
 /* ---- The page that isn't there ---- */
 .lost { min-height: 100vh; min-height: 100svh; display: grid; align-content: center; justify-items: center; gap: 18px; padding: 24px var(--side); text-align: center; }
 .lost svg { width: min(56vw, 44vh); }
@@ -285,7 +291,7 @@ footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
     body { font-size: 11pt; }
     h1, h2, h3 { break-after: avoid; }
     .slab { break-inside: avoid; }
-    .hall, .gilt, .grip, .tag, .skip, .flight, .rise, .menu, #menu, .ask, .keep, .caption, .btn, #contact-form { display: none !important; }
+    .hall, .gilt, .grip, .tag, .skip, .flight, .rise, .menu, #menu, .ask, .keep, .caption, .btn, #contact-form, #film { display: none !important; }
     .hero, .floor, .how, .dusk, .words, .slab, .slab.left, .slab.right { display: block; width: auto; max-width: none; min-height: 0; margin: 0 0 18px; padding: 0; background: none; box-shadow: none; }
     .words > *, .slab > *, .how [data-part] { margin-bottom: 8px; }
     .how [data-part] { font-size: 1em; line-height: inherit; }

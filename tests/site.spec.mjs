@@ -192,20 +192,58 @@ test("the window survives being translated by the browser", async ({ page }) => 
     expect(errors).toEqual([]);
 });
 
-test("the hall is silent until sound is asked for, and silent again after", async ({ page }) => {
-    await page.addInitScript(() => {
-        const Real = window.AudioContext;
-        window.AudioContext = class extends Real { constructor(...options) { super(...options); window.heard = this; } };
-    });
+const listen = (page) => page.addInitScript(() => {
+    const Real = window.AudioContext;
+    window.AudioContext = class extends Real { constructor(...options) { super(...options); window.heard = this; } };
+});
+const hall = (page) => page.evaluate(() => window.heard?.state ?? "none");
+
+test("the hall sounds from the first click on, until it is turned off, and stays off on the next visit", async ({ page }) => {
+    await listen(page);
     await open(page, "/?window=40000");
-    const state = () => page.evaluate(() => window.heard?.state ?? "none"), sound = page.getByRole("button", { name: "Sound" });
-    expect(await state()).toBe("none");
-    await page.getByRole("button", { name: "Menu" }).click();
-    await sound.click();
+    const sound = page.getByRole("button", { name: "Sound" }), menu = page.getByRole("button", { name: "Menu" });
+    expect(await hall(page)).toBe("none");
+    await menu.click();
     await expect(sound).toHaveAttribute("aria-pressed", "true");
-    await expect.poll(state).toBe("running");
+    await expect.poll(() => hall(page)).toBe("running");
     await sound.click();
-    await expect.poll(state).toBe("suspended");
+    await expect(sound).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => hall(page)).toBe("suspended");
+
+    await page.reload();
+    await menu.click();
+    await expect(sound).toHaveAttribute("aria-pressed", "false");
+    expect(await hall(page)).toBe("none");
+});
+
+test("the interview plays with sound while the hall is quiet, and gives the page back when it is closed", async ({ page }) => {
+    await listen(page);
+    await open(page, "/?window=40000");
+    const video = page.locator("#film video"), playing = () => video.evaluate((v) => !v.paused && !v.muted && v.volume === 1 && v.currentTime > 0);
+    await page.getByRole("link", { name: "Watch the interview" }).click();
+    await expect.poll(playing).toBe(true);
+    await expect(page.getByRole("button", { name: "Play with sound" })).toBeHidden();
+    await expect.poll(() => hall(page)).not.toBe("running");
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect(video).toBeHidden();
+    expect(await video.evaluate((v) => v.paused)).toBe(true);
+    await expect.poll(() => hall(page)).toBe("running");
+});
+
+test("a link straight to the interview never plays it muted: where the browser refuses, a button starts it", async ({ page }) => {
+    await page.addInitScript(() => {            // what a browser does before the first click
+        const { play } = HTMLMediaElement.prototype;
+        HTMLMediaElement.prototype.play = function () { return navigator.userActivation.hasBeenActive ? play.call(this) : Promise.reject(new DOMException("", "NotAllowedError")); };
+    });
+    await page.goto("/#interview");
+    const start = page.getByRole("button", { name: "Play with sound" });
+    await expect(start).toBeFocused();
+    await start.click();
+    await expect.poll(() => page.locator("#film video").evaluate((v) => !v.paused && !v.muted && v.currentTime > 0)).toBe(true);
+    await expect(start).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#film")).toBeHidden();
+    expect(new URL(page.url()).hash).toBe("");
 });
 
 const without = (name) => (page) => page.route(`**/${name}*`, (route) => route.abort());

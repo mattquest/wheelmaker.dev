@@ -11,7 +11,8 @@ Personal portfolio and contact site for Matt Rademacher / Wheelmaker, LLC.
   - `js/window/stage.js`, `tour.js`: the canvas, and where the viewer stands at every point of the scroll
   - `js/window/show.js`, `flight.js`: the glass coming together, asking it sums, and the lesson that runs it back and forth
   - `js/window/scene.js`, `shaders.js`, `glass.js`, `hall.js`, `gl.js`, `gild.js`: the WebGL 2 drawing, down to the gilded headings
-  - `js/window/sound.js`, `sound-worker.js`: the sound of the hall, off until someone turns it on
+  - `js/window/sound.js`, `sound-worker.js`: the sound of the hall. It is on unless the visitor turns it off, which their browser remembers, and starts with their first click, tap or key: no browser allows it sooner
+  - `interview.mp4`, `.webm`, `.jpg`, `.vtt`: the interview, opened by a button at the top of the page, or straight away by the link `/#interview`
   - `css/flat.css`, `hall.jpg`: the still version, for browsers without WebGL, a graphics card or JavaScript, and for high-contrast themes
   - `hall.jpg` (1600 × 900) and `og.jpg` (1200 × 630, for shared links) are screenshots of the opening
   - Scripts and styles carry a version, `?v=10`, in every import too, so nobody gets a mix of old and new files. When any of them changes, raise them all by one: `grep -rl '?v=' public --include='*.html' --include='*.css' --include='*.js' | xargs perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge'`
