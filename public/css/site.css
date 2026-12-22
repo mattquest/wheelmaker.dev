@@ -141,7 +141,7 @@ h1 { font-size: min(7.5vw, 17vh); line-height: 0.84; }
 @keyframes caught { 12% { color: #fff3d2; text-shadow: 0 0 14px #ffcf70, 0 0 34px #ffb84d; } }
 /* Beside the window: a sum to try, or the story of how it learned, one step at a time. */
 .how .words { gap: 18px; }
-.lesson, .play { justify-self: stretch; display: grid; gap: 16px; justify-items: start; }
+.lesson, .play { justify-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; justify-items: start; }
 .lesson { min-height: 15em; align-content: start; }
 
 .ask { justify-self: stretch; display: grid; gap: 14px; }
@@ -265,7 +265,7 @@ section:focus { outline: none; }
     .gone { opacity: 0 !important; -webkit-mask-image: none; mask-image: none; pointer-events: none; }       /* unseen, but still there for the keyboard and for reading aloud */
     /* Links and the Tab key bring things to rest below the window, not behind it. */
     #contact { scroll-margin-top: calc(-0.5 * var(--glass)); }
-    :is(.hero, .how) :is(a, select, button) { scroll-margin-block: calc(var(--below) + 50px) 40px; }
+    .flies :is(.hero, .how, .dusk) :is(a, select, button, input, textarea) { scroll-margin-block: calc(var(--below) + 50px) 92px; }
     :is(.hero, .how) .words > * { margin-inline: -20px; padding-inline: 20px; }       /* room for the shade, which dissolving would cut off */
     :is(.hero, .how) .words > :is(h1, h2) { margin-inline: -12px; padding-inline: 12px; }       /* their gold reaches 8px further */
     h1, .how :is(h2, label) { text-shadow: var(--shade); }
@@ -292,7 +292,7 @@ section:focus { outline: none; }
     select { padding: 0 34px 0 12px; }
     .pick::after { right: 12px; }
     .steps button { width: 42px; }
-    .steps output { min-width: 7.2em; }
+    .steps output { min-width: min(7.2em, 100vw - 150px); }
     .roomy, #progress { display: none; }
     .flies .hero { padding-bottom: 132px; }        /* two rows of doors */
     #pick { display: inline-block; }

@@ -98,7 +98,7 @@ export function createFlights({ moving, leave, arrive }) {
 
     const listens = () => on && !roams;
     const popover = CSS.supports("selector(:popover-open)"), covered = () => document.querySelector(popover ? "dialog[open], :popover-open" : "dialog[open]");
-    let low = 0, wheeled = -Infinity, facing = 0, spent = false;
+    let low = 0, wheeled = -Infinity, facing = 0, spent = false, moved = -Infinity;
     addEventListener("wheel", (event) => {
         if (!listens() || event.ctrlKey || covered()) return;
         const box = event.target.closest("textarea");
@@ -118,7 +118,10 @@ export function createFlights({ moving, leave, arrive }) {
             spent = true;
             return jump(clamp(S + by, from, to));
         }
-        if (fresh && !spent) move(way);
+        // While nothing flies, only the clock tells one flick from the next.
+        if (!fresh || spent || (now - moved < 600 && !turned)) return;
+        moved = now;
+        move(way);
     }, { passive: false });
 
     addEventListener("keydown", (event) => {

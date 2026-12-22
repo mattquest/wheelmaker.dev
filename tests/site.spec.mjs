@@ -164,6 +164,7 @@ test("a tap on the glass says what that pane does, and a button does the same wi
     const wheel = await page.locator(".grip").boundingBox();
     await page.touchscreen.tap(wheel.x + wheel.width / 2, wheel.y + wheel.height * 0.05);         // at the top of the rim
     await expect(about).toContainText("one of twelve answers");
+    await visit(page, "The window");
     for (let i = 0; i < 12; i++) {              // on the rim, too
         await page.getByRole("button", { name: "pick a pane" }).tap();
         await expect(about).toBeVisible();
@@ -469,8 +470,11 @@ test.describe("contact form", () => {
 const place = (page) => page.locator("html").getAttribute("data-here");
 /** What a trackpad sends for one flick: a push that goes on and on, fading. */
 const flick = (page, way) => page.evaluate(async (way) => {
+    const start = performance.now();
     for (let i = 0, by = 90; i < 60; i++, by = Math.max(1, by * 0.93)) {
-        window.dispatchEvent(new WheelEvent("wheel", { deltaY: way * by, cancelable: true }));
+        const push = new WheelEvent("wheel", { deltaY: way * by, bubbles: true, cancelable: true });
+        Object.defineProperty(push, "timeStamp", { value: start + i * 16 });        // when it left the trackpad, however busy the page is
+        document.body.dispatchEvent(push);
         await new Promise((done) => setTimeout(done, 16));
     }
 }, way);
@@ -495,8 +499,10 @@ test("one flick, one notch or one key goes one place on", async ({ page }) => {
     await flick(page, 1);
     await expect.poll(() => place(page)).toBe("no");
     await page.mouse.move(700, 300);
+    await page.waitForTimeout(700);
     await page.mouse.wheel(0, 100);
     await expect.poll(() => place(page)).toBe("nothing");
+    await page.waitForTimeout(700);
     await page.keyboard.press("Space");
     await expect.poll(() => place(page)).toBe("full-time");
     await page.waitForTimeout(400);
