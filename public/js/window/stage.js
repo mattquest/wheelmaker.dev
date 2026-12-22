@@ -216,10 +216,10 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
             candles.set([x, (stand ?? hall.ledge) + 0.34, z + (stand ? place.drift : 0), power * flames[i] * flicker * mix(1, 0.4, day * away)], i * 4);
         });
         // Up in the gallery the desk is out of their reach, so one group lends it its light from beside the viewer.
-        if (guest.here && page.tall) { const [x, y, z] = place.seat.at; candles.set([x - 0.9, y + 0.3, z + 0.6, 0.09], 0); }
+        if (guest.here && place.seat.move[1]) { const [x, y, z] = place.seat.at; candles.set([x - 0.9, y + 0.3, z + 0.6, 0.09], 0); }
         const sunlit = day * away, front = mix(mix(0.40, 0.80, sunlit), mix(0.61, 0.95, sunlit), guest.near) / 2.4;       // they are lit for the camera once it is near
         return {
-            sun, candles, flames, front: [front, front, front], flicker: still ? 1 : 1 + 0.1 * Math.sin(time * 9) * Math.sin(time * 5.3),
+            sun, candles, flames, front: [1.12, 0.97, 0.80].map((v) => front * mix(v, 1, sunlit)), flicker: still ? 1 : 1 + 0.1 * Math.sin(time * 9) * Math.sin(time * 5.3),
             sunLight: [S, S * mix(0.95, 0.84, passed), S * mix(0.86, 0.60, passed)],
             sky: [sky * mix(1, 0.92, late), sky * mix(1.02, 0.86, late), sky * mix(1.06, 1.25, late)],
             air: [0.030 + 0.11 * l.sun, 0.046 + 0.10 * l.sun, 0.085 + 0.09 * l.sun].map((v) => v * mix(1, 0.4, dusk)),
@@ -292,7 +292,7 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
             }
         } else night += (1 - night) * ease(2.5);
         const spot = tour.at(S);
-        guest.step(dt, Boolean(spot.home) && !page.tall);
+        guest.step(dt, Boolean(spot.home), page.tall);
         const moving = guest.busy || S !== seenAt || (lesson && now - lesson.since < 3400) || Math.abs(heading - turned) > 1e-4 || !show.over || glow > 0.01 || night < 0.99 || draw.glowing || dirty;
         if (moving) quietSince = now;
         seenAt = S;

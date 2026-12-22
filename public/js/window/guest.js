@@ -2,6 +2,7 @@
 // It is film of a real person, cut out of its background: each frame holds the colors on its left half and how solid each point is on its right.
 const COMES = 2.8, LEAVES = 2.4;             // seconds for the way there, and back
 const HALFWAY = 0.55;                        // where someone who was elsewhere joins that way
+const BLINK = 0.12;                          // on a tall screen the light goes out in the middle of it, for this share of the way on either side
 const CUE = 34.85;                           // seconds into the interview: the light breaks here
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, t) => a + (b - a) * t;
 const ease = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
@@ -20,7 +21,7 @@ function reel(film) {
 /** `host` takes in the quiet film, `still` is its first picture, `quiet` lists the files it comes in, and `film` is the interview itself. */
 export function createGuest({ host, still, quiet, film }) {
     const talk = reel(film), picture = new Image();
-    let sitting = null, near = 0, talks = 0, speaking = false, called = false, here = false, curtain = 1, shown = false, first = false;
+    let sitting = null, near = 0, talks = 0, speaking = false, called = false, here = false, curtain = 1, dip = 1, shown = false, first = false;
     picture.src = still;
     picture.decode().then(() => (first = true)).catch(() => {});
 
@@ -29,7 +30,7 @@ export function createGuest({ host, still, quiet, film }) {
         get near() { return ease(near); },
         get here() { return here; },
         get talks() { return talks; },
-        get curtain() { return curtain; },
+        get curtain() { return curtain * dip; },
         /** The moment of the interview that is on the screen. A frame's time may be cut off just short of the shot it opens. */
         get at() { return talk.at + 0.004; },
         get window() { return replay(talk.at); },
@@ -58,13 +59,14 @@ export function createGuest({ host, still, quiet, film }) {
             const reeling = sitting?.film;
             if (reeling && reeling.paused !== hold) hold ? reeling.pause() : reeling.play().catch(() => {});       // a phone that saves power says no, and the still picture stays
         },
-        /** `home` says that the viewer stands in the opening, from where they can walk up. */
-        step(dt, home) {
+        /** `home` says that the viewer stands in the opening, from where they can walk up. `moves` says that the desk stands elsewhere for the interview. */
+        step(dt, home, moves) {
             const away = called ? !here && !home : here && !home && near < HALFWAY;
             curtain = clamp(curtain + (away ? -dt / 0.25 : dt / 0.45));
             if (away ? !curtain : called && !here) { here = called; near = called && !home ? HALFWAY : 0; }
             if (here) near = clamp(near + (called ? dt / COMES : -dt / LEAVES));
             if (here && !called && !near) here = false;
+            dip = here && moves ? ease(Math.abs(near - 0.5) / BLINK) : 1;
             talks = clamp(talks + (called ? Number(speaking) : -1) * dt / 0.4);
         },
         /** Hands new pictures to the graphics card. All of them, if it is another card than last time. */
