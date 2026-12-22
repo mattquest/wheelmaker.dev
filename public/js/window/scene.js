@@ -26,6 +26,7 @@ export async function createScene(gl, HALL, detail) {
         wheel: program(gl, S.WHEEL_VERTEX, S.WHEEL_FRAGMENT),
         piece: program(gl, S.PIECE_VERTEX, S.PIECE_FRAGMENT, S.PIECE_ATTRIBUTES),
         guest: program(gl, S.GUEST_VERTEX, S.GUEST_FRAGMENT),
+        guestShadow: program(gl, S.GUEST_SHADOW_VERTEX, S.GUEST_SHADOW_FRAGMENT),
         candle: program(gl, S.CANDLE_VERTEX, S.CANDLE_FRAGMENT, ["aStand", "aShape"]),
         dust: program(gl, S.DUST_VERTEX, S.DUST_FRAGMENT),
         gild: program(gl, SCREEN, S.GILD),
@@ -63,18 +64,18 @@ export async function createScene(gl, HALL, detail) {
     [0, 1, 2].forEach((i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, i * 12); });
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, hall.indices, gl.STATIC_DRAW);
-    /** Draws the hall. The window wall stays put; the rest may be slid along, a bay at a time, to make the nave endless. The parapet goes where the one behind it is, if anywhere. */
+    /** Draws the hall. The window wall stays put; the rest may be slid along, a bay at a time, to make the nave endless. The desk goes where the one who sits at it is, if anywhere. */
     function stone(p, slide, seat) {
         gl.bindVertexArray(mesh);
-        const { front, behind, parapet, indices } = hall, part = (from, to) => gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_INT, from * 4);
+        const { front, behind, desk, indices } = hall, part = (from, to) => gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_INT, from * 4);
         set(p, "uMove", [0, 0, slide]);
         part(0, front);
-        part(behind, parapet);
+        part(behind, desk);
         set(p, "uMove", [0, 0, 0]);
         part(front, behind);
         if (!seat) return;
         set(p, "uMove", seat.move);
-        part(parapet, indices.length);
+        part(desk, indices.length);
     }
 
     const tile = target(gl, 512, 512, gl.RGBA8, { mips: true, wrap: gl.REPEAT });
@@ -271,7 +272,12 @@ export async function createScene(gl, HALL, detail) {
         gl.enable(gl.DEPTH_TEST);
         gl.clear(gl.DEPTH_BUFFER_BIT);
         use(P.shadow, { uSun: sun });
-        stone(P.shadow, slide);
+        stone(P.shadow, slide, s.seat);
+        if (s.seat?.there) {
+            use(P.guestShadow, { uSun: sun, uSeat: s.seat.at, uQuiet: plates.quiet });
+            gl.bindVertexArray(blank);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
         gl.disable(gl.DEPTH_TEST);
 
         // Shaft sums, seen from this camera under this sun.
@@ -291,7 +297,7 @@ export async function createScene(gl, HALL, detail) {
         gl.clearColor(0, 0, 0, 100);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         const light = { uAverages: averages, uTile: tile, uShadow: shadow, uSunLight: s.sunLight, uCandles: s.candles, uFlames: s.flames, uTime: s.time, uStars: s.stars };
-        use(P.hall, { ...view, ...beam, ...light, uWalked: s.walked, uSlabs: s.slabs, uSeat: s.seat ? s.seat.at : [0, -9, 0] });
+        use(P.hall, { ...view, ...beam, ...light, uWalked: s.walked, uSlabs: s.slabs });
         stone(P.hall, slide, s.seat);
         use(P.wheel, { ...view, ...beam, ...light, uStoneMap: stoneMap, uGrow: s.grow });
         gl.bindVertexArray(blank);
@@ -301,8 +307,8 @@ export async function createScene(gl, HALL, detail) {
         // See-through things, over the stone. The picture's alpha stays the distance to the stone behind.
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-        if (s.seat) {
-            use(P.guest, { ...view, ...beam, uQuiet: plates.quiet, uFilm: plates.film, uTalks: s.seat.talks, uSeat: s.seat.at, uFront: s.front, uFlicker: s.flicker, uSunLight: s.sunLight, uSolid: 0 });
+        if (s.seat?.there) {
+            use(P.guest, { ...view, ...beam, uQuiet: plates.quiet, uFilm: plates.film, uTalks: s.seat.talks, uThere: s.seat.there, uSeat: s.seat.at, uFront: s.front, uFlicker: s.flicker, uSunLight: s.sunLight, uSolid: 0 });
             gl.bindVertexArray(blank);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
             // The beams end at them, and glass that hangs behind them is hidden.

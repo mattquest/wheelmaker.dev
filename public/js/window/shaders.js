@@ -97,7 +97,7 @@ void main(){vP=aPos;vN=normalize(aNormal);vStone=aSurface.z;int i=gl_VertexID;gl
 const BAKE_FRAGMENT = HEAD + hallField(HALL) + `flat in vec3 vP,vN;flat in float vStone;layout(location=0)out vec4 oWindow;layout(location=1)out vec4 oRest;
 vec3 slope(vec3 p){vec2 e=vec2(.03,-.03);return e.xyy*field(p+e.xyy)+e.yyx*field(p+e.yyx)+e.yxy*field(p+e.yxy)+e.xxx*field(p+e.xxx);}
 float clear(vec3 o,vec3 d,float L){float s=.06,v=1.;for(int k=0;k<44;k++){float h=field(o+d*s);if(h<.004)return 0.;v=min(v,.5+.5*h/(.014*s+.002));s+=clamp(h,.05,2.5);if(s>L-.3)break;}return v;}
-void main(){vec3 N=vN;if(vStone<${STONE.parapet}.&&dot(slope(vP),N)<0.)N=-N;vec3 o=vP+N*.06;for(int k=0;k<5;k++){float m=field(o);if(m>.04)break;o+=normalize(slope(o)+1e-6)*(.06-m);}
+void main(){vec3 N=vN;if(vStone<${STONE.desk}.&&dot(slope(vP),N)<0.)N=-N;vec3 o=vP+N*.06;for(int k=0;k<5;k++){float m=field(o);if(m>.04)break;o+=normalize(slope(o)+1e-6)*(.06-m);}
  vec3 t=normalize(abs(N.y)<.9?cross(N,vec3(0,1,0)):cross(N,vec3(1,0,0))),b=cross(N,t);
  float open=0.;for(int i=0;i<48;i++){float u=(float(i)+.5)/48.,f=float(i)*2.3999632;vec3 d=t*cos(f)*sqrt(u)+b*sin(f)*sqrt(u)+N*sqrt(1.-u);
   float s=.07,v=1.;for(int k=0;k<14;k++){float h=field(o+d*s);if(h<.005){v=min(1.,s/3.);break;}s+=max(h,.04);if(s>3.)break;}open+=v*v;}open/=48.;
@@ -135,10 +135,10 @@ void main(){vP=aPos+uMove;vN=aNormal;vUV=aSurface.xy;vStone=int(aSurface.z);vOwn
  vec3 bounce=(f.x*mean(4)+f.y*mean(5)+f.z*mean(6))*uSunLight*.62;vGlow=(q.x*mean(0)+q.y*mean(1)+q.z*mean(2)+q.w*mean(3))*uSky*1.5;
  vGlow=mix(vec3(1.,.98,.95)*dot(vGlow,vec3(.4,.4,.2)),vGlow,.30)+mix(vec3(1.,.95,.88)*dot(bounce,vec3(.4,.4,.2)),bounce,.45)*.55;
  gl_Position=project(vP);}`;
-const HALL_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + `in vec3 vP;centroid in vec3 vN,vGlow;in vec2 vUV;centroid in float vOpen;flat in int vStone;flat in float vOwn;out vec4 o;uniform float uWalked;uniform vec4 uSlabs[5];uniform vec3 uSeat;
+const HALL_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + `in vec3 vP;centroid in vec3 vN,vGlow;in vec2 vUV;centroid in float vOpen;flat in int vStone;flat in float vOwn;out vec4 o;uniform float uWalked;uniform vec4 uSlabs[5];
 // A joint w meters wide, at distance d from its middle: it thins out where it is finer than a pixel.
 float gap(float d,float w,float px){return (1.-smoothstep(w*.5,w*.5+px*1.2,d))*min(1.,w*1.3/px);}
-// How far the carving of the parapet stands out from its face, in meters: quatrefoils in rings, a string, and blind arches under it.
+// How far the carving of the desk stands out from its sides, in meters: quatrefoils in rings, a string, and blind arches under it.
 const float RING=.16;
 float carve(vec2 p){vec2 c=vec2((fract(p.x/RING+.5)-.5)*RING,p.y-.583),a=abs(c);
  if(p.y>.505){float r=length(c),leaf=max(min(length(vec2(max(a.x,a.y)-.0234,min(a.x,a.y)))-.0247,r-.0173),-.03),nook=abs(a.x-.08)+abs(a.y-.064)-.0111;
@@ -146,7 +146,7 @@ float carve(vec2 p){vec2 c=vec2((fract(p.x/RING+.5)-.5)*RING,p.y-.583),a=abs(c);
  float s=(p.y-.494)/.009;if(p.y>.478)return .0065*sqrt(max(0.,1.-s*s));
  vec2 q=vec2(a.x,p.y-.385);float R=.0725,d=q.y<0.?q.x-.058:length(q+vec2(R-.058,0))-R;return .0035*exp(-d*d/1.6e-5)-.010*(1.-smoothstep(-.002,.002,d));}
 void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);if(dot(N,V)<0.)N=-N;
- bool paving=vStone==${STONE.floor},wedge=vStone==${STONE.wedge},shaft=vStone==${STONE.shaft},parapet=vStone==${STONE.parapet};vec2 q=vUV,id=vec2(0),lift=vec2(0);vec3 alb=vec3(.42,.378,.315);float rough=.88,joint=0.;
+ bool paving=vStone==${STONE.floor},wedge=vStone==${STONE.wedge},shaft=vStone==${STONE.shaft},desk=vStone==${STONE.desk};vec2 q=vUV,id=vec2(0),lift=vec2(0);vec3 alb=vec3(.42,.378,.315);float rough=.88,joint=0.;
  if(vStone==${STONE.pier}||shaft)q=abs(N.y)>.9?vP.xz:vec2(vUV.x,vP.y);
  if(wedge)q=vUV.yx;
  if(paving)q=vec2(vP.x,vP.z+uWalked);
@@ -161,8 +161,8 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
   float m=floor(q.x/.64),t=q.y/.54+.5*mod(m,2.),f=fract(t),e=min(f,1.-f)*.54;id=vec2(floor(t),m);joint=gap(e,.006,foot.y);lift=vec2(0,f<.5?-1.:1.)*(1.-smoothstep(.003,.014,e))*.35;}
  else if(shaft){ // slender shafts are turned in drums as tall as a child, with no upright joints
   float t=q.y/1.5+vOwn*7.,f=fract(t),e=min(f,1.-f)*1.5;id=vec2(floor(t),vOwn*91.);joint=gap(e,.007,foot.y);lift=vec2(0,f<.5?-1.:1.)*(1.-smoothstep(.003,.014,e))*.35;}
- else if(parapet){ // long blocks, eight rings to each
-  float t=q.x/(RING*8.)+.44,f=fract(t),e=max(.0012,px*.5);id=vec2(floor(t),3.);joint=gap(min(f,1.-f)*RING*8.,.004,foot.x);
+ else if(desk){ // cut from a single block
+  float e=max(.0012,px*.5);
   if(q.y<.658){float h=carve(q);lift=vec2(carve(q+vec2(e,0))-h,carve(q+vec2(0,e))-h)/e;alb*=clamp(1.+h*48.,.38,1.12);}
   alb*=1.08-.30*smoothstep(.62,.84,vn(q*61.)*.6+vn(q*143.)*.4)*smoothstep(.006,.001,px);}
  else{float ch=vStone==${STONE.vault}?.20:.33,y=(q.y+.055*sin(q.y*2.3+1.)+.03*sin(q.y*5.1))/ch+vOwn*3.,cy=floor(y),fy=y-cy,wide=vStone==${STONE.pier}?.9:mix(.55,1.05,h21(vec2(cy,9.))),x=q.x/wide+h21(vec2(cy,5.+vOwn))*7.,cx=floor(x),fx=x-cx;id=vec2(cx,cy);
@@ -177,7 +177,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
  alb*=mix(1.,.62,smoothstep(7.,17.,vP.y)*.7+.3*smoothstep(.55,0.,vOpen));alb*=1.-(vStone==${STONE.wall}?.22:.08)*smoothstep(.55,.8,texture(uTile,vec2(q.x*.35,vP.y*.03)).b);alb=mix(alb,paving?alb*.42:wedge||shaft?alb*.55:vec3(.40,.37,.32)*mix(.55,1.1,fine.b),joint*.8);float run=texture(uTile,vec2(vP.x*.45,vP.y*.035)).b;if(vStone==${STONE.wall}&&vP.z<1.6)alb*=1.-.45*smoothstep(.45,.75,run)*smoothstep(3.,.0,vP.y);
  alb*=mix(.45,1.,smoothstep(0.,.35,vP.y+(paving?9.:0.)));
  if(paving)rough=mix(.46,.86,smoothstep(.30,.62,wide_.b*.7+fine.b*.4));
- else if(!parapet){ // the slanting strokes of the chisel, seen only from close by: short, uneven, and no two equally deep
+ else if(!desk){ // the slanting strokes of the chisel, seen only from close by: short, uneven, and no two equally deep
   float near=smoothstep(.0032,.0012,px),lean=.68+.16*(h21(id+3.3)-.5);vec2 to=vec2(sin(lean),cos(lean)),k=vec2(dot(q,vec2(to.y,-to.x)),dot(q,to));
   float t=k.y/.0125+1.6*vn(k*vec2(9.,26.)+id),u=k.x/.085+h21(vec2(floor(t),id.x+id.y*3.))*7.,deep=h21(vec2(floor(t),floor(u))+id*1.7),end=1.-pow(abs(fract(u)*2.-1.),6.);
   lift+=to*cos(fract(t)*6.2832+1.57)*.17*deep*deep*deep*end*near*smoothstep(.2,.6,vn(q*5.+id));}
@@ -200,11 +200,10 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
  vec3 toWin=normalize(vec3(0,WY_*.75,.5)-vP);float rel=clamp(1.+1.5*(dot(M,toWin)-dot(N,toWin)),.25,2.);
  vec3 E=vGlow*rel*(paving?${n(HALL.fill)}:1.)*mix(1.,grit,.6)+candlelight(vP,M,V,rough,shine)*mix(ao,1.,.25)+ao*(uSky*vec3(.0016,.0018,.0024)+vec3(.0005,.0005,.0006));
  vec3 mean=texelFetch(uAverages,ivec2(7,0),0).rgb;E+=ao*dot(mean,vec3(.4,.4,.2))*vec3(1.,.97,.92)*uSunLight*.0035;
- // The one who sits behind the parapet stands in its light.
- vec3 sun=sunlit(vP+N*.05,normalize(mix(N,M,paving?.8:.35)))*grit;if(parapet)sun*=mix(.10,1.,smoothstep(.22,.40,abs(vP.x-uSeat.x+.02)));E+=max(mix(vec3(dot(sun,vec3(.35,.45,.2))),sun,1.12),0.)*(paving?.5:.75);
+ vec3 sun=sunlit(vP+N*.05,normalize(mix(N,M,paving?.8:.35)))*grit;E+=max(mix(vec3(dot(sun,vec3(.35,.45,.2))),sun,1.12),0.)*(paving?.5:.75);
  // The glass itself lights the stone round it: strongest on the inner lip, fading with every step outwards.
  if(vP.z<2.2&&!paving){vec2 w=(vP.xy-vec2(0,WY_))/WR_;float r=length(w);E+=(seen(w/max(r,.01)*.90,log2(uWinSize)-3.4)*1.6+seen(vec2(0),log2(uWinSize)-1.))*exp(-max(r-1.06,0.)*8.5)*(.35+.65*max(dot(M,normalize(vec3(-w,.9))),0.))*.36;}
- vec3 c=alb*E+shine*ao*.6;if(parapet)c=mix(vec3(dot(c,vec3(.35,.45,.2))),c,.6);       // pale stone, whatever the candles make of it
+ vec3 c=alb*E+shine*ao*.6;if(desk)c=mix(vec3(dot(c,vec3(.35,.45,.2))),c,.6);       // pale stone, whatever the candles make of it
  if(paving){ // worn, slightly polished paving carries a soft reflection of the window
   vec3 R=reflect(-V,normalize(mix(vec3(0,1,0),M,.35)));if(R.z<-.01){float k=(vP.z-.1)/-R.z;vec2 w=((vP+R*k).xy-vec2(0,WY_))/WR_;float blur=mix(.05,.16,rough)*k/WR_,lod=clamp(log2(blur/(2.*SPAN)*uWinSize),0.,10.);vec3 s=vec3(0);float t=0.;
    for(int i=-2;i<=2;i++){float f=exp(-.35*float(i*i));vec2 x=w+vec2(0,float(i)*blur*.7);s+=seen(x,lod)*f;t+=f;}
@@ -297,15 +296,18 @@ void main(){vec3 rd=normalize(vP-uCam);float g=vRaw.w,real=vDye.w,unit_=WR_*g,fa
   c=mix(c,m.rgb*sky(at,toWindow(uCam),uSky)*mix(.5,1.,real)+c*.25*(1.-real),real*step(.001,m.a));}
  o=vec4(c*cover,cover);}`;
 
-// ---- The one who is interviewed: a moving picture, upright behind the parapet. The left half of each frame holds the colors and the right half how solid each
+// ---- The one who is interviewed: a moving picture, upright behind the desk. The left half of each frame holds the colors and the right half how solid each
 // point is. The light is the hall's own: the candles at the pier on one side, the day on the other, and the window from behind.
-const PLATE = { w: 0.884, h: 0.655, x: 0.44, foot: 0.032 };                  // the picture's size in meters, where its middle is, and how far it reaches below the edge of the parapet
+const PLATE = { w: 0.884, h: 0.655, x: 0.44, foot: 0.032 };                  // the picture's size in meters, where its middle is, and how far it reaches below the top of the desk
 const GUEST_VERTEX = HEAD + PROJECT + `uniform vec3 uSeat;out vec3 vP;out vec2 vUV,vAt;
 void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);vAt=vec2((q.x-${n(PLATE.x)})*${n(PLATE.w)},mix(-.5,${n(PLATE.h - PLATE.foot)},q.y));vP=uSeat+vec3(vAt,0);vUV=vec2(q.x,(${n(PLATE.h - PLATE.foot)}-vAt.y)/${n(PLATE.h)});gl_Position=project(vP);}`;
-const GUEST_FRAGMENT = HEAD + BEAM + `in vec3 vP;in vec2 vUV,vAt;out vec4 o;uniform sampler2D uQuiet,uFilm;uniform float uTalks,uSolid,uFlicker;uniform vec3 uSunLight,uFront;
+/** Their shadow: the same picture, seen along the sun. */
+const GUEST_SHADOW_VERTEX = GUEST_VERTEX.replace(PROJECT, "uniform vec3 uSun;").replace("gl_Position=project(vP);", `float t=vP.z/uSun.z;gl_Position=vec4(((vP-uSun*t).xy-vec2(0,${n(HALL.windowY)}))/${n(HALL.glass * 1.04)},t/40.-1.,1);`);
+const GUEST_SHADOW_FRAGMENT = HEAD + `in vec3 vP;in vec2 vUV,vAt;out vec4 o;uniform sampler2D uQuiet;void main(){if(texture(uQuiet,vec2(clamp(vUV.x,.008,.992)*.5+.5,clamp(vUV.y,.003,.996))).g<.5)discard;o=vec4(1);}`;
+const GUEST_FRAGMENT = HEAD + BEAM + `in vec3 vP;in vec2 vUV,vAt;out vec4 o;uniform sampler2D uQuiet,uFilm;uniform float uTalks,uSolid,uFlicker,uThere;uniform vec3 uSunLight,uFront;
 vec2 half_(vec2 q,float k){return vec2(clamp(q.x,.008,.992)*.5+k,clamp(q.y,.003,.996));}
 float solid(vec2 q,float lod){vec2 p=half_(q,.5);return mix(textureLod(uQuiet,p,max(lod-1.,0.)).g,textureLod(uFilm,p,lod).g,uTalks);}
-void main(){vec2 p=half_(vUV,0.),m=half_(vUV,.5);float far=length(uCam-vP),a=mix(texture(uQuiet,m).g,texture(uFilm,m).g,uTalks);
+void main(){vec2 p=half_(vUV,0.),m=half_(vUV,.5);float far=length(uCam-vP),a=mix(texture(uQuiet,m).g,texture(uFilm,m).g,uTalks)*uThere;
  if(uSolid>.5){if(a<.5)discard;o=vec4(0,0,0,far);return;}
  if(a<.004)discard;
  vec3 c=mix(texture(uQuiet,p).rgb,texture(uFilm,p).rgb,uTalks);c*=c*(c*.305306+.682171)+.012523;                                   // the light it was filmed in
@@ -371,5 +373,5 @@ void main(){vec2 uv=gl_FragCoord.xy/uR;vec3 c=focused(uv)+texture(uShafts,uv).rg
  vec3 near=texture(uNear,uv).rgb,wide=texture(uBloom,uv).rgb;c+=near*vec3(.017,.023,.050)+wide*vec3(.008,.0095,.016);
  c=tone(c*uExposure);c=mix(12.92*c,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));
  vec2 p=gl_FragCoord.xy;vec3 a=vec3(h21(p+.5),h21(p+91.7),h21(p+37.3)),b=vec3(h21(p+171.1),h21(p+211.9),h21(p+13.7));o=vec4(c+(a+b-1.)/255.,1);}`;
-return { PROJECT, STONE_VERTEX, STONE_FRAGMENT, SKYHOLE, LAMP, AVERAGES, TABLE, SHAFTS, TILE, BAKE_VERTEX, BAKE_FRAGMENT, SHADOW_VERTEX, SHADOW_FRAGMENT, HALL_VERTEX, HALL_FRAGMENT, WHEEL_VERTEX, SKY, WHEEL_FRAGMENT, PIECE_ATTRIBUTES, PIECE_VERTEX, PIECE_FRAGMENT, GUEST_VERTEX, GUEST_FRAGMENT, CANDLE_VERTEX, CANDLE_FRAGMENT, DUST_VERTEX, DUST_FRAGMENT, GILD, DOWN, UP, FINISH };
+return { PROJECT, STONE_VERTEX, STONE_FRAGMENT, SKYHOLE, LAMP, AVERAGES, TABLE, SHAFTS, TILE, BAKE_VERTEX, BAKE_FRAGMENT, SHADOW_VERTEX, SHADOW_FRAGMENT, HALL_VERTEX, HALL_FRAGMENT, WHEEL_VERTEX, SKY, WHEEL_FRAGMENT, PIECE_ATTRIBUTES, PIECE_VERTEX, PIECE_FRAGMENT, GUEST_VERTEX, GUEST_FRAGMENT, GUEST_SHADOW_VERTEX, GUEST_SHADOW_FRAGMENT, CANDLE_VERTEX, CANDLE_FRAGMENT, DUST_VERTEX, DUST_FRAGMENT, GILD, DOWN, UP, FINISH };
 }
