@@ -1,6 +1,6 @@
 // Where the viewer stands, and what time of day it is, at every point of the scroll: before the window, up and over to
 // look straight down on the floor, back to the window and closer to it, then a step away as the light goes.
-import { look } from "./scene.js?v=10";
+import { look } from "./scene.js?v=11";
 
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };

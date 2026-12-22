@@ -1,7 +1,7 @@
 // The page: what the network is up to, asking it sums, turning the wheel, and the contact form.
-import { MONTHS } from "./window/network.js?v=10";
-import { createSound } from "./window/sound.js?v=10";
-import { createStage } from "./window/stage.js?v=10";
+import { MONTHS } from "./window/network.js?v=11";
+import { createSound } from "./window/sound.js?v=11";
+import { createStage } from "./window/stage.js?v=11";
 
 const $ = (selector) => document.querySelector(selector), root = document.documentElement;
 const MONTH = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
@@ -103,9 +103,64 @@ function listen({ place, show, day, turned }) {
     atTop = top;
 }
 
+/* Sound is on unless this visitor has turned it off, now or on an earlier visit. */
+const remember = (on) => { try { on ? localStorage.removeItem("sound") : localStorage.setItem("sound", "off"); } catch { /* private browsing: it is asked again next time */ } };
+let loud = true;
+try { loud = localStorage.getItem("sound") !== "off"; } catch { /* as above */ }
+
+const film = $("#film"), video = film.querySelector("video"), aloud = $("#aloud");
+/** The hall sounds when it is wanted, there is a hall, and nobody is talking in the interview. */
+function hum() {
+    const on = loud && Boolean(stage) && !film.open;
+    if (on !== sound.playing) on ? sound.start() : sound.stop();
+}
+$("#sound").ariaPressed = String(loud);
 $("#sound").addEventListener("click", ({ currentTarget }) => {
-    sound.playing ? sound.stop() : sound.start();
-    currentTarget.ariaPressed = String(sound.playing);
+    remember(loud = !loud);
+    currentTarget.ariaPressed = String(loud);
+    hum();
+});
+// No browser lets a page make a sound before the visitor has clicked, tapped or pressed a key. The first time they do, it starts.
+const GESTURES = ["pointerup", "keydown"];
+function wake() {
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;      // Escape, for one, does not count
+    for (const type of GESTURES) removeEventListener(type, wake);
+    hum();
+}
+for (const type of GESTURES) addEventListener(type, wake);
+
+/* ---------------- The interview ---------------- */
+
+/** Always with sound. Where the browser refuses, as it may when a link leads straight here, a button asks for the click it needs. */
+async function play() {
+    aloud.hidden = true;
+    video.muted = false;
+    try {
+        await video.play();
+    } catch (error) {
+        aloud.hidden = error.name !== "NotAllowedError" || !film.open;
+        if (!aloud.hidden) aloud.focus();
+    }
+}
+function watch() {
+    film.showModal();
+    if (sound.playing) hum();
+    play();
+}
+// Without this script, or in a browser too old for it, the link opens the film itself.
+if (film.showModal) $("#watch").addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    watch();
+});
+aloud.addEventListener("click", play);
+video.addEventListener("playing", () => (aloud.hidden = true));       // started with its own controls
+$("#leave").addEventListener("click", () => film.close());
+film.addEventListener("click", ({ target }) => target === film && film.close());
+film.addEventListener("close", () => {
+    video.pause();
+    if (location.hash === "#interview") history.replaceState(null, "", location.pathname + location.search);
+    if (!navigator.userActivation || navigator.userActivation.hasBeenActive) hum();
 });
 
 /* ---------------- Asking it a sum, and turning the wheel ---------------- */
@@ -424,10 +479,10 @@ function flat() {
     grip.hidden = tag.hidden = true;
     root.classList.remove("gl");
     menu.classList.remove("away");
-    if (sound.playing) sound.stop();
+    hum();
     say(progress, "This wheel is a small neural network that learned to add months.");
     for (const { node } of blocks) { node.classList.remove("cut", "gone"); node.style.opacity = ""; }
-    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=10", onload() { resume(); spot = null; } }));
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=11", onload() { resume(); spot = null; } }));
 }
 const fonts = Promise.all([document.fonts.load('108px "Manufacturing Consent"'), document.fonts.load("18px Texturina")]).catch(() => {});
 stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ host: $(".hall"), headings: [...document.querySelectorAll("h1, h2")], fonts, measure, each, slow: () => setMotion(false), failed: flat });
@@ -439,3 +494,4 @@ if (stage) {
     candles();                                      // some browsers put a half-written letter back after a reload
     new ResizeObserver(() => stage?.lay()).observe(document.body);
 } else flat();
+if (location.hash === "#interview" && film.showModal) watch();

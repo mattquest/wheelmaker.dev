@@ -19,21 +19,21 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="/fonts/manufacturing-consent.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/texturina.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/css/site.css?v=10">
-    <noscript><link rel="stylesheet" href="/css/flat.css?v=10"></noscript>
-    <link rel="modulepreload" href="/js/window/network.js?v=10">
-    <link rel="modulepreload" href="/js/window/sound.js?v=10">
-    <link rel="modulepreload" href="/js/window/stage.js?v=10">
-    <link rel="modulepreload" href="/js/window/hall.js?v=10">
-    <link rel="modulepreload" href="/js/window/scene.js?v=10">
-    <link rel="modulepreload" href="/js/window/gl.js?v=10">
-    <link rel="modulepreload" href="/js/window/glass.js?v=10">
-    <link rel="modulepreload" href="/js/window/flight.js?v=10">
-    <link rel="modulepreload" href="/js/window/shaders.js?v=10">
-    <link rel="modulepreload" href="/js/window/gild.js?v=10">
-    <link rel="modulepreload" href="/js/window/show.js?v=10">
-    <link rel="modulepreload" href="/js/window/tour.js?v=10">
-    <script type="module" src="/js/main.js?v=10" onerror="document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:'/css/flat.css?v=10'}))"></script>
+    <link rel="stylesheet" href="/css/site.css?v=11">
+    <noscript><link rel="stylesheet" href="/css/flat.css?v=11"></noscript>
+    <link rel="modulepreload" href="/js/window/network.js?v=11">
+    <link rel="modulepreload" href="/js/window/sound.js?v=11">
+    <link rel="modulepreload" href="/js/window/stage.js?v=11">
+    <link rel="modulepreload" href="/js/window/hall.js?v=11">
+    <link rel="modulepreload" href="/js/window/scene.js?v=11">
+    <link rel="modulepreload" href="/js/window/gl.js?v=11">
+    <link rel="modulepreload" href="/js/window/glass.js?v=11">
+    <link rel="modulepreload" href="/js/window/flight.js?v=11">
+    <link rel="modulepreload" href="/js/window/shaders.js?v=11">
+    <link rel="modulepreload" href="/js/window/gild.js?v=11">
+    <link rel="modulepreload" href="/js/window/show.js?v=11">
+    <link rel="modulepreload" href="/js/window/tour.js?v=11">
+    <script type="module" src="/js/main.js?v=11" onerror="document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:'/css/flat.css?v=11'}))"></script>
 </head>
 <body>
     <a class="skip" href="#work">Skip to my work</a>
@@ -53,7 +53,7 @@
                 <a href="#contact">Contact</a>
             </nav>
             <div class="switches">
-                <button type="button" id="sound" aria-pressed="false">Sound</button>
+                <button type="button" id="sound" aria-pressed="true">Sound</button>
                 <button type="button" id="motion" aria-pressed="true">Motion</button>
             </div>
         </div>
@@ -69,6 +69,7 @@
                     <form method="post" action="/download-resume">
                         <button class="btn plain" type="submit">Read my résumé</button>
                     </form>
+                    <a class="btn plain" id="watch" href="/interview.mp4">Watch the interview</a>
                 </div>
                 <p class="status" id="resume-problem" role="alert"></p>
                 <div class="caption">
@@ -220,5 +221,17 @@
             </div>
         </section>
     </main>
+
+    <dialog id="film" aria-label="The interview">
+        <video controls playsinline preload="none" poster="/interview.jpg" width="1280" height="720">
+            <source src="/interview.mp4" type="video/mp4">
+            <source src="/interview.webm" type="video/webm">
+            <track kind="captions" src="/interview.vtt" srclang="en" label="English" default>
+        </video>
+        <div class="actions">
+            <button class="btn" type="button" id="aloud" hidden>Play with sound</button>
+            <button class="btn plain" type="button" id="leave">Close</button>
+        </div>
+    </dialog>
 </body>
 </html>
