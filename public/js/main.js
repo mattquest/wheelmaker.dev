@@ -198,8 +198,8 @@ cutout.addEventListener("ended", () => film.close());
 for (const node of [cutout, cutout.querySelector("source:last-of-type")]) node.addEventListener("error", () => {
     broken = true;
     if (video !== cutout || !film.open) return;
+    film.addEventListener("close", watch, { once: true });
     film.close();
-    watch();
 });
 $("#leave").addEventListener("click", () => film.close());
 film.addEventListener("click", ({ target }) => target === film && (video === cutout ? stop() : film.close()));

@@ -64,14 +64,17 @@ export function createTour(hall, page, still) {
     const first = tall ? facing(hall, [0, 1.0, 13.4], aspect, { x: 0.5, top: TALL.top, size }) : beside(hall, aspect, { x: 0.445 * edge + 0.556, top: 0.03, size: 0.68, y: 0.85, z: 10.36, edge });
     const close = tall ? first : beside(hall, aspect, { x: 0.515 + edge / 2, top: 0.05, size: Math.min(0.9, (0.95 - edge) * aspect), y: 1.1, z: 9.96, edge: edge + 0.02 });
 
-    /** Where the one who is interviewed sits, and the opening as it would be framed around them. `there` is how much of them shows. On a tall screen the interview opens on a view of its own. */
-    const { seat, set } = hall, opening = tall ? { far: 4, side: 0, low: 0.2, reach: 0.12, across: 0.5, edge: 0.74 } : framing(seat, first);
+    /** Where the one who is interviewed sits, where they give the interview, and the opening as it is framed around them. `there` is how much of them shows. */
+    const { seat, set } = hall, opening = framing(seat, first);
     const sits = (move, there = 1) => ({ at: [seat.x + move[0], seat.top + move[1], seat.z + move[2]], move, there });
     /** The viewer `t` seconds into the interview, or `near` of the way there from the opening. */
     function interview(t, near) {
         const shots = SHOTS[tall ? "tall" : "wide"], i = Math.max(0, shots.findIndex((_, k) => k === shots.length - 1 || t < shots[k + 1][0])), [from, a, b] = shots[i];
         const shot = between({ ...SHOT, ...a }, { ...SHOT, ...b }, clamp((t - from) / ((shots[i + 1]?.[0] ?? ENDS) - from)));
-        return { pose: before(set, aspect, near < 1 ? between(opening, shot, near) : shot), seat: sits([set.x - seat.x, set.top - seat.top, set.z - seat.z]) };
+        shot.edge = Math.min(shot.edge, 1 - 126 / L);           // what is said and the buttons stand on the stone below it, never on them
+        // If the desk stands somewhere else for the interview, it gets there half way, in a moment of darkness. On the screen it stays where it is.
+        const on = near < 0.5 ? seat : set;
+        return { pose: before(on, aspect, near < 1 ? between(opening, shot, near) : shot), seat: sits([on.x - seat.x, on.top - seat.top, on.z - seat.z]) };
     }
 
     // Scroll positions where one part hands over to the next.
