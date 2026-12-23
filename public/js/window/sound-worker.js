@@ -1,5 +1,5 @@
 // Works out the raw sounds away from the page. Each is a list of sides: one, or a left and a right.
-import { random } from "./network.js?v=15";
+import { random } from "./network.js?v=16";
 
 const TAU = Math.PI * 2;
 const noise = (seed) => { const next = random(seed); return () => next() * 2 - 1; };

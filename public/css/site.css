@@ -326,6 +326,16 @@ main, header { transition: opacity 0.5s; }
     [data-here="contact"] .doors { justify-content: flex-end; }
     [data-here="contact"] .doors .btn:nth-child(n + 3) { display: none; }
 }
+/* A short wide window: the opening closes up, so that its last line stays clear of the doors. */
+@media (max-height: 800px) and (min-width: 900px) and (min-aspect-ratio: 23/20) {
+    .hero { padding: 40px 0 82px; }
+    .hero .words { gap: 14px; }
+    .hero .btn { padding-inline: 16px; }
+    .hero .roomy { display: none; }
+    h1 { font-size: min(7.5vw, 14vh); }
+    .lead { font-size: 1.05em; line-height: 1.4; }
+    .caption { line-height: 1.4; }
+}
 @media (max-width: 899px) and (min-aspect-ratio: 23/20) {
     .places .btn:nth-child(n + 2) { display: none; }
 }
