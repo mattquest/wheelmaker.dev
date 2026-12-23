@@ -1,7 +1,7 @@
 // Everything that draws the hall. One picture of the window (uWin) lights all of it: glass, shafts, floor and stone.
-import { HEAD, NOISE } from "./gl.js?v=13";
-import { STONE, hallField } from "./hall.js?v=13";
-import { PANE } from "./glass.js?v=13";
+import { HEAD, NOISE } from "./gl.js?v=14";
+import { DESK, STONE, hallField } from "./hall.js?v=14";
+import { PANE } from "./glass.js?v=14";
 
 export const SPAN = 1.02;                  // the window picture reaches this far, in window radii
 const PAVING = 1.12;                       // side of a paving stone, in meters
@@ -116,6 +116,9 @@ const LIGHT = `
 uniform sampler2D uAverages,uTile;uniform highp sampler2DShadow uShadow;
 uniform vec3 uSunLight;uniform vec4 uCandles[4];uniform float uTime;
 const vec3 FLAME=vec3(1.,.40,.11);
+#ifndef SHADE
+#define SHADE(i) 1.
+#endif
 // Sunlight that came through the glass, softened by the sun's width the further it has traveled.
 vec3 sunlit(vec3 P,vec3 N){float d=(dot(N,-uSun)-.12)/.88;vec2 w=toWindow(P);if(d<=0.||dot(w,w)>1.06)return vec3(0);
  float t=P.z/uSun.z,blur=max(t*.0093*1.4,.07)/WR_,lod=log2(blur/(2.*SPAN)*LAMP)-.4,lit=0.,first=6.2831853*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.0671106,.00583715))));vec3 c=vec3(0);
@@ -124,18 +127,41 @@ vec3 sunlit(vec3 P,vec3 N){float d=(dot(N,-uSun)-.12)/.88;vec2 w=toWindow(P);if(
  float gap=(P.z-${n(HALL.face)})/uSun.z,soft=max(gap*.0195,.004),edge=${n(HALL.reveal)}-.13*smoothstep(.5,2.,gap);lit*=smoothstep(edge,edge-2.*soft,length((P-uSun*gap).xy-vec2(0,WY_)));
  return c*.125*(.84+.34*min(gaps(w),1.6))*d*lit*uSunLight;}
 vec3 candlelight(vec3 P,vec3 N,vec3 V,float rough,out vec3 shine){vec3 c=vec3(0);shine=vec3(0);
- for(int i=0;i<4;i++){vec4 k=uCandles[i];if(k.w<=0.)continue;vec3 l=k.xyz-P;float d2=dot(l,l);l/=sqrt(d2);float at=k.w/(d2+.06);c+=FLAME*max(dot(N,l)*.86+.14,0.)*at;
+ for(int i=0;i<4;i++){vec4 k=uCandles[i];if(k.w<=0.)continue;vec3 l=k.xyz-P;float d2=dot(l,l);l/=sqrt(d2);float at=k.w/(d2+.06)*SHADE(i);c+=FLAME*max(dot(N,l)*.86+.14,0.)*at;
   vec3 h=normalize(l+V);shine+=FLAME*pow(max(dot(N,h),0.),mix(90.,8.,rough))*at*(1.-rough)*.4;}return c;}
 `;
 
+// ---- What stands on the floor: the desk, as a box, and the picture drawn a moment ago, for the polished paving to mirror.
+const STANDING = `
+uniform vec3 uDesk;const vec3 DESK=vec3(${n(DESK.long)},${n(HALL.seat.top / 2)},${n(DESK.deep)});   // where its middle is, and half its size
+/** How much of a light that is \`far\` away in direction l gets past the desk. \`soft\` is how wide the edge of its shadow is, in meters. */
+float past(vec3 P,vec3 l,float far,float soft){vec3 m=1./(l+vec3(equal(l,vec3(0)))*1e-5),a=(uDesk-P)*m,k=abs(m)*DESK,t0=a-k,t1=a+k;float in_=max(t0.x,max(t0.y,t0.z)),out_=min(t1.x,min(t1.y,t1.z));
+ return in_>far||out_<0.?1.:1.-smoothstep(-soft,soft,out_-max(in_,0.));}
+uniform sampler2D uBefore,uSoftly;uniform vec3 uCam0,uRight0,uUp0,uForward0;uniform vec4 uLens0;
+vec3 onScreen(vec3 P){vec3 d=P-uCam0;float z=dot(d,uForward0);return vec3((vec2(dot(d,uRight0),dot(d,uUp0))/z-uLens0.zw)/uLens0.xy*.5+.5,z);}
+/** What a ray that leaves the floor meets before the window wall, as far as it is on the screen. The window itself is mirrored apart from this. */
+vec3 mirrored(vec3 P,vec3 R,float rough){float end=min((P.z-1.3)/max(-R.z,1e-3),14.),t=0.,was=0.,short_=0.;if(end<=0.)return vec3(0);
+ for(int i=1;i<=12;i++){float f=float(i)/12.;t=end*f*mix(f,1.,.35);vec3 at=onScreen(P+R*t);if(at.z<.1||any(greaterThan(abs(at.xy-.5),vec2(.5))))return vec3(0);
+  float behind=length(P+R*t-uCam0)-textureLod(uBefore,at.xy,0.).a;
+  if(behind>0.){float hi=mix(was,t,short_/(short_+behind));vec3 q=P+R*hi;at=onScreen(q);         // between the last two steps, where it went in
+   if(length(q-uCam0)-textureLod(uBefore,at.xy,0.).a>.25){was=t;short_=0.;continue;}      // it went by behind something
+   // Worn stone draws every reflection out upright, the more so the further away the thing is.
+   vec3 c=vec3(0);float sum=0.,tall=(.012+rough*hi*.13)/(at.z*uLens0.y);for(int k=-3;k<=3;k++){float w=exp(-.28*float(k*k));vec3 b=textureLod(uSoftly,at.xy+vec2(0,float(k)/3.*tall),0.).rgb;c+=b/(1.+max(b.r,max(b.g,b.b))*.5)*w;sum+=w;}
+   vec2 rim=smoothstep(vec2(.5),vec2(.44),abs(at.xy-.5));return c/sum*rim.x*rim.y;}
+  was=t;short_=-behind;}
+ return vec3(0);}
+`;
+
 const HALL_VERTEX = HEAD + PROJECT + `in vec3 aPos;in vec3 aNormal;in vec3 aSurface;in vec4 aWindow,aRest;uniform sampler2D uAverages;uniform vec3 uSky,uSunLight,uMove;
-out vec3 vP;centroid out vec3 vN,vGlow;out vec2 vUV;centroid out float vOpen;flat out int vStone;flat out float vOwn;
+out vec3 vP;centroid out vec3 vN,vGlow;out vec2 vUV;centroid out float vOpen,vSees;flat out int vStone;flat out float vOwn;
 vec3 mean(int i){return texelFetch(uAverages,ivec2(i,0),0).rgb;}
-void main(){vP=aPos+uMove;vN=aNormal;vUV=aSurface.xy;vStone=int(aSurface.z);vOwn=fract(aSurface.z);vOpen=aRest.x;vec4 q=aWindow*aWindow/3.;vec3 f=aRest.yzw*aRest.yzw/2.;
+void main(){vP=aPos+uMove;vN=aNormal;vUV=aSurface.xy;vStone=int(aSurface.z);vOwn=fract(aSurface.z);vOpen=aRest.x;vec4 q=aWindow*aWindow/3.;vSees=dot(q,vec4(1));vec3 f=aRest.yzw*aRest.yzw/2.;
  vec3 bounce=(f.x*mean(4)+f.y*mean(5)+f.z*mean(6))*uSunLight*.62;vGlow=(q.x*mean(0)+q.y*mean(1)+q.z*mean(2)+q.w*mean(3))*uSky*1.5;
  vGlow=mix(vec3(1.,.98,.95)*dot(vGlow,vec3(.4,.4,.2)),vGlow,.30)+mix(vec3(1.,.95,.88)*dot(bounce,vec3(.4,.4,.2)),bounce,.45)*.55;
  gl_Position=project(vP);}`;
-const HALL_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + `in vec3 vP;centroid in vec3 vN,vGlow;in vec2 vUV;centroid in float vOpen;flat in int vStone;flat in float vOwn;out vec4 o;uniform float uWalked;uniform vec4 uSlabs[5];
+const HALL_FRAGMENT = HEAD + NOISE + BEAM + `float reach[4]=float[4](1.,1.,1.,1.);
+#define SHADE(i) reach[i]
+` + LIGHT + STANDING + `in vec3 vP;centroid in vec3 vN,vGlow;in vec2 vUV;centroid in float vOpen,vSees;flat in int vStone;flat in float vOwn;out vec4 o;uniform float uWalked;uniform vec4 uSlabs[5];
 // A joint w meters wide, at distance d from its middle: it thins out where it is finer than a pixel.
 float gap(float d,float w,float px){return (1.-smoothstep(w*.5,w*.5+px*1.2,d))*min(1.,w*1.3/px);}
 // How far the carving of the desk stands out from its sides, in meters: quatrefoils in rings, a string, and blind arches under it.
@@ -197,18 +223,26 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
  vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 ux=dFdx(q),uy=dFdy(q);vec3 a1=cross(dy,N),a2=cross(N,dx),T=a1*ux.x+a2*uy.x,B=a1*ux.y+a2*uy.y;float big=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));
  vec2 g=((fine.rg-.5)*(paving?.42:.34)+lift)*sharp;vec3 M=normalize(N-(T*g.x+B*g.y)*big);
  float ao=vOpen/(1.-.32*(1.-vOpen));ao*=ao;vec3 shine;
+ // The desk keeps some of the light off whatever is beside it: all round where it stands, and behind it as seen from the window and the candles.
+ float day=1.;if(paving&&distance(vP,uDesk)<5.){float d=length(max(abs(vP.xz-uDesk.xz)-DESK.xz,0.));ao*=.5+.5*d/length(vec2(d,DESK.y*2.));
+  vec3 to=vec3(0,WY_,.1)-vP;float L=length(to);day=mix(.25,1.,past(vP,to/L,L,.45));
+  for(int i=0;i<4;i++)if(uCandles[i].w>0.){to=uCandles[i].xyz-vP;L=length(to);reach[i]=past(vP,to/L,L,.05+.05*L);}}
  // Most of the hall's light arrives from the window end, so let the relief lean on that.
  vec3 toWin=normalize(vec3(0,WY_*.75,.5)-vP);float rel=clamp(1.+1.5*(dot(M,toWin)-dot(N,toWin)),.25,2.);
- vec3 E=vGlow*rel*(paving?${n(HALL.fill)}:1.)*mix(1.,grit,.6)+candlelight(vP,M,V,rough,shine)*mix(ao,1.,.25)+ao*(uSky*vec3(.0016,.0018,.0024)+vec3(.0005,.0005,.0006));
+ vec3 E=vGlow*day*rel*(paving?${n(HALL.fill)}:1.)*mix(1.,grit,.6)+candlelight(vP,M,V,rough,shine)*mix(ao,1.,.25)+ao*(uSky*vec3(.0016,.0018,.0024)+vec3(.0005,.0005,.0006));
  vec3 mean=texelFetch(uAverages,ivec2(7,0),0).rgb;E+=ao*dot(mean,vec3(.4,.4,.2))*vec3(1.,.97,.92)*uSunLight*.0035;
  vec3 sun=sunlit(vP+N*.05,normalize(mix(N,M,paving?.8:.35)))*grit;E+=max(mix(vec3(dot(sun,vec3(.35,.45,.2))),sun,1.12),0.)*(paving?.5:.75);
  // The glass itself lights the stone round it: strongest on the inner lip, fading with every step outwards.
  if(vP.z<2.2&&!paving){vec2 w=(vP.xy-vec2(0,WY_))/WR_;float r=length(w);E+=(seen(w/max(r,.01)*.90,log2(uWinSize)-3.4)*1.6+seen(vec2(0),log2(uWinSize)-1.))*exp(-max(r-1.06,0.)*8.5)*(.35+.65*max(dot(M,normalize(vec3(-w,.9))),0.))*.36;}
  vec3 c=alb*E+shine*ao*.6;if(vStone==${STONE.bead})c*=.05;if(desk)c=mix(vec3(dot(c,vec3(.35,.45,.2))),c,.6);       // pale stone, whatever the candles make of it
+ if(!paving&&vStone<${STONE.fleece}){ // the window's sheen on stone that stands: broad on dressed blocks, narrower on the polished shafts and the desk
+  float r=shaft||desk?.34:.60;vec3 R=reflect(-V,M);if(R.z<-.02&&vP.z>1.6){float k=(vP.z-.1)/-R.z;vec2 w=((vP+R*k).xy-vec2(0,WY_))/WR_;float b=r*k/WR_;
+   c+=textureLod(uLamp,vec2(.5)+wheel(w)/max(1.,length(w))*.3/(1.+b),log2(LAMP)-2.).rgb*uSky*6.2*smoothstep(1.+b,1.-min(b,.9),length(w))/(1.+b*b*4.)*(.04+.96*pow(1.-clamp(dot(V,M),0.,1.),5.))*(1.-r)*smoothstep(0.,.03,vSees)*ao*(1.-joint)*1.3;}}
  if(paving){ // worn, slightly polished paving carries a soft reflection of the window
   vec3 R=reflect(-V,normalize(mix(vec3(0,1,0),M,.35)));if(R.z<-.01){float k=(vP.z-.1)/-R.z;vec2 w=((vP+R*k).xy-vec2(0,WY_))/WR_;float blur=mix(.05,.16,rough)*k/WR_,lod=clamp(log2(blur/(2.*SPAN)*uWinSize),0.,10.);vec3 s=vec3(0);float t=0.;
    for(int i=-2;i<=2;i++){float f=exp(-.35*float(i*i));vec2 x=w+vec2(0,float(i)*blur*.7);s+=seen(x,lod)*f;t+=f;}
-   c+=s/t*.42*(.035+.965*pow(1.-clamp(dot(V,M),0.,1.),5.))*mix(1.5,.25,rough)*(1.-joint);}
+   c+=s/t*.42*(.035+.965*pow(1.-clamp(dot(V,M),0.,1.),5.))*mix(1.5,.25,rough)*(1.-joint)*past(vP,R,99.,.1);
+   if(V.y<.55)c+=mirrored(vP,normalize(reflect(-V,normalize(vec3((wide_.rg-.5)*.02,1.).xzy))),rough)*(.035+.965*pow(1.-clamp(dot(V,M),0.,1.),5.))*mix(2.6,.8,rough)*(1.-joint)*smoothstep(.55,.35,V.y);}
   R=reflect(-V,normalize(mix(vec3(0,1,0),M,.5)));for(int i=0;i<4;i++){vec4 k=uCandles[i];if(k.w<=0.)continue;vec3 l=normalize(k.xyz-vP);float a=atan(l.x,-l.z)-atan(R.x,-R.z),e=asin(l.y)-asin(R.y); // and an upright streak under every group of candles
    c+=FLAME*k.w*1.6*exp(-a*a/.0007-e*e/.02)*(.04+.96*pow(1.-clamp(V.y,0.,1.),5.))*(1.-joint);}}
  o=vec4(c,far);}`;
@@ -365,12 +399,16 @@ vec3 k(vec2 q){vec3 c=min(textureLod(uS,q,0.).rgb,vec3(40.));return uFirst==1?c/
 void main(){vec2 uv=gl_FragCoord.xy/uR,h=.5/uR;vec3 c=k(uv)*4.+k(uv+h)+k(uv-h)+k(uv+vec2(h.x,-h.y))+k(uv+vec2(-h.x,h.y));o=vec4(c/8.,1);}`;
 const UP = HEAD + `out vec4 o;uniform sampler2D uS;uniform vec2 uR;void main(){vec2 uv=gl_FragCoord.xy/uR,h=.5/vec2(textureSize(uS,0));vec3 c=texture(uS,uv+vec2(-h.x*2.,0)).rgb+texture(uS,uv+vec2(h.x*2.,0)).rgb+texture(uS,uv+vec2(0,h.y*2.)).rgb+texture(uS,uv-vec2(0,h.y*2.)).rgb;
  c+=2.*(texture(uS,uv+h).rgb+texture(uS,uv-h).rgb+texture(uS,uv+vec2(h.x,-h.y)).rgb+texture(uS,uv+vec2(-h.x,h.y)).rgb);o=vec4(c/12.,1);}`;
-const FINISH = HEAD + NOISE + `out vec4 o;uniform sampler2D uScene,uShafts,uBloom,uNear;uniform vec2 uR,uSoft;uniform float uExposure;
+const FINISH = HEAD + NOISE + VIEW + `out vec4 o;uniform sampler2D uScene,uShafts,uBloom,uNear;uniform vec2 uR,uSoft;uniform float uExposure,uShutter;uniform vec3 uCam,uCam0,uRight0,uUp0,uForward0;uniform vec4 uLens0;
 // Whatever lies further away than uSoft.x meters is out of focus, by uSoft.y pixels. Nothing nearer bleeds into it.
 vec3 focused(vec2 uv){vec4 s=texture(uScene,uv);if(uSoft.y<.4||s.a<uSoft.x)return s.rgb;vec3 c=min(s.rgb,vec3(9.));float t=1.;
  for(int i=1;i<16;i++){float a=float(i)*2.3999632;vec4 k=textureLod(uScene,uv+sqrt(float(i)/15.)*uSoft.y*vec2(cos(a),sin(a))/uR,0.);float w=step(uSoft.x,k.a);c+=min(k.rgb,vec3(9.))*w;t+=w;}return c/t;}
 vec3 tone(vec3 c){float p=max(c.r,max(c.g,c.b));if(p<1e-6)return c;float np=p<.55?p:1.-.45*exp(-(p-.55)/.45);return mix(c*(np/p),vec3(np),smoothstep(1.6,10.,p)*.35*vec3(.75,.85,.65));}
-void main(){vec2 uv=gl_FragCoord.xy/uR;vec3 c=focused(uv)+texture(uShafts,uv).rgb;
+// How far a point of the picture has moved since the last one while the viewer flies, drawn out along its way as a film camera would.
+vec3 swept(vec2 uv){float far=texture(uScene,uv).a;vec3 d=uCam+ray(uv)*far-uCam0;float z=dot(d,uForward0);if(z<.1)return texture(uScene,uv).rgb+texture(uShafts,uv).rgb;
+ vec2 by=(uv-((vec2(dot(d,uRight0),dot(d,uUp0))/z-uLens0.zw)/uLens0.xy*.5+.5))*uShutter;by*=min(1.,.022/max(length(by),1e-5));
+ float jit=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.0671106,.00583715))))-.5;vec3 c=vec3(0);for(int i=0;i<9;i++){vec2 q=uv+by*((float(i)+.5+jit)/9.-.5);c+=min(textureLod(uScene,q,0.).rgb,vec3(12.))+textureLod(uShafts,q,0.).rgb;}return c/9.;}
+void main(){vec2 uv=gl_FragCoord.xy/uR;vec3 c=uShutter>0.?swept(uv):focused(uv)+texture(uShafts,uv).rgb;
  vec3 near=texture(uNear,uv).rgb,wide=texture(uBloom,uv).rgb;c+=near*vec3(.017,.023,.050)+wide*vec3(.008,.0095,.016);
  c=tone(c*uExposure);c=mix(12.92*c,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));
  vec2 p=gl_FragCoord.xy;vec3 a=vec3(h21(p+.5),h21(p+91.7),h21(p+37.3)),b=vec3(h21(p+171.1),h21(p+211.9),h21(p+13.7));o=vec4(c+(a+b-1.)/255.,1);}`;

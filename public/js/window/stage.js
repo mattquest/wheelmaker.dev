@@ -1,10 +1,10 @@
 // The canvas in the page: sizes it, keeps it in step with the scroll, and draws one frame after another.
-import { hallFor } from "./hall.js?v=13";
-import { createScene } from "./scene.js?v=13";
-import { createGilding } from "./gild.js?v=13";
-import { createShow } from "./show.js?v=13";
-import { createGuest } from "./guest.js?v=13";
-import { camera, createTour } from "./tour.js?v=13";
+import { hallFor } from "./hall.js?v=14";
+import { createScene } from "./scene.js?v=14";
+import { createGilding } from "./gild.js?v=14";
+import { createShow } from "./show.js?v=14";
+import { createGuest } from "./guest.js?v=14";
+import { camera, createTour } from "./tour.js?v=14";
 
 const NAMES = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
 const SPARE = 0.25;            // spare canvas above and below the screen, so a fast fling never shows its edge
@@ -165,7 +165,7 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
     }
     /** Starts the script that trains the networks. It is kept on, so that another window needs nothing more from the server. */
     function hire() {
-        const hand = new Worker(new URL("./worker.js?v=13", import.meta.url), { type: "module" });
+        const hand = new Worker(new URL("./worker.js?v=14", import.meta.url), { type: "module" });
         hand.onmessage = ({ data }) => {
             heard.push(data);
             if (!swapping) show?.hear(data);
@@ -249,7 +249,7 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
         lights.base = mix(0.9, 1.15, l.day) * mix(1, 0.8 + 0.06 * lit.reduce((a, b) => a + b), place.dusk);
         size.empty = false;
         if (guest.near < 1) for (const g of gilt) g.draw(lights, S, page.L, (x, y, floor) => tour.stone(x, y - S, floor, place));
-        scene.draw({ ...lights, camera: camera({ ...pose, lens }), grow: l.grow, time, walked: place.walked, slabs: place.slabs, seat: seat && { ...seat, talks: guest.talks }, soft: guest.here ? [(eye[2] - seat.at[2]) * 2, guest.near * page.L * ratio * 0.0031] : [0, 0] });
+        scene.draw({ ...lights, camera: camera({ ...pose, lens }), grow: l.grow, time, walked: place.walked, slabs: place.slabs, shutter: still || guest.here || place.glued || !dt ? 0 : 0.010 / dt * (1 - place.down) * Math.min(1, Math.abs(speed) / 400), seat: seat && { ...seat, talks: guest.talks }, soft: guest.here ? [(eye[2] - seat.at[2]) * 2, guest.near * page.L * ratio * 0.0031] : [0, 0] });
         return { place, l };
     }
 

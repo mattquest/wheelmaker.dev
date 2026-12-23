@@ -1,9 +1,9 @@
 // Draws the hall and its window. Owns every WebGL object; knows nothing about the page.
-import { SCREEN, linked, program, target } from "./gl.js?v=13";
-import { FLOATS, PANE_ATTRIBUTES, PANE_FRAGMENT, PANE_VERTEX, pack } from "./glass.js?v=13";
-import { AROUND, PIECE } from "./flight.js?v=13";
-import { buildHall } from "./hall.js?v=13";
-import { SPAN, shaders } from "./shaders.js?v=13";
+import { SCREEN, linked, program, target } from "./gl.js?v=14";
+import { FLOATS, PANE_ATTRIBUTES, PANE_FRAGMENT, PANE_VERTEX, pack } from "./glass.js?v=14";
+import { AROUND, PIECE } from "./flight.js?v=14";
+import { DESK, buildHall } from "./hall.js?v=14";
+import { SPAN, shaders } from "./shaders.js?v=14";
 
 const TABLE_W = 512, TABLE_H = 256, SHADOW = 2048, STONE_MAP = 1024, BAKE_W = 512, MOTES = 700;
 
@@ -257,10 +257,14 @@ export async function createScene(gl, HALL, detail) {
         bloom = Array.from({ length: 6 }, (_, i) => target(gl, Math.max(1, w >> (i + 1)), Math.max(1, h >> (i + 1)), HDR));
     }
 
+    let before = null;           // the view of the last picture
     function draw(s) {
         const { camera: c, sun } = s, slide = -(s.walked % HALL.bay), winSize = win.w, turn = [Math.cos(s.turn), Math.sin(s.turn)];
         const view = { uCam: c.at, uRight: c.right, uUp: c.up, uForward: c.forward, uLens: c.lens, uPixel: 2 * c.lens[1] / size.h };
         const beam = { uWin: win, uLamp: lamp, uCam: c.at, uSun: sun, uTurn: turn, uWinSize: winSize, uSky: s.sky, uSkyRaw: s.air };
+        before ??= view;
+        const last = { uCam0: before.uCam, uRight0: before.uRight, uUp0: before.uUp, uForward0: before.uForward, uLens0: before.uLens };
+        const [mx, my, mz] = s.seat?.move ?? [0, -99, 0], desk = [HALL.seat.x + mx, HALL.seat.top / 2 + my, HALL.seat.z + DESK.front - DESK.deep + mz];
         gl.disable(gl.DEPTH_TEST);
 
         screen(averages);
@@ -297,7 +301,7 @@ export async function createScene(gl, HALL, detail) {
         gl.clearColor(0, 0, 0, 100);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         const light = { uAverages: averages, uTile: tile, uShadow: shadow, uSunLight: s.sunLight, uCandles: s.candles, uFlames: s.flames, uTime: s.time, uStars: s.stars };
-        use(P.hall, { ...view, ...beam, ...light, uWalked: s.walked, uSlabs: s.slabs });
+        use(P.hall, { ...view, ...beam, ...light, ...last, uBefore: scene, uSoftly: bloom[0], uDesk: desk, uWalked: s.walked, uSlabs: s.slabs });
         stone(P.hall, slide, s.seat);
         use(P.wheel, { ...view, ...beam, ...light, uStoneMap: stoneMap, uGrow: s.grow });
         gl.bindVertexArray(blank);
@@ -352,8 +356,9 @@ export async function createScene(gl, HALL, detail) {
         gl.disable(gl.BLEND);
 
         screen(null);
-        use(P.finish, { uScene: scene, uShafts: shafts, uNear: bloom[0], uBloom: bloom[1], uR: [size.w, size.h], uExposure: s.exposure, uSoft: s.soft ?? [0, 0] });
+        use(P.finish, { ...view, ...last, uShutter: s.shutter ?? 0, uScene: scene, uShafts: shafts, uNear: bloom[0], uBloom: bloom[1], uR: [size.w, size.h], uExposure: s.exposure, uSoft: s.soft ?? [0, 0] });
         fill();
+        before = view;
     }
     /** Keeps one heading's letters, as distances from their edges. */
     function setLetters(deep, w, h) {
