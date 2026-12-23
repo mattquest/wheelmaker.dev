@@ -548,6 +548,16 @@ test("the interview is the first door in the opening, and the others lead throug
     await expect.poll(() => place(page)).toBe("window");
 });
 
+for (const [width, height] of [[1440, 900], [1280, 720], [1366, 650], [1024, 768], [1024, 700], [1280, 600], [390, 844], [375, 812]]) {
+    test(`the opening stays clear of the doors at ${width} by ${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await open(page, "/?window=40000");
+        const caption = await page.locator(".caption").boundingBox(), door = await page.locator("#watch").boundingBox(), name = await page.locator("h1").boundingBox();
+        expect(caption.y + caption.height).toBeLessThanOrEqual(door.y);
+        expect(name.y).toBeGreaterThanOrEqual(0);
+    });
+}
+
 test("the menu opens the interview from anywhere, and closing it leads back there", async ({ page }) => {
     await open(page);
     await visit(page, "Experience");

@@ -1,5 +1,5 @@
 // The stone hall, in meters. The nave runs along z; the window wall stands at z = 0 and the viewer looks toward it.
-import { carveMuse } from "./muse.js?v=15";
+import { carveMuse } from "./muse.js?v=16";
 
 const COMMON = {
     half: 6.4, bay: 7, bays: 6, vaulted: 5,       // half the nave's width, one bay, how many, how many have a vault
