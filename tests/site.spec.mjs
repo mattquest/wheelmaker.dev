@@ -349,7 +349,7 @@ test("a link straight to the interview never plays it muted: where the browser r
     await expect(start).toBeHidden();
     await page.keyboard.press("Escape");
     await expect(page.locator("#film")).toBeHidden();
-    expect(new URL(page.url()).hash).toBe("");
+    await expect.poll(() => new URL(page.url()).hash).toBe("");
 });
 
 const without = (name) => (page) => page.route(`**/${name}*`, (route) => route.abort());
