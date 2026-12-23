@@ -1,8 +1,8 @@
 // The page: what the network is up to, asking it sums, turning the wheel, and the contact form.
-import { createFlights } from "./flights.js?v=16";
-import { MONTHS } from "./window/network.js?v=16";
-import { createSound } from "./window/sound.js?v=16";
-import { createStage } from "./window/stage.js?v=16";
+import { createFlights } from "./flights.js?v=17";
+import { MONTHS } from "./window/network.js?v=17";
+import { createSound } from "./window/sound.js?v=17";
+import { createStage } from "./window/stage.js?v=17";
 
 const $ = (selector) => document.querySelector(selector), root = document.documentElement;
 const MONTH = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
@@ -459,7 +459,7 @@ const panel = $("#menu");
 // A choice closes the menu, and so does a tap beside it, which then goes no further.
 panel.addEventListener("click", ({ target, clientX: x, clientY: y }) => {
     const { left, right, top, bottom } = panel.getBoundingClientRect(), beside = target === panel && (x < left || x > right || y < top || y > bottom);
-    if (beside || target.closest("a")) panel.hidePopover();
+    if (beside || target.closest("a, [type=submit]")) panel.hidePopover();
 });
 // So does leaving it with the Tab key, which would otherwise go on to things behind it.
 addEventListener("focusin", ({ target }) => target === menu || panel.contains(target) || panel.hidePopover?.());
@@ -539,7 +539,7 @@ function flat() {
     say(progress, "This wheel is a small neural network that learned to add months.");
     arrive();
     for (const { node } of blocks) node.classList.remove("cut", "gone");
-    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=16", onload: () => flights.stop() }));
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=17", onload: () => flights.stop() }));
 }
 const fonts = Promise.all([document.fonts.load('108px "Manufacturing Consent"'), document.fonts.load("18px Texturina")]).catch(() => {});
 if (!matchMedia("(forced-colors: active)").matches) flights.start();

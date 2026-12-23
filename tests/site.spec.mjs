@@ -398,7 +398,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 664 
                 await expect.poll(() => uncovered(focused), { message: `${key} ${i}: ${await focused.evaluate((n) => n.outerHTML.slice(0, 90))}` }).toBe(true);
                 names.add(await focused.evaluate((n) => n.textContent.trim() || n.name));
             }
-            expect([...names]).toEqual(expect.arrayContaining(["Get in touch", "Grow another", "message"]));
+            expect([...names]).toEqual(expect.arrayContaining([viewport.width > 700 ? "Get in touch" : "Watch the interview", "Grow another", "message"]));
         }
     });
 }
@@ -548,11 +548,11 @@ test("the interview is the first door in the opening, and the others lead throug
     await expect.poll(() => place(page)).toBe("window");
 });
 
-for (const [width, height] of [[1440, 900], [1280, 720], [1366, 650], [1024, 768], [1024, 700], [1280, 600], [390, 844], [375, 812]]) {
+for (const [width, height] of [[1440, 900], [1280, 720], [1366, 650], [1024, 768], [1024, 700], [1280, 600], [880, 720], [768, 840], [390, 844], [375, 812], [344, 720], [360, 640]]) {
     test(`the opening stays clear of the doors at ${width} by ${height}`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await open(page, "/?window=40000");
-        const caption = await page.locator(".caption").boundingBox(), door = await page.locator("#watch").boundingBox(), name = await page.locator("h1").boundingBox();
+        const last = page.locator(".hero .words > :visible").last(), caption = await last.boundingBox(), door = await page.locator("#watch").boundingBox(), name = await page.locator("h1").boundingBox();
         expect(caption.y + caption.height).toBeLessThanOrEqual(door.y);
         expect(name.y).toBeGreaterThanOrEqual(0);
     });
@@ -608,6 +608,19 @@ test("the résumé button hands over the PDF", async ({ page }) => {
     const answer = page.waitForResponse((response) => response.url().endsWith("/MattRademacher.pdf"));
     await page.getByRole("button", { name: "Read my résumé" }).first().click();
     expect((await answer).headers()["content-type"]).toBe("application/pdf");
+});
+
+test("a phone opens on a name, one line and one button, and keeps the résumé in the menu", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const hero = page.locator("#top"), resume = page.getByRole("button", { name: "Résumé", exact: true });
+    await expect(hero.locator(".lead")).toHaveText("I lead AI product engineering at a big tech company.", { useInnerText: true });
+    await expect(hero.locator("a:visible, button:visible")).toHaveCount(0);
+    await expect(page.locator(".guest")).toBeVisible();         // no words stand in front of Matt
+    await page.getByRole("button", { name: "Menu" }).click();
+    const [download] = await Promise.all([page.waitForEvent("download"), resume.click()]);
+    expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+    await expect(resume).toBeHidden();
 });
 
 test("an address that leads nowhere says so and leads home", async ({ page }) => {

@@ -106,7 +106,9 @@ main { position: relative; }
 @supports not selector(:popover-open) { .menu, #menu { display: none; } }       /* an older browser could not open it */
 #menu nav { display: grid; }
 #menu nav a { padding: 7px 0; color: var(--text); font: 400 30px/1.1 "Manufacturing Consent", serif; text-decoration: none; }
-#menu nav a:hover { color: var(--gold); }
+#menu nav a:hover, .paper button:hover { color: var(--gold); }
+.paper { display: none; }        /* a tall screen has no room for it in the opening, so there it is kept here */
+.paper button { padding: 7px 0; background: none; border: 0; font: 400 30px/1.1 "Manufacturing Consent", serif; }
 .switches { display: flex; gap: 10px; margin-top: 18px; }
 .switches button { min-height: 44px; padding: 0 14px; background: none; border: 1px solid var(--line); border-radius: 0; }
 .switches button::after { content: " off"; content: " off" / ""; }       /* for the eye only: screen readers know it already */
@@ -278,6 +280,26 @@ main, header { transition: opacity 0.5s; }
     .answer b { font-size: 1.4em; }
     .slab, .slab.left, .slab.right { width: auto; margin-inline: 12px; padding: 34px 26px; }
 }
+/* The opening on a tall screen: the window, a name, one line, and Matt in the light with one button under him. The rest is a swipe or the menu away. */
+@media screen and (max-aspect-ratio: 23/20) {
+    .hero { padding-top: calc(var(--below) + max(14px, 3.4vh)); }
+    .hero .words { justify-items: center; margin-inline: auto; padding-inline: var(--side); text-align: center; }
+    .hero :is(.actions, .caption), .fuller { display: none; }
+    .paper { display: block; }
+    .hero .lead { max-width: 19em; font-size: 1.12em; line-height: 1.4; }
+    [data-here="top"] .menu { border-image: none; text-shadow: var(--shade), var(--shade); }
+    [data-here="top"] .doors { flex-direction: column; align-items: center; gap: 0; padding: 0; bottom: max(6px, env(safe-area-inset-bottom)); background: none; }
+    .roams .doors { justify-content: center; margin-block: -58px 10px; }
+    [data-here="top"]:not(.roams) .places .btn { min-height: 38px; border-image: none; font-weight: 400; text-shadow: var(--shade), var(--shade); }
+    [data-here="top"] .places .btn::after {
+        content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M1 1c3 .6 5 3 6 8 1-5 3-7.4 6-8' fill='none' stroke='%23e3b95c' stroke-width='1.8'/%3E%3C/svg%3E");
+        margin-left: 10px; line-height: 0;
+    }
+}
+/* On a short one the two ways on stand side by side, so that Matt stays in sight above them. */
+@media screen and (max-height: 700px) and (max-aspect-ratio: 23/20) {
+    [data-here="top"]:not(.roams) .doors { flex-flow: row nowrap; justify-content: center; bottom: max(10px, env(safe-area-inset-bottom)); }
+}
 @media (max-width: 699px) and (max-aspect-ratio: 23/20) {
     .words, .slab.left, .slab.right { font-size: 1rem; line-height: 1.42; }
     :is(.slab, .how, .dusk) h2 { font-size: min(11vw, 72px); }
@@ -338,6 +360,7 @@ main, header { transition: opacity 0.5s; }
 }
 @media (max-width: 899px) and (min-aspect-ratio: 23/20) {
     .places .btn:nth-child(n + 2) { display: none; }
+    .hero .caption, .fuller { display: none; }       /* a phone on its side, or one that unfolds */
 }
 @media (max-height: 500px) {
     main :is(a, button, select, input, textarea) { scroll-margin-block: 100px 24px; }       /* a box comes to rest with its name in view */
