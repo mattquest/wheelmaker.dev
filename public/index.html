@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#0b0a0c">
-    <meta name="robots" content="noindex">
+    <link rel="canonical" href="https://wheelmaker.dev/">
     <meta name="description" content="Matt Rademacher is an AI product engineering leader who has been putting agents into production since 2023 and designs the core that other teams build their agents on.">
     <title>Matt Rademacher, AI product engineering leader</title>
     <meta property="og:title" content="Matt Rademacher, AI product engineering leader">
@@ -19,23 +19,23 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="/fonts/manufacturing-consent.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/texturina.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/css/site.css?v=14">
-    <noscript><link rel="stylesheet" href="/css/flat.css?v=14"></noscript>
-    <link rel="modulepreload" href="/js/flights.js?v=14">
-    <link rel="modulepreload" href="/js/window/network.js?v=14">
-    <link rel="modulepreload" href="/js/window/sound.js?v=14">
-    <link rel="modulepreload" href="/js/window/stage.js?v=14">
-    <link rel="modulepreload" href="/js/window/hall.js?v=14">
-    <link rel="modulepreload" href="/js/window/scene.js?v=14">
-    <link rel="modulepreload" href="/js/window/gl.js?v=14">
-    <link rel="modulepreload" href="/js/window/glass.js?v=14">
-    <link rel="modulepreload" href="/js/window/flight.js?v=14">
-    <link rel="modulepreload" href="/js/window/shaders.js?v=14">
-    <link rel="modulepreload" href="/js/window/gild.js?v=14">
-    <link rel="modulepreload" href="/js/window/show.js?v=14">
-    <link rel="modulepreload" href="/js/window/tour.js?v=14">
-    <link rel="modulepreload" href="/js/window/guest.js?v=14">
-    <script type="module" src="/js/main.js?v=14" onerror="document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:'/css/flat.css?v=14'}))"></script>
+    <link rel="stylesheet" href="/css/site.css?v=15">
+    <noscript><link rel="stylesheet" href="/css/flat.css?v=15"></noscript>
+    <link rel="modulepreload" href="/js/flights.js?v=15">
+    <link rel="modulepreload" href="/js/window/network.js?v=15">
+    <link rel="modulepreload" href="/js/window/sound.js?v=15">
+    <link rel="modulepreload" href="/js/window/stage.js?v=15">
+    <link rel="modulepreload" href="/js/window/hall.js?v=15">
+    <link rel="modulepreload" href="/js/window/scene.js?v=15">
+    <link rel="modulepreload" href="/js/window/gl.js?v=15">
+    <link rel="modulepreload" href="/js/window/glass.js?v=15">
+    <link rel="modulepreload" href="/js/window/flight.js?v=15">
+    <link rel="modulepreload" href="/js/window/shaders.js?v=15">
+    <link rel="modulepreload" href="/js/window/gild.js?v=15">
+    <link rel="modulepreload" href="/js/window/show.js?v=15">
+    <link rel="modulepreload" href="/js/window/tour.js?v=15">
+    <link rel="modulepreload" href="/js/window/guest.js?v=15">
+    <script type="module" src="/js/main.js?v=15" onerror="document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:'/css/flat.css?v=15'}))"></script>
 </head>
 <body>
     <a class="skip" href="#work">Skip to my work</a>
@@ -50,7 +50,7 @@
         <div id="menu" popover>
             <nav aria-label="Sections">
                 <a href="#top">Matt Rademacher</a>
-                <a href="#no">The interview</a>
+                <a href="/interview.mp4" data-film>The interview</a>
                 <a href="#work">The work</a>
                 <a href="#founder">Experience</a>
                 <a href="#window">The window</a>
@@ -67,7 +67,7 @@
         <section class="hero" id="top" data-name="Back to the start">
             <div class="words">
                 <h1>Matt Rademacher</h1>
-                <p class="lead">I lead AI product engineering. Before that, I ran my own businesses for more than a decade.</p>
+                <p class="lead">I lead AI product engineering at a big tech company, where I led early adoption of AI experiences for sensitive data. I was a founder first, and still am.</p>
                 <div class="actions">
                     <a class="btn" href="#contact">Get in touch</a>
                     <form method="post" action="/download-resume">
@@ -77,42 +77,28 @@
                 <p class="status" id="resume-problem" role="alert"></p>
                 <div class="caption">
                     <p class="guess live"><span id="question"></span> <b id="guess"></b> <span id="wrong"></span></p>
-                    <p>Rademacher is an old German word for wheel maker. <span id="progress">This wheel is a small neural network that learned to add months.</span></p>
+                    <p><span class="roomy">Rademacher is an old German word for wheel maker. </span><span id="progress">This wheel is a small neural network that learned to add months.</span></p>
                 </div>
             </div>
         </section>
 
         <div class="doors">
-            <div class="questions" id="questions" role="group" aria-label="Where to next"></div>
-            <a class="btn plain" id="watch" href="/interview.mp4">Watch the interview</a>
+            <a class="btn" id="watch" href="/interview.mp4" data-film>Watch the interview</a>
+            <div class="places" id="places" role="group" aria-label="Where to next"></div>
         </div>
 
         <div class="flight"></div>
 
-        <!-- Two areas that never mix. In the interview there is nothing but questions and punch lines, in giant letters on the floor.
-             Everything on stone plates, and after them, is meant exactly as it is written. -->
+        <!-- Everything written on this page is meant exactly as it stands. The jokes are all in the interview, and nothing here refers to them. -->
         <div class="floor">
-            <p class="area">The interview</p>
-            <section class="joke" id="no" data-question="So what do you actually do?">
-                <p>“So what do you actually do?”</p>
-                <h2>I say no.</h2>
-            </section>
-            <section class="joke" id="nothing" data-question="And when it’s good?">
-                <p>“And when it’s good?”</p>
-                <h2>I say nothing.</h2>
-            </section>
-            <section class="joke" id="full-time" data-question="Is that a job?">
-                <p>“Is that a job?”</p>
-                <h2>Full time.</h2>
-            </section>
             <section class="slab left" id="work" data-name="The work">
                 <h2>The work</h2>
                 <p>I work on what has to exist around a model before anyone can depend on it.</p>
                 <dl>
                     <dt>Autonomy</dt>
-                    <dd>Any agent left alone long enough will lose its way. I build the kind that notices, and finds its own way back.</dd>
+                    <dd>Any agent left alone long enough will lose its way. I build the kind that notices, and finds its own way back. I’ve had agents in production since 2023.</dd>
                     <dt>Judgment</dt>
-                    <dd>Every new model arrives a stranger. It has to earn its place against a written idea of what good means.</dd>
+                    <dd>Every new model arrives a stranger. It has to earn its place against a written idea of what good means. The window here was tested on ten problems it had never seen.</dd>
                     <dt>Discretion</dt>
                     <dd>The most useful assistant is the one that knows you. What it may know is settled before it starts to think.</dd>
                     <dt>Authorship</dt>
@@ -123,11 +109,12 @@
                 <h2>I was a founder first</h2>
                 <p>For more than a decade I ran my own businesses. I co-founded one in retail. The other was wholesale, with more than 50,000 products and more than 100 orders a day. I set the direction, hired people, and built the software it ran on.</p>
                 <p>That’s where I became obsessed with software engineering. I made it my full-time work, and from there I moved into AI. I’ve been putting agents into production since 2023, and I still answer for what we ship.</p>
+                <h3>What I run today</h3>
                 <dl>
                     <dt><a href="https://www.roenwood.com" target="_blank" rel="noopener">ROENWOOD</a></dt>
                     <dd>Commercial and residential general contracting.</dd>
                     <dt>Automated trading</dt>
-                    <dd>A trading system of my own design.</dd>
+                    <dd>A stock trading agent of my own design.</dd>
                 </dl>
             </section>
         </div>
@@ -227,7 +214,6 @@
         </section>
     </main>
 
-    <p class="asked" id="asked" aria-live="polite"></p>
     <dialog id="film" aria-label="The interview">
         <video controls playsinline preload="none" poster="/interview.jpg" width="1280" height="720">
             <source src="/interview.mp4" type="video/mp4">

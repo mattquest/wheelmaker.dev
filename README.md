@@ -7,8 +7,8 @@ Personal portfolio and contact site for Matt Rademacher / Wheelmaker, LLC.
 - **Frontend (`public/`):** One static page, hand-written CSS and vanilla JS modules, served directly by Caddy (`encode zstd gzip`). No build step, no libraries, no third-party requests, no trackers, no cookies.
   - A small neural network trains in the visitor's browser on adding months, and the page draws it as a Gothic wheel window: twelve small panes around the middle where a sum goes in, 37 panes that are neurons, and twelve on the rim where the answer comes out. A window's number seeds its training, so `/?window=40000` is the same window in every browser.
   - `js/main.js`: the page itself: the story in words, asking sums, turning the wheel, the contact form
-  - `js/flights.js`: getting around. The page has eight places. A door at the foot of the screen, one scroll, one swipe or one key flies the viewer to the next. Windows too small for the words scroll like any other page
-  - The copy has two areas that never mix. "The interview" is only questions and punch lines, in giant letters on the floor, plus the film Matt gives it in. Everything else is meant exactly as written and does not refer to the jokes
+  - `js/flights.js`: getting around. The page has five places. A door at the foot of the screen, one scroll, one swipe or one key flies the viewer to the next. Windows too small for the words scroll like any other page
+  - The jokes are all in the interview, a film. Everything written on the page is meant exactly as it stands and does not refer to them
   - `js/window/network.js`, `worker.js`, `design.js`: the network, its training, and the window drawn from it
   - `js/window/stage.js`, `tour.js`: the canvas, and where the viewer stands at every point of the page
   - `js/window/show.js`, `flight.js`: the glass coming together, asking it sums, and the lesson that takes it apart

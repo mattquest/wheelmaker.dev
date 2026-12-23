@@ -168,11 +168,6 @@ option { background: #110f12; color: var(--text); }
 .flight { height: 110vh; height: 110lvh; }
 .rise { height: 90vh; height: 90lvh; }
 
-/* ---- The interview: a question, and its answer in giant letters where the light falls ---- */
-.joke { display: grid; gap: 10px; justify-items: center; align-content: center; min-height: 46vh; padding: 0 20px; text-align: center; }
-.joke p { font-size: clamp(24px, 2.6vw, 40px); line-height: 1.25; text-shadow: var(--shade), var(--shade); }
-.joke h2 { font-size: min(13vw, 30vh); line-height: 0.95; }
-
 /* ---- Ledger stones let into the paving: here every word is meant as it stands ---- */
 .floor { display: grid; gap: 34vh; }
 .slab { scroll-margin-top: 72px; }       /* clear of the menu, with its whole frame in view */
@@ -180,6 +175,7 @@ option { background: #110f12; color: var(--text); }
 .slab.right { margin-left: calc(50% - 1.9 * var(--meter)); }
 .slab.left { margin-left: calc(50% - 5.5 * var(--meter)); }
 .slab :is(p, dt, dd) { text-shadow: 0 0 2px #0b0a0ccc, 0 0 9px #0b0a0ccc; }
+.slab h3 { margin-top: 4px; }
 .slab dl { margin: 4px 0 0; display: grid; gap: 7px; }
 .slab dt { font-weight: 650; }
 .slab dd { margin: 0; }
@@ -204,7 +200,7 @@ option { background: #110f12; color: var(--text); }
 .trap { position: absolute; left: -9999px; }
 footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
 
-/* ---- The questions, and one in the air while the visitor is flown to its answer ---- */
+/* ---- The doors at the foot of the screen ---- */
 @media screen {
     /* A flight takes the page along, so nothing else may scroll it. `roams` is for windows too small for the words. */
     .flies { scrollbar-width: none; overscroll-behavior: none; }
@@ -212,25 +208,15 @@ footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
     .flies:not(.roams) { overflow: hidden; }
     .flies:not(.roams) body { touch-action: pinch-zoom; }
 }
-.doors, .asked, .flies .area { position: fixed; z-index: 3; pointer-events: none; }
+.doors { position: fixed; z-index: 3; pointer-events: none; }
 .doors { bottom: max(14px, env(safe-area-inset-bottom)); left: 12px; right: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; transition: opacity 0.35s; }
-.questions { display: contents; }
+.places { display: contents; }
 .doors .btn { min-height: 48px; font-size: min(1.125rem, 22px); pointer-events: auto; }
-#watch { order: 1; }
-.flies:not([data-area="interview"], [data-here="top"]) #watch { display: none; }
+.flies:not([data-here="top"]) #watch { display: none; }
 .flying .doors { opacity: 0; }
 .flying .doors .btn { pointer-events: none; }
-/* The interview has a name over it, for as long as it lasts. */
-.area { color: var(--gold); font: 400 30px/1.1 "Manufacturing Consent", serif; }
-.flies .area { top: max(20px, env(safe-area-inset-top)); left: var(--side); text-shadow: var(--shade), var(--shade); opacity: 0; transition: opacity 0.5s; }
-.flies[data-area="interview"] .area { opacity: 1; }
-.asked {
-    inset: auto 0 12vh; width: fit-content; max-width: min(24em, calc(100vw - 40px)); margin: 0 auto; padding: 0 12px; text-align: center; text-wrap: balance;
-    font-size: clamp(26px, 3vw, 44px); line-height: 1.2; text-shadow: var(--shade), var(--shade); opacity: 0; transition: opacity 0.3s;
-}
-.asked.said { opacity: 1; }
-/* A small window scrolls, and has no room for the questions. The menu still flies, and the interview has its button under the first words, in the room they leave for it. */
-.roams .questions { display: none; }
+/* A small window scrolls, and has no room for the doors. The menu still flies, and the interview has its button under the first words, in the room they leave for it. */
+.roams .places { display: none; }
 .roams .doors { position: relative; inset: auto; height: 48px; margin: -64px var(--side) 16px; padding: 0; justify-content: flex-start; background: none; opacity: 1; }
 .roams.flies .doors #watch { display: inline-flex; }
 .roams .flight, .roams .rise { height: 50vh; }
@@ -295,7 +281,6 @@ main, header { transition: opacity 0.5s; }
 @media (max-width: 699px) and (max-aspect-ratio: 23/20) {
     .words, .slab.left, .slab.right { font-size: 1rem; line-height: 1.42; }
     :is(.slab, .how, .dusk) h2 { font-size: min(11vw, 72px); }
-    .joke h2 { font-size: 21vw; }
     .hero .words { gap: 10px; }
     .guess { font-size: 1.1em; }
     .btn { min-height: 46px; padding: 0 11px; }
@@ -308,8 +293,7 @@ main, header { transition: opacity 0.5s; }
     .pick::after { right: 12px; }
     .steps button { width: 42px; }
     .steps output { min-width: min(7.2em, 100vw - 150px); }
-    .roomy, #progress { display: none; }
-    .flies .hero { padding-bottom: 132px; }        /* two rows of doors */
+    .roomy { display: none; }
     #pick { display: inline-block; }
     #pick::first-letter { text-transform: uppercase; }
     .doors { inset: auto 0 0; padding: 26px 12px max(14px, env(safe-area-inset-bottom)); background: linear-gradient(#0b0a0c00, #0b0a0cd9 45%); }
@@ -343,7 +327,7 @@ main, header { transition: opacity 0.5s; }
     [data-here="contact"] .doors .btn:nth-child(n + 3) { display: none; }
 }
 @media (max-width: 899px) and (min-aspect-ratio: 23/20) {
-    .questions .btn:nth-child(n + 2) { display: none; }
+    .places .btn:nth-child(n + 2) { display: none; }
 }
 @media (max-height: 500px) {
     main :is(a, button, select, input, textarea) { scroll-margin-block: 100px 24px; }       /* a box comes to rest with its name in view */
@@ -364,7 +348,7 @@ main, header { transition: opacity 0.5s; }
     body { font-size: 11pt; }
     h1, h2, h3 { break-after: avoid; }
     .slab { break-inside: avoid; }
-    .hall, .gilt, .grip, .tag, .skip, .flight, .rise, .menu, #menu, .ask, .keep, .lesson, .caption, .btn, .doors, .asked, #contact-form, #film { display: none !important; }
+    .hall, .gilt, .grip, .tag, .skip, .flight, .rise, .menu, #menu, .ask, .keep, .lesson, .caption, .btn, .doors, #contact-form, #film { display: none !important; }
     .hero, .floor, .how, .dusk, .words, .slab, .slab.left, .slab.right { display: block; width: auto; max-width: none; min-height: 0; margin: 0 0 18px; padding: 0; background: none; box-shadow: none; }
     .words > *, .slab > * { margin-bottom: 8px; }
     .words > * { -webkit-mask-image: none !important; mask-image: none !important; opacity: 1 !important; }
