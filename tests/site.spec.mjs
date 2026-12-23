@@ -398,7 +398,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 664 
                 await expect.poll(() => uncovered(focused), { message: `${key} ${i}: ${await focused.evaluate((n) => n.outerHTML.slice(0, 90))}` }).toBe(true);
                 names.add(await focused.evaluate((n) => n.textContent.trim() || n.name));
             }
-            expect([...names]).toEqual(expect.arrayContaining([viewport.width > 700 ? "Get in touch" : "Watch the interview", "Grow another", "message"]));
+            expect([...names]).toEqual(expect.arrayContaining([viewport.width > 700 ? "Get in touch" : "Menu", "Grow another", "message"]));
         }
     });
 }
