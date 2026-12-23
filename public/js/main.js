@@ -1,8 +1,8 @@
 // The page: what the network is up to, asking it sums, turning the wheel, and the contact form.
-import { createFlights } from "./flights.js?v=14";
-import { MONTHS } from "./window/network.js?v=14";
-import { createSound } from "./window/sound.js?v=14";
-import { createStage } from "./window/stage.js?v=14";
+import { createFlights } from "./flights.js?v=15";
+import { MONTHS } from "./window/network.js?v=15";
+import { createSound } from "./window/sound.js?v=15";
+import { createStage } from "./window/stage.js?v=15";
 
 const $ = (selector) => document.querySelector(selector), root = document.documentElement;
 const MONTH = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
@@ -22,7 +22,7 @@ function measure() {
     const slabs = [...document.querySelectorAll(".slab")].map(span), L = $(".screen").offsetHeight;
     for (const b of blocks) { const { top, bottom } = span(b.node); Object.assign(b, { top, height: bottom - top }); }
     flights.measure();
-    return { W: root.clientWidth, L, H: document.body.offsetHeight, tall: tallScreen.matches, hero: span($(".hero")), words: span($(".hero .words")).right, how: span($(".how")), slabs, floor: { top: span($(".joke")).top, bottom: slabs.at(-1).bottom }, contact: span($("#contact")) };
+    return { W: root.clientWidth, L, H: document.body.offsetHeight, tall: tallScreen.matches, hero: span($(".hero")), words: span($(".hero .words")).right, how: span($(".how")), slabs, floor: { top: slabs[0].top, bottom: slabs.at(-1).bottom }, contact: span($("#contact")) };
 }
 const flights = createFlights({ moving: () => moving, leave: () => teach(-1, true), arrive: () => { shown = false; tag.hidden || point(null); } });
 
@@ -70,7 +70,8 @@ $("#back").addEventListener("click", () => teach(lesson - 1));
 
 /** The problem in the opening: one the network never practices, and what it makes of it so far. */
 function report({ look, over, net }) {
-    say(progress, `This wheel is a small neural network ${over ? "that just learned" : "learning"} to add months in your browser.`);
+    // The sum above it is one of the ten that were held back.
+    say(progress, `This wheel is a small neural network ${over ? "that just learned" : "learning"} to add months in your browser. The sum above is a test it never practices. I build the same kind for real products.`);
     if (!look) return;
     const [start, plus] = look.sum, month = over ? net.ask(start, plus) : look.guess;
     say(question, `${MONTH[start]} plus ${plus}?`);
@@ -179,7 +180,7 @@ function watch() {
 }
 // Without this script, or in a browser too old for it, the link opens the film itself.
 if (film.showModal) {
-    $("#watch").addEventListener("click", (event) => {
+    for (const link of document.querySelectorAll("[data-film]")) link.addEventListener("click", (event) => {
         if (event.ctrlKey || event.metaKey || event.shiftKey) return;
         event.preventDefault();
         watch();
@@ -211,7 +212,7 @@ film.addEventListener("close", () => {
     if (location.hash === "#interview") history.replaceState(null, "", location.pathname + location.search);
     if (!navigator.userActivation || navigator.userActivation.hasBeenActive) hum();
 });
-// The hall shows what is said in letters of its own: questions in quotation marks, as everywhere on this page.
+// The hall shows what is said in letters of its own: questions in quotation marks.
 const lines = cutout.querySelector("track").track;
 lines.mode = "hidden";
 lines.addEventListener("cuechange", () => {
@@ -307,7 +308,7 @@ grip.addEventListener("pointermove", (event) => {
     held.by += mod(now - held.angle + Math.PI, Math.PI * 2) - Math.PI;
     held.angle = now;
     if (!held.moved && Math.hypot(event.clientX - held.x, event.clientY - held.y) < (event.pointerType === "mouse" ? 6 : 14)) return;
-    // A finger that sets off up or down is asking the next question, not turning the wheel.
+    // A finger that sets off up or down is going to the next place, not turning the wheel.
     if (!held.moved && event.pointerType !== "mouse" && Math.abs(event.clientY - held.y) > Math.abs(event.clientX - held.x)) { held = null; return aim(); }
     if (!held.moved) flights.letGo();
     if (!held.moved) { held.moved = true; stage.show.forget(); point(null); answer.innerHTML = WAITING; }
@@ -538,7 +539,7 @@ function flat() {
     say(progress, "This wheel is a small neural network that learned to add months.");
     arrive();
     for (const { node } of blocks) node.classList.remove("cut", "gone");
-    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=14", onload: () => flights.stop() }));
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=15", onload: () => flights.stop() }));
 }
 const fonts = Promise.all([document.fonts.load('108px "Manufacturing Consent"'), document.fonts.load("18px Texturina")]).catch(() => {});
 if (!matchMedia("(forced-colors: active)").matches) flights.start();

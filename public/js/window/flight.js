@@ -1,7 +1,7 @@
 // The glass before it is a window. Every neuron starts as a rough lump hanging in the hall, its outline drawn from
 // its own twelve numbers. Most dwindle away while the network learns; the ones it keeps fly home and are leaded in.
-import { DYE, crests } from "./glass.js?v=14";
-import { MONTHS, random } from "./network.js?v=14";
+import { DYE, crests } from "./glass.js?v=15";
+import { MONTHS, random } from "./network.js?v=15";
 
 export const PIECE = 36, AROUND = 64;       // numbers per piece, and points round each outline
 const SEAT_Z = 0.122, FLIGHT = 1.35, TAU = Math.PI * 2;

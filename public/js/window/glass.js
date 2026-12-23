@@ -1,6 +1,6 @@
 // The glass: one shader draws every pane, whether it hangs in the air as a rough lump or sits leaded in its opening.
 // Nothing in a neuron's pane is invented: its twelve pieces are the neuron's twelve numbers, one per month.
-import { HEAD, NOISE } from "./gl.js?v=14";
+import { HEAD, NOISE } from "./gl.js?v=15";
 
 export const FLOATS = 28;
 export const DYE = { blue: 0, ruby: 1, gold: 2, green: 3, murrey: 4, white: 5, azure: 6 };

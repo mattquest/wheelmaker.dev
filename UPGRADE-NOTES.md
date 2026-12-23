@@ -19,3 +19,4 @@
 - **Dec 22, 2026:** Replaced the long scroll with flights between eight places, and split the copy into an interview and the facts. Static files only: nothing in this change needs a restart.
 - **Dec 22, 2026:** Matt gives the interview in the hall itself, at a stone desk under the wheel, and the viewer walks up to them. Static files only: nothing in this change needs a restart.
 - **Dec 23, 2026:** The floor mirrors the desk, the candles and the wall, the desk casts soft shadows, the columns catch the window's light on their edges, and flights blur a little. Static files only: nothing in this change needs a restart.
+- **Dec 23, 2026:** New opening and more facts in "The work", the interview as the first door in place of three written jokes, current ventures apart from past ones, and a new résumé PDF. The page no longer carries `noindex`, so search engines may list it. Static files only: nothing in this change needs a restart.

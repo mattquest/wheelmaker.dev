@@ -1,15 +1,15 @@
-// How a visitor gets around: they ask a question, or name a place, and are flown there. Scrolling, swiping and the keys go to the next one.
+// How a visitor gets around: they name a place, and are flown there. Scrolling, swiping and the keys go to the next one.
 // The page is still one long page underneath. A flight only scrolls it, so links, the Tab key and reading aloud work as ever.
 const $ = (selector) => document.querySelector(selector), root = document.documentElement;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const TALL = matchMedia("(max-aspect-ratio: 23/20)");
-const HEAD = 66, FOOT = 74;           // room for the menu above the words, and for the questions below them
+const HEAD = 66, FOOT = 74;           // room for the menu above the words, and for the doors below them
 
 /** `moving()` says whether things may move, `leave()` is called before a place is left, and `arrive()` when another is reached or on its way. */
 export function createFlights({ moving, leave, arrive }) {
-    const places = [...document.querySelectorAll("[data-question], [data-name]")].map((node) => ({ node, id: node.id, question: node.dataset.question, name: node.dataset.name ?? `“${node.dataset.question}”`, words: node.querySelector(".words"), from: 0, to: 0 }));
-    const last = places.length - 1, asked = $("#asked"), questions = $("#questions");
-    let here = 0, flight = null, on = false, roams = false, hush = 0;
+    const places = [...document.querySelectorAll("[data-name]")].map((node) => ({ node, id: node.id, name: node.dataset.name, words: node.querySelector(".words"), from: 0, to: 0 }));
+    const last = places.length - 1, doors = $("#places");
+    let here = 0, flight = null, on = false, roams = false;
     const jump = (top) => scrollTo({ top, behavior: "instant" });
 
     /** Notes where the places are. One with more words than fit goes from `from` to `to`. */
@@ -23,17 +23,17 @@ export function createFlights({ moving, leave, arrive }) {
             p.from = clamp(Math.round(p.from), 0, most);
             p.to = clamp(Math.round(p.to), p.from, most);
         }
-        // Where the words don't fit, in a small window or with large text, the page scrolls as any other does. The questions still fly.
+        // Where the words don't fit, in a small window or with large text, the page scrolls as any other does. The menu still flies.
         roams = places.some((p) => p.to - p.from > V * 0.35);
         root.classList.toggle("roams", on && roams);
     }
     const nearest = (S) => { const away = (p) => Math.max(p.from - S, S - p.to, 0); return places.reduce((best, p, i) => (away(p) < away(places[best]) ? i : best), 0); };
 
     /** The smoothest way to `to` in `time` milliseconds that starts at the speed the viewer already has. */
-    function fly(to, time, done) {
+    function fly(to, time) {
         const from = scrollY, now = performance.now(), v = flight ? flight.speed(now) : 0;
         halt();
-        if (!moving() || Math.abs(to - from) < 2) { jump(to); return done(); }
+        if (!moving() || Math.abs(to - from) < 2) return jump(to);
         const D = to - from, u = v * time, c3 = 10 * D - 6 * u, c4 = -15 * D + 8 * u, c5 = 6 * D - 3 * u;
         const part = (at) => clamp((at - now) / time, 0, 1);
         const own = flight = { since: now, time, raf: 0, speed(at) { const t = part(at); return (u + 3 * c3 * t ** 2 + 4 * c4 * t ** 3 + 5 * c5 * t ** 4) / time; } };
@@ -43,7 +43,6 @@ export function createFlights({ moving, leave, arrive }) {
             jump(from + u * t + c3 * t ** 3 + c4 * t ** 4 + c5 * t ** 5);
             if (t < 1) return void (own.raf = requestAnimationFrame(step));
             halt();
-            done();
         });
     }
     function halt() {
@@ -52,47 +51,38 @@ export function createFlights({ moving, leave, arrive }) {
         root.classList.remove("flying");
     }
     /** To a place, or to the end of it for someone who is coming back. */
-    function go(i, { end = false, done = () => {} } = {}) {
+    function go(i, { end = false } = {}) {
         if (i < 0 || i > last) return;
         if (i !== here) leave();
         const target = end ? places[i].to : places[i].from, far = Math.abs(target - scrollY) / innerHeight;
         reach(i);
-        fly(target, clamp(900 + 700 * far, 900, 4200), done);
+        fly(target, clamp(900 + 700 * far, 900, 4200));
     }
     function reach(i) {
         here = i;
         root.dataset.here = places[i].id;
-        root.dataset.area = places[i].question ? "interview" : "";
         offer();
         arrive(i);
     }
 
-    /* ---- The questions ---- */
+    /* ---- The doors ---- */
 
-    const serious = places.map((p, i) => i).filter((i) => i && !places[i].question), funny = places.map((p, i) => i).filter((i) => places[i].question);
-    /** The visitor's question, in the air while they are flown to the answer. */
-    function ask(i) {
-        clearTimeout(hush);
-        if (i !== here) {
-            asked.textContent = places[i].question ? places[i].name : "";
-            asked.classList.toggle("said", Boolean(places[i].question));
-            history.pushState(null, "", `${location.pathname}${location.search}${i ? `#${places[i].id}` : ""}`);
-        }
-        const quiet = () => (hush = setTimeout(() => asked.classList.remove("said"), moving() ? 0 : 1500));
-        go(i, { done: quiet });
+    function visit(i) {
+        if (i !== here) history.pushState(null, "", `${location.pathname}${location.search}${i ? `#${places[i].id}` : ""}`);
+        go(i);
     }
-    /** The next place, and the first of the other area: nobody has to sit through the interview, or go looking for it. */
+    /** The next place, and those after it. In the opening the interview comes first, and has a door of its own on the page. */
     function offer() {
-        const next = here < last ? here + 1 : 0, other = here && !places[here].question ? serious.filter((i) => i > next) : [serious[0]], some = [...new Set([next, ...other])].slice(0, TALL.matches && next > funny.at(-1) ? 1 : 3);
-        const had = questions.contains(document.activeElement);
-        questions.replaceChildren(...some.map((i) => {
-            const button = Object.assign(document.createElement("button"), { type: "button", className: i === next ? "btn" : "btn plain", textContent: places[i].name });
-            button.addEventListener("click", () => ask(i));
+        const next = here < last ? here + 1 : 0, later = here ? places.map((_, i) => i).filter((i) => i > next) : [], some = [next, ...later].slice(0, TALL.matches ? 1 : 3);
+        const had = doors.contains(document.activeElement);
+        doors.replaceChildren(...some.map((i) => {
+            const button = Object.assign(document.createElement("button"), { type: "button", className: here && i === next ? "btn" : "btn plain", textContent: places[i].name });
+            button.addEventListener("click", () => visit(i));
             return button;
         }));
-        if (had) questions.firstChild.focus({ preventScroll: true });
+        if (had) doors.firstChild.focus({ preventScroll: true });
     }
-    const move = (by) => (by > 0 ? ask(Math.min(here + 1, last)) : go(here - 1, { end: true }));
+    const move = (by) => (by > 0 ? visit(Math.min(here + 1, last)) : go(here - 1, { end: true }));
 
     /* ---- Scrolling, swiping and the keys ---- */
 
@@ -173,7 +163,7 @@ export function createFlights({ moving, leave, arrive }) {
         const link = event.target.closest('a[href^="#"]'), i = on && link && !(event.ctrlKey || event.metaKey || event.shiftKey) ? lead(link.hash) : -1;
         if (i < 0) return;
         event.preventDefault();
-        ask(i);
+        visit(i);
         places[i].node.tabIndex = -1;
         places[i].node.focus({ preventScroll: true });
     });
@@ -204,8 +194,7 @@ export function createFlights({ moving, leave, arrive }) {
             halt();
             on = roams = false;
             root.classList.remove("flies", "roams");
-            questions.replaceChildren();
-            asked.classList.remove("said");
+            doors.replaceChildren();
             for (const { words } of places) if (words) words.style.opacity = "";
             if (here) places[here].node.scrollIntoView({ behavior: "instant" });
         },

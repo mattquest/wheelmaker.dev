@@ -23,7 +23,7 @@ const fill = async (page) => {
     await page.getByLabel("Email").fill("alex@example.com");
     await page.getByLabel("Message").fill("Hello, Matt!");
 };
-/** Asks a question from the menu, as someone would who knows where they are going. */
+/** Picks a place from the menu, as someone would who knows where they are going. */
 const visit = async (page, name) => {
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("navigation").getByRole("link", { name, exact: true }).click();
@@ -292,10 +292,10 @@ test("the interview plays with sound while the hall is quiet, and gives the page
     await expect.poll(() => hall(page)).toBe("running");
 });
 
-test("a window too small for the questions has a button for the interview under the first words", async ({ page }) => {
+test("a window too small for the doors has a button for the interview under the first words", async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 });
     await open(page, "/?window=40000");
-    await expect(page.locator("#questions")).toBeHidden();
+    await expect(page.locator("#places")).toBeHidden();
     await page.getByRole("link", { name: "Watch the interview" }).click();
     await expect.poll(() => speaks(ordinary(page))).toBe(true);
 });
@@ -375,7 +375,7 @@ for (const [device, viewport] of Object.entries({
         await page.setViewportSize(viewport);
         const errors = watch(page);
         await open(page);
-        for (const [link, heading] of [["Contact", "Write to me"], ["The interview", "I say no."], ["Experience", "I was a founder first"], ["The work", "The work"], ["The window", "How the window works"], ["Matt Rademacher", "Matt Rademacher"]]) {
+        for (const [link, heading] of [["Contact", "Write to me"], ["Experience", "I was a founder first"], ["The work", "The work"], ["The window", "How the window works"], ["Matt Rademacher", "Matt Rademacher"]]) {
             await visit(page, link);
             await expect.poll(() => uncovered(page.getByRole("heading", { name: heading, exact: true })), { message: link }).toBe(true);
         }
@@ -532,35 +532,47 @@ const flick = (page, way) => page.evaluate(async (way) => {
     }
 }, way);
 
-test("the doors lead through the interview, and from there to the facts", async ({ page }) => {
+test("the interview is the first door in the opening, and the others lead through the page", async ({ page }) => {
     await open(page);
-    const doors = page.getByRole("group", { name: "Where to next" }).getByRole("button"), area = page.getByText("The interview", { exact: true }).and(page.locator(".area"));
-    await expect(doors).toHaveText(["“So what do you actually do?”", "The work"]);          // nobody has to sit through the jokes
-    for (const [door, heading, funny] of [["“So what do you actually do?”", "I say no.", 1], ["“And when it’s good?”", "I say nothing.", 1], ["“Is that a job?”", "Full time.", 1], ["The work", "The work", 0], ["Experience", "I was a founder first", 0], ["The window", "How the window works", 0], ["Contact", "Write to me", 0]]) {
+    const doors = page.getByRole("group", { name: "Where to next" }).getByRole("button"), interview = page.getByRole("link", { name: "Watch the interview" });
+    await expect(interview).toBeVisible();
+    await expect(doors).toHaveText(["The work"]);
+    for (const [door, heading] of [["The work", "The work"], ["Experience", "I was a founder first"], ["The window", "How the window works"], ["Contact", "Write to me"]]) {
         await expect(doors.first()).toHaveText(door);
         await doors.first().click();
         await landed(page);
         await expect.poll(() => uncovered(page.getByRole("heading", { name: heading, exact: true })), { message: door }).toBe(true);
-        await expect(area).toHaveCSS("opacity", String(funny));
+        await expect(interview).toBeHidden();
     }
     await page.goBack();
     await expect.poll(() => place(page)).toBe("window");
 });
 
+test("the menu opens the interview from anywhere, and closing it leads back there", async ({ page }) => {
+    await open(page);
+    await visit(page, "Experience");
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "The interview" }).click();
+    await expect.poll(() => speaks(ordinary(page))).toBe(true);
+    await expect(page.getByRole("navigation")).toBeHidden();
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect.poll(() => uncovered(page.getByRole("heading", { name: "I was a founder first" }))).toBe(true);
+});
+
 test("one flick, one notch or one key goes one place on", async ({ page }) => {
     await open(page);
     await flick(page, 1);
-    await expect.poll(() => place(page)).toBe("no");
+    await expect.poll(() => place(page)).toBe("work");
     await page.mouse.move(700, 300);
     await page.waitForTimeout(700);
     await page.mouse.wheel(0, 100);
-    await expect.poll(() => place(page)).toBe("nothing");
+    await expect.poll(() => place(page)).toBe("founder");
     await page.waitForTimeout(700);
     await page.keyboard.press("Space");
-    await expect.poll(() => place(page)).toBe("full-time");
+    await expect.poll(() => place(page)).toBe("window");
     await page.waitForTimeout(400);
     await flick(page, -1);
-    await expect.poll(() => place(page)).toBe("nothing");
+    await expect.poll(() => place(page)).toBe("founder");
     await page.keyboard.press("End");
     await expect.poll(() => place(page)).toBe("contact");
 });
@@ -575,7 +587,7 @@ test("a swipe goes to the next place, also when it starts on the wheel", async (
         await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     };
     await swipe(250, 60);
-    await expect.poll(() => place(page)).toBe("no");
+    await expect.poll(() => place(page)).toBe("work");
     await swipe(300, 600);
     await expect.poll(() => place(page)).toBe("top");
     await context.close();
@@ -593,4 +605,12 @@ test("an address that leads nowhere says so and leads home", async ({ page }) =>
     expect(response.status()).toBe(404);
     await page.getByRole("link", { name: "Go to Matt Rademacher’s page" }).click();
     await expect(page.getByRole("heading", { name: "Matt Rademacher" })).toBeVisible();
+});
+
+test("search engines may list the page under one address, but not the one for missing pages", async ({ page }) => {
+    await page.goto("/?window=40000");
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://wheelmaker.dev/");
+    await page.goto("/no-such-page");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
 });

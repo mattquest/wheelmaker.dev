@@ -1,9 +1,9 @@
 // Draws the hall and its window. Owns every WebGL object; knows nothing about the page.
-import { SCREEN, linked, program, target } from "./gl.js?v=14";
-import { FLOATS, PANE_ATTRIBUTES, PANE_FRAGMENT, PANE_VERTEX, pack } from "./glass.js?v=14";
-import { AROUND, PIECE } from "./flight.js?v=14";
-import { DESK, buildHall } from "./hall.js?v=14";
-import { SPAN, shaders } from "./shaders.js?v=14";
+import { SCREEN, linked, program, target } from "./gl.js?v=15";
+import { FLOATS, PANE_ATTRIBUTES, PANE_FRAGMENT, PANE_VERTEX, pack } from "./glass.js?v=15";
+import { AROUND, PIECE } from "./flight.js?v=15";
+import { DESK, buildHall } from "./hall.js?v=15";
+import { SPAN, shaders } from "./shaders.js?v=15";
 
 const TABLE_W = 512, TABLE_H = 256, SHADOW = 2048, STONE_MAP = 1024, BAKE_W = 512, MOTES = 700;
 
