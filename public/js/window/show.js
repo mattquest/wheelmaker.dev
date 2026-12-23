@@ -1,7 +1,7 @@
 // Plays one window from the first rough lump to full daylight, takes it apart and back together as its story is told,
 // and lights it up when it is asked a sum. What it shows is the real training run: time never gets ahead of the learning.
-import { HOLDS, createFlight, stepAt, timeOf } from "./flight.js?v=17";
-import { reader } from "./network.js?v=17";
+import { HOLDS, createFlight, stepAt, timeOf } from "./flight.js?v=18";
+import { reader } from "./network.js?v=18";
 
 const NEURONS = 384;
 const SPEED = 7;                             // how much faster than life the lesson may run to catch up with the reader
