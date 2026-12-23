@@ -1,5 +1,5 @@
 // The stone hall, in meters. The nave runs along z; the window wall stands at z = 0 and the viewer looks toward it.
-import { carveMuse } from "./muse.js?v=16";
+import { carveMuse } from "./muse.js?v=17";
 
 const COMMON = {
     half: 6.4, bay: 7, bays: 6, vaulted: 5,       // half the nave's width, one bay, how many, how many have a vault
@@ -15,7 +15,7 @@ const WIDE = [{ x: -5.06, z: 8.25, many: 5, stand: 0.72, power: 0.15, low: 0.6 }
 const TALL = [{ x: -3.0, z: 1.72, many: 5, power: 0.16, low: 0 }, { x: -1.0, z: 1.70, many: 3, power: 0.16, low: 0 }, { x: 1.1, z: 1.70, many: 7, power: 0.16, low: 0.6 }, { x: 3.1, z: 1.72, many: 4, power: 0.16, low: 0 }];
 // Where the one who is interviewed sits: at a stone desk on the floor below the wheel, small and off to one side. `top` is how high the desk is.
 // On a tall screen the wheel hangs too high to be seen from down there, so for the interview the desk stands up in a gallery instead.
-const NAVE = { x: 1.2, z: 2.9, top: 0.72 }, FOOT = { x: 2.3, z: 2.9, top: 0.72 }, GALLERY = { x: 0, z: 11.4, top: 5 };
+const NAVE = { x: 1.2, z: 2.9, top: 0.72 }, FOOT = { x: 0, z: 2.9, top: 0.72 }, GALLERY = { x: 0, z: 11.4, top: 5 };
 // Where on the ledge the little carved guest stands: clear of the candles, and never behind the one who is interviewed.
 const MUSE = { wide: -2.95, tall: -2 };
 /** On a wide screen the wheel stands low and close. On a tall one it hangs high, so words fit on the wall beneath it. `below` is how much of the beams is left for someone looking down through them, and `fill` how much soft light the paving gets. */
