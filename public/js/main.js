@@ -1,8 +1,8 @@
 // The page: what the network is up to, asking it sums, turning the wheel, and the contact form.
-import { createFlights } from "./flights.js?v=17";
-import { MONTHS } from "./window/network.js?v=17";
-import { createSound } from "./window/sound.js?v=17";
-import { createStage } from "./window/stage.js?v=17";
+import { createFlights } from "./flights.js?v=18";
+import { MONTHS } from "./window/network.js?v=18";
+import { createSound } from "./window/sound.js?v=18";
+import { createStage } from "./window/stage.js?v=18";
 
 const $ = (selector) => document.querySelector(selector), root = document.documentElement;
 const MONTH = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
@@ -111,10 +111,9 @@ function listen({ place, show, day, turned }) {
     atTop = top;
 }
 
-/* Sound is on unless this visitor has turned it off, now or on an earlier visit. */
-const remember = (on) => { try { on ? localStorage.removeItem("sound") : localStorage.setItem("sound", "off"); } catch { /* private browsing: it is asked again next time */ } };
-let loud = true;
-try { loud = localStorage.getItem("sound") !== "off"; } catch { /* as above */ }
+/* The page opens silent. The switch turns the sound on, and so does asking for the interview, unless this visitor has turned it off, now or on an earlier visit. */
+let loud = false, refused = false;
+try { refused = localStorage.getItem("sound") === "off"; } catch { /* private browsing: it is asked again next time */ }
 
 const film = $("#film"), player = film.querySelector("video"), cutout = $("#cutout"), aloud = $("#aloud"), pause = $("#pause"), spoken = $("#spoken");
 let video = player;                                 // the one that plays: in a frame of its own, or in the hall
@@ -123,20 +122,15 @@ function hum() {
     const on = loud && Boolean(stage) && !film.open;
     if (on !== sound.playing) on ? sound.start() : sound.stop();
 }
-$("#sound").ariaPressed = String(loud);
-$("#sound").addEventListener("click", ({ currentTarget }) => {
-    remember(loud = !loud);
-    currentTarget.ariaPressed = String(loud);
-    hum();
-});
-// No browser lets a page make a sound before the visitor has clicked, tapped or pressed a key. The first time they do, it starts.
-const GESTURES = ["pointerup", "keydown"];
-function wake() {
-    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;      // Escape, for one, does not count
-    for (const type of GESTURES) removeEventListener(type, wake);
+function setSound(on) {
+    $("#sound").ariaPressed = String(loud = on);
     hum();
 }
-for (const type of GESTURES) addEventListener(type, wake);
+$("#sound").addEventListener("click", () => {
+    setSound(!loud);
+    refused = !loud;
+    try { refused ? localStorage.setItem("sound", "off") : localStorage.removeItem("sound"); } catch { /* as above */ }
+});
 
 /* ---------------- The interview ---------------- */
 
@@ -175,7 +169,7 @@ function watch() {
         stage.interview(true);
     }
     film.showModal();
-    if (sound.playing) hum();
+    setSound(!refused);                             // the hall joins in once the interview is over
     play();
 }
 // Without this script, or in a browser too old for it, the link opens the film itself.
@@ -189,7 +183,8 @@ if (film.showModal) {
     // Someone who is about to ask should not have to wait for it.
     for (const node of [$("#watch"), $(".guest")]) node.addEventListener("pointerenter", () => { if (stage?.hosts && cutout.preload === "none") { cutout.preload = "auto"; cutout.load(); } });
 }
-const stop = () => (video.paused ? play() : video.pause());
+/** Stops them, or lets them go on. While the film is still loading a tap stops nothing: whoever is impatient wants to hear them. */
+const stop = () => (video.paused ? play() : video.currentTime && video.pause());
 aloud.addEventListener("click", play);
 pause.addEventListener("click", stop);
 for (const one of [player, cutout]) one.addEventListener("playing", () => { aloud.hidden = true; pause.hidden = false; });       // or started with its own controls
@@ -539,7 +534,7 @@ function flat() {
     say(progress, "This wheel is a small neural network that learned to add months.");
     arrive();
     for (const { node } of blocks) node.classList.remove("cut", "gone");
-    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=17", onload: () => flights.stop() }));
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=18", onload: () => flights.stop() }));
 }
 const fonts = Promise.all([document.fonts.load('108px "Manufacturing Consent"'), document.fonts.load("18px Texturina")]).catch(() => {});
 if (!matchMedia("(forced-colors: active)").matches) flights.start();

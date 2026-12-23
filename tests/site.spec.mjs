@@ -215,19 +215,24 @@ const listen = (page) => page.addInitScript(() => {
 });
 const hall = (page) => page.evaluate(() => window.heard?.state ?? "none");
 
-test("the hall sounds from the first click on, until it is turned off, and stays off on the next visit", async ({ page }) => {
+test("the page opens silent, its switch turns the hall on and off, and the interview does not turn it on again for someone who has turned it off", async ({ page }) => {
     await listen(page);
     await open(page, "/?window=40000");
     const sound = page.getByRole("button", { name: "Sound" }), menu = page.getByRole("button", { name: "Menu" });
-    expect(await hall(page)).toBe("none");
     await menu.click();
+    await expect(sound).toHaveAttribute("aria-pressed", "false");
+    expect(await hall(page)).toBe("none");
+    await sound.click();
     await expect(sound).toHaveAttribute("aria-pressed", "true");
     await expect.poll(() => hall(page)).toBe("running");
     await sound.click();
     await expect(sound).toHaveAttribute("aria-pressed", "false");
     await expect.poll(() => hall(page)).toBe("suspended");
 
-    await page.reload();
+    await page.reload();                            // on the next visit as well
+    await page.getByRole("link", { name: "Watch the interview" }).click();
+    await expect.poll(() => speaks(ordinary(page))).toBe(true);
+    await page.getByRole("button", { name: "Close" }).click();
     await menu.click();
     await expect(sound).toHaveAttribute("aria-pressed", "false");
     expect(await hall(page)).toBe("none");
@@ -278,7 +283,36 @@ test("where the film for the hall cannot be played, the ordinary one is", async 
     await expect(page.locator("html")).not.toHaveClass(/filming/);
 });
 
-test("the interview plays with sound while the hall is quiet, and gives the page back when it is closed", async ({ page }) => {
+test("quick or impatient taps do not stop the interview before it has begun", async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage(), touch = await context.newCDPSession(page), film = inHall(page);
+    let arrive;
+    const loaded = new Promise((done) => (arrive = done));
+    await page.route("**/cutout.{mp4,webm}", async (route) => { await loaded; await route.continue(); });
+    await open(page, "/?window=40000");
+    await move(page);
+    await page.evaluate(() => { window.taps = 0; addEventListener("click", () => window.taps++, true); });
+    const { x, y, width, height } = await page.getByRole("link", { name: "Watch the interview" }).boundingBox();
+    const tap = async () => {
+        await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x + width / 3, y: y + height / 2 }] });
+        await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    const goesOn = async (taps) => {
+        await expect.poll(() => page.evaluate(() => window.taps)).toBe(taps);
+        expect(await film.evaluate((v) => v.paused)).toBe(false);
+    };
+    await tap();
+    await tap();                                    // Pause and Close have come up under the finger by now
+    await goesOn(2);
+    await page.waitForTimeout(1000);
+    await tap();
+    await goesOn(3);
+    arrive();
+    await expect.poll(() => speaks(film)).toBe(true);
+    await context.close();
+});
+
+test("the interview plays with sound while the hall is quiet, turns the sound on, and gives the page back when it is closed", async ({ page }) => {
     await listen(page);
     await open(page, "/?window=40000");
     const video = ordinary(page), playing = () => speaks(video);
@@ -290,6 +324,8 @@ test("the interview plays with sound while the hall is quiet, and gives the page
     await expect(video).toBeHidden();
     expect(await video.evaluate((v) => v.paused)).toBe(true);
     await expect.poll(() => hall(page)).toBe("running");
+    await page.getByRole("button", { name: "Menu" }).click();
+    await expect(page.getByRole("button", { name: "Sound" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("a window too small for the doors has a button for the interview under the first words", async ({ page }) => {

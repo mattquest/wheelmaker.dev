@@ -1,10 +1,10 @@
 // The canvas in the page: sizes it, keeps it in step with the scroll, and draws one frame after another.
-import { hallFor } from "./hall.js?v=17";
-import { createScene } from "./scene.js?v=17";
-import { createGilding } from "./gild.js?v=17";
-import { createShow } from "./show.js?v=17";
-import { createGuest } from "./guest.js?v=17";
-import { camera, createTour } from "./tour.js?v=17";
+import { hallFor } from "./hall.js?v=18";
+import { createScene } from "./scene.js?v=18";
+import { createGilding } from "./gild.js?v=18";
+import { createShow } from "./show.js?v=18";
+import { createGuest } from "./guest.js?v=18";
+import { camera, createTour } from "./tour.js?v=18";
 
 const NAMES = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
 const SPARE = 0.25;            // spare canvas above and below the screen, so a fast fling never shows its edge
@@ -165,7 +165,7 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
     }
     /** Starts the script that trains the networks. It is kept on, so that another window needs nothing more from the server. */
     function hire() {
-        const hand = new Worker(new URL("./worker.js?v=17", import.meta.url), { type: "module" });
+        const hand = new Worker(new URL("./worker.js?v=18", import.meta.url), { type: "module" });
         hand.onmessage = ({ data }) => {
             heard.push(data);
             if (!swapping) show?.hear(data);

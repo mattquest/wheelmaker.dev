@@ -1,7 +1,7 @@
 // Everything that draws the hall. One picture of the window (uWin) lights all of it: glass, shafts, floor and stone.
-import { HEAD, NOISE } from "./gl.js?v=17";
-import { DESK, STONE, hallField } from "./hall.js?v=17";
-import { PANE } from "./glass.js?v=17";
+import { HEAD, NOISE } from "./gl.js?v=18";
+import { DESK, STONE, hallField } from "./hall.js?v=18";
+import { PANE } from "./glass.js?v=18";
 
 export const SPAN = 1.02;                  // the window picture reaches this far, in window radii
 const PAVING = 1.12;                       // side of a paving stone, in meters

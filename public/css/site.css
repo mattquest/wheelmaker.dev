@@ -226,7 +226,8 @@ footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
 section:focus { outline: none; }
 
 /* ---- The interview ---- */
-#film { width: min(1280px, 100vw - 24px, (100vh - 120px) * 16 / 9); width: min(1280px, 100vw - 24px, (100dvh - 120px) * 16 / 9); max-width: none; max-height: none; padding: 0; background: none; border: 0; color: var(--text); overflow: visible; }
+#film { width: min(1280px, 100vw - 24px, (100vh - 120px) * 16 / 9); width: min(1280px, 100vw - 24px, (100dvh - 120px) * 16 / 9); max-width: none; max-height: none; padding: 0; background: none; border: 0; color: var(--text); overflow: visible; animation: settle 0.6s; }
+@keyframes settle { from, to { pointer-events: none; } }       /* the second of two quick taps is not meant for the buttons that have come up under it */
 #film::backdrop { background: #0b0a0ce6; }
 #film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
 #film .actions { margin-top: 14px; justify-content: flex-end; }
