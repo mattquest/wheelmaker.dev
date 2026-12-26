@@ -240,6 +240,30 @@
             color: #46423d;
         }
 
+        .ventures {
+            display: grid;
+            gap: 2pt;
+            margin: 0;
+            font-size: 8.15pt;
+            line-height: 1.44;
+            color: #46423d;
+        }
+
+        .ventures > div {
+            display: flex;
+            gap: 8pt;
+        }
+
+        .ventures dt { white-space: nowrap; }
+
+        .ventures dt strong {
+            font-weight: 600;
+            color: #11100f;
+            margin-right: 3pt;
+        }
+
+        .ventures dd { margin: 0; }
+
         .bottom-block a {
             color: #151412;
             text-decoration: none;
@@ -361,7 +385,20 @@
         <footer class="bottom-band">
             <div class="bottom-block">
                 <h3>Independent Ventures</h3>
-                <p><strong>Wheelmaker, LLC</strong> (engineering studio) · <a href="https://www.roenwood.com"><strong>ROENWOOD</strong></a> (commercial &amp; residential construction) · <strong>Automated trading</strong> (stock trading agent of my own design).</p>
+                <dl class="ventures">
+                    <div>
+                        <dt><strong>Wheelmaker, LLC</strong> <a href="https://wheelmaker.dev">wheelmaker.dev</a></dt>
+                        <dd>Engineering studio</dd>
+                    </div>
+                    <div>
+                        <dt><strong>ROENWOOD</strong> <a href="https://www.roenwood.com">roenwood.com</a></dt>
+                        <dd>Commercial &amp; residential construction</dd>
+                    </div>
+                    <div>
+                        <dt><strong>Underlight</strong> <a href="https://underlight.wheelmaker.dev">underlight.wheelmaker.dev</a></dt>
+                        <dd>Automated trading platform</dd>
+                    </div>
+                </dl>
             </div>
             <div class="bottom-block">
                 <h3>Education</h3>
