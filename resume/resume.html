@@ -213,11 +213,8 @@
             color: #11100f;
         }
 
-        /* ---- Bottom Band (Ventures + Education) ---- */
+        /* ---- Bottom Band (Ventures) ---- */
         .bottom-band {
-            display: grid;
-            grid-template-columns: 1.35fr 0.65fr;
-            gap: 16pt;
             padding-top: 7.5pt;
             border-top: 0.75pt solid #ded9d0;
             margin-top: 8pt;
@@ -241,17 +238,12 @@
         }
 
         .ventures {
-            display: grid;
-            gap: 2pt;
+            display: flex;
+            justify-content: space-between;
             margin: 0;
             font-size: 8.15pt;
             line-height: 1.44;
             color: #46423d;
-        }
-
-        .ventures > div {
-            display: flex;
-            gap: 8pt;
         }
 
         .ventures dt { white-space: nowrap; }
@@ -399,10 +391,6 @@
                         <dd>Automated trading platform</dd>
                     </div>
                 </dl>
-            </div>
-            <div class="bottom-block">
-                <h3>Education</h3>
-                <p><strong>A.S., Computer Networking Systems</strong><br>ITT Technical Institute</p>
             </div>
         </footer>
     </div>
