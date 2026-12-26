@@ -1,8 +1,8 @@
 // The page: what the network is up to, asking it sums, turning the wheel, and the contact form.
-import { createFlights } from "./flights.js?v=18";
-import { MONTHS } from "./window/network.js?v=18";
-import { createSound } from "./window/sound.js?v=18";
-import { createStage } from "./window/stage.js?v=18";
+import { createFlights } from "./flights.js?v=19";
+import { MONTHS } from "./window/network.js?v=19";
+import { createSound } from "./window/sound.js?v=19";
+import { createStage } from "./window/stage.js?v=19";
 
 const $ = (selector) => document.querySelector(selector), root = document.documentElement;
 const MONTH = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
@@ -111,9 +111,9 @@ function listen({ place, show, day, turned }) {
     atTop = top;
 }
 
-/* The page opens silent. The switch turns the sound on, and so does asking for the interview, unless this visitor has turned it off, now or on an earlier visit. */
-let loud = false, refused = false;
-try { refused = localStorage.getItem("sound") === "off"; } catch { /* private browsing: it is asked again next time */ }
+/* The page opens silent. The hall sounds only for someone who has turned its switch on, and then for as long as this browser session lasts. The interview is always heard, and leaves the switch as it was. */
+let loud = false;
+try { loud = sessionStorage.getItem("sound") === "on"; } catch { /* nothing may be kept: the switch lasts until the next reload */ }
 
 const film = $("#film"), player = film.querySelector("video"), cutout = $("#cutout"), aloud = $("#aloud"), pause = $("#pause"), spoken = $("#spoken");
 let video = player;                                 // the one that plays: in a frame of its own, or in the hall
@@ -122,14 +122,12 @@ function hum() {
     const on = loud && Boolean(stage) && !film.open;
     if (on !== sound.playing) on ? sound.start() : sound.stop();
 }
-function setSound(on) {
-    $("#sound").ariaPressed = String(loud = on);
+const speaker = $("#sound");
+speaker.ariaPressed = String(loud);
+speaker.addEventListener("click", () => {
+    speaker.ariaPressed = String(loud = !loud);
+    try { sessionStorage.setItem("sound", loud ? "on" : "off"); } catch { /* as above */ }
     hum();
-}
-$("#sound").addEventListener("click", () => {
-    setSound(!loud);
-    refused = !loud;
-    try { refused ? localStorage.setItem("sound", "off") : localStorage.removeItem("sound"); } catch { /* as above */ }
 });
 
 /* ---------------- The interview ---------------- */
@@ -169,7 +167,7 @@ function watch() {
         stage.interview(true);
     }
     film.showModal();
-    setSound(!refused);                             // the hall joins in once the interview is over
+    hum();                                          // the hall is quiet until the interview is over
     play();
 }
 // Without this script, or in a browser too old for it, the link opens the film itself.
@@ -205,7 +203,7 @@ film.addEventListener("close", () => {
     if (!stage) root.classList.remove("filming");       // in the hall the words come back when the viewer does
     spoken.textContent = "";
     if (location.hash === "#interview") history.replaceState(null, "", location.pathname + location.search);
-    if (!navigator.userActivation || navigator.userActivation.hasBeenActive) hum();
+    hum();
 });
 // The hall shows what is said in letters of its own: questions in quotation marks.
 const lines = cutout.querySelector("track").track;
@@ -534,7 +532,7 @@ function flat() {
     say(progress, "This wheel is a small neural network that learned to add months.");
     arrive();
     for (const { node } of blocks) node.classList.remove("cut", "gone");
-    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=18", onload: () => flights.stop() }));
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=19", onload: () => flights.stop() }));
 }
 const fonts = Promise.all([document.fonts.load('108px "Manufacturing Consent"'), document.fonts.load("18px Texturina")]).catch(() => {});
 if (!matchMedia("(forced-colors: active)").matches) flights.start();
@@ -542,6 +540,7 @@ stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ hos
 if (stage) {
     report({});
     setMotion(moving);
+    hum();
     const asked = Number(new URLSearchParams(location.search).get("window"));
     grow(Number.isInteger(asked) && asked > 0 && asked < 1e6 ? asked : fresh());
     candles();                                      // some browsers put a half-written letter back after a reload

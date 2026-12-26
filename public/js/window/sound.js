@@ -125,12 +125,12 @@ export function createSound() {
         // One rate everywhere: a studio's 96 kHz doubles the work, a headset's 16 kHz dulls the glass.
         ac = new AudioContext({ latencyHint: "playback", sampleRate: 48000 });
         document.addEventListener("visibilitychange", () => { if (playing) follow(); });
-        // After a phone call, only a touch brings the sound back.
-        addEventListener("pointerup", () => { if (playing && ac.state !== "running") follow(); });
+        // Browsers hold sound back until the page is first touched, and again after a phone call.
+        for (const touch of ["pointerup", "keydown"]) addEventListener(touch, () => { if (playing && ac.state !== "running") follow(); });
     }
 
     function make() {
-        worker = new Worker(new URL("./sound-worker.js?v=18", import.meta.url), { type: "module" });
+        worker = new Worker(new URL("./sound-worker.js?v=19", import.meta.url), { type: "module" });
         worker.onmessage = ({ data }) => {
             worker.terminate();
             const sounds = {};
@@ -148,7 +148,7 @@ export function createSound() {
     return {
         /** What the visitor last asked for. */
         get playing() { return playing; },
-        /** Only inside a click: browsers insist. */
+        /** Outside a click it may have to wait for the next one. */
         start() {
             playing = true;
             try {
