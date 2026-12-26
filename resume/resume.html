@@ -213,11 +213,8 @@
             color: #11100f;
         }
 
-        /* ---- Bottom Band (Ventures + Education) ---- */
+        /* ---- Bottom Band (Ventures) ---- */
         .bottom-band {
-            display: grid;
-            grid-template-columns: 1.35fr 0.65fr;
-            gap: 16pt;
             padding-top: 7.5pt;
             border-top: 0.75pt solid #ded9d0;
             margin-top: 8pt;
@@ -239,6 +236,25 @@
             line-height: 1.44;
             color: #46423d;
         }
+
+        .ventures {
+            display: flex;
+            justify-content: space-between;
+            margin: 0;
+            font-size: 8.15pt;
+            line-height: 1.44;
+            color: #46423d;
+        }
+
+        .ventures dt { white-space: nowrap; }
+
+        .ventures dt strong {
+            font-weight: 600;
+            color: #11100f;
+            margin-right: 3pt;
+        }
+
+        .ventures dd { margin: 0; }
 
         .bottom-block a {
             color: #151412;
@@ -361,11 +377,20 @@
         <footer class="bottom-band">
             <div class="bottom-block">
                 <h3>Independent Ventures</h3>
-                <p><strong>Wheelmaker, LLC</strong> (engineering studio) · <a href="https://www.roenwood.com"><strong>ROENWOOD</strong></a> (commercial &amp; residential construction) · <strong>Automated trading</strong> (stock trading agent of my own design).</p>
-            </div>
-            <div class="bottom-block">
-                <h3>Education</h3>
-                <p><strong>A.S., Computer Networking Systems</strong><br>ITT Technical Institute</p>
+                <dl class="ventures">
+                    <div>
+                        <dt><strong>Wheelmaker, LLC</strong> <a href="https://wheelmaker.dev">wheelmaker.dev</a></dt>
+                        <dd>Engineering studio</dd>
+                    </div>
+                    <div>
+                        <dt><strong>ROENWOOD</strong> <a href="https://www.roenwood.com">roenwood.com</a></dt>
+                        <dd>Commercial &amp; residential construction</dd>
+                    </div>
+                    <div>
+                        <dt><strong>Underlight</strong> <a href="https://underlight.wheelmaker.dev">underlight.wheelmaker.dev</a></dt>
+                        <dd>Automated trading platform</dd>
+                    </div>
+                </dl>
             </div>
         </footer>
     </div>
