@@ -1,12 +1,12 @@
 // Everything that draws the hall. One picture of the window (uWin) lights all of it: glass, beams, stone and water.
-import { HEAD, NOISE } from "./gl.js?v=21";
-import { DEEP } from "./carving.js?v=21";
-import { WAVES } from "./waves.js?v=21";
-import { RINGS as CIRCLES } from "./sparks.js?v=21";
-import { HALL, STONE, hallField } from "./hall.js?v=21";
-import { DESK, stuffs } from "./desk.js?v=21";
-import { SPAN, WHEEL } from "./glass.js?v=21";
-import { RINGS } from "./design.js?v=21";
+import { HEAD, NOISE } from "./gl.js?v=22";
+import { DEEP } from "./carving.js?v=22";
+import { WAVES } from "./waves.js?v=22";
+import { RINGS as CIRCLES } from "./sparks.js?v=22";
+import { HALL, STONE, hallField } from "./hall.js?v=22";
+import { DESK, stuffs } from "./desk.js?v=22";
+import { SPAN, WHEEL } from "./glass.js?v=22";
+import { RINGS } from "./design.js?v=22";
 
 const n = (x) => x.toFixed(4);
 /** The iron stands this far in front of the glass at most, in window radii, and its face lies at this z. */

@@ -1,12 +1,12 @@
 // The water in the hall. Every wave on it runs as fast as a real one of its length, and dies down as a real one does: ripples are gone within seconds, while a long swell goes to
 // and fro between the walls for minutes. Even then the air that moves through a hall this size never lets the water lie quite still.
-import { random } from "./network.js?v=21";
+import { random } from "./network.js?v=22";
 
 export const WAVES = 20;
 const LONG = 3.4, SHORT = 0.10;              // from the longest to the shortest, in meters
 const DEEP = 0.45;                           // how deep the water is
 const G = 9.81, SKIN = 7.3e-5, THICK = 1e-6;  // what pulls a wave flat: gravity, and the surface's own tension. And how thick the liquid is
-const STIRRED = 0.0025, AIR = 0.00060;       // how steep each wave is once the water has been stirred up, and how steep the air alone keeps the long ones
+const STIRRED = 0.0025, AIR = 0.00080;       // how steep each wave is once the water has been stirred up, and how steep the air alone keeps the long ones
 
 export function createWaves(seed) {
     const next = random(seed ^ 0x3A7E12), waves = Array.from({ length: WAVES }, (_, i) => {

@@ -1,6 +1,6 @@
 // The stone hall, in meters. The nave runs along z; the window wall stands at z = 0 and the viewer looks toward it. Its floor is black stone under a skin of water.
-import { DESK, buildDesk } from "./desk.js?v=21";
-import { carveMuse } from "./muse.js?v=21";
+import { DESK, buildDesk } from "./desk.js?v=22";
+import { carveMuse } from "./muse.js?v=22";
 
 export const HALL = {
     half: 8.2, bay: 7, bays: 6, vaulted: 5,       // half the nave's width, one bay, how many, how many have a vault

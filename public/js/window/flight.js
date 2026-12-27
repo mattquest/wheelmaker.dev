@@ -1,7 +1,7 @@
 // The glass before it is a window. Every neuron starts as a rough lump that hangs somewhere in the hall, from right before the viewer to the wall at the end of it.
 // Its outline is drawn from its own twelve numbers. Most go dark and crumble while the network learns; the ones it keeps fly home and become a field of the wheel.
-import { HALL } from "./hall.js?v=21";
-import { MONTHS, random } from "./network.js?v=21";
+import { HALL } from "./hall.js?v=22";
+import { MONTHS, random } from "./network.js?v=22";
 
 export const PIECE = 24, AROUND = 64;       // numbers per piece, and points round each outline
 const LUMP = 0.1375;                         // how far a raw lump reaches from its middle, in window radii, before its own size

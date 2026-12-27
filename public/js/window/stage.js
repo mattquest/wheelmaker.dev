@@ -1,12 +1,12 @@
 // The canvas in the page: sizes it, keeps it in step with the scroll, and draws one frame after another.
-import { HALL } from "./hall.js?v=21";
-import { createScene } from "./scene.js?v=21";
-import { createShow } from "./show.js?v=21";
-import { carve, inscribe } from "./carving.js?v=21";
-import { createGuest } from "./guest.js?v=21";
-import { cutStones } from "./stones.js?v=21";
-import { camera, createTour } from "./tour.js?v=21";
-import { createWaves } from "./waves.js?v=21";
+import { HALL } from "./hall.js?v=22";
+import { createScene } from "./scene.js?v=22";
+import { createShow } from "./show.js?v=22";
+import { carve, inscribe } from "./carving.js?v=22";
+import { createGuest } from "./guest.js?v=22";
+import { cutStones } from "./stones.js?v=22";
+import { camera, createTour } from "./tour.js?v=22";
+import { createWaves } from "./waves.js?v=22";
 
 const NAMES = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
 const SPARE = 0.25;            // spare canvas above and below the screen, so a fast fling never shows its edge
@@ -23,7 +23,7 @@ const DOLLY = 2.6;             // meters that the viewer comes closer while the 
 const LINGER = 0.015;          // seconds that light lingers in a flight: a wheel full of colors that goes by so fast would flicker
 const MONTH = Math.PI / 6;     // radians between two months. The colors never run further than that: any further, and the wheel would turn grey
 const REST = 25_000;           // milliseconds without anyone touching the page until the one at the desk holds still
-const SLOW = 30;               // milliseconds between two pictures when nothing moves but the water, the haze and the flames
+const SLOW = [30, 48];         // milliseconds between two pictures when nothing moves but the water, the haze and the flames, and then when nobody has touched the page for so long
 // The candles on the water: where each group floats before the window, how many there are, how far apart, and how low it burns before its line of the letter is written.
 const CANDLES = [{ many: 6, wide: 0.50, low: 0.55 }, { many: 5, wide: 0.42, low: 0 }, { many: 6, wide: 0.46, low: 0.40 }, { many: 4, wide: 0.34, low: 0 }];
 const AFLOAT = { wide: [[-3.0, 7.0], [2.7, 8.6], [-1.7, 10.8], [1.2, 13.2]], tall: [[-3.3, 4.6], [2.9, 5.4], [-1.5, 6.6], [1.4, 7.6]] };
@@ -207,7 +207,7 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
     }
     /** Starts the script that trains the networks. It is kept on, so that another window needs nothing more from the server. */
     function hire() {
-        const hand = new Worker(new URL("./worker.js?v=21", import.meta.url), { type: "module" });
+        const hand = new Worker(new URL("./worker.js?v=22", import.meta.url), { type: "module" });
         hand.onmessage = ({ data }) => {
             heard.push(data);
             if (!swapping) show?.hear(data);
@@ -365,7 +365,7 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
         }
         const quiet = now - Math.max(quietSince, touched);
         guest.wait(still || page.tall || !show.over || quiet > REST || !spot.seat);
-        if (still ? !dirty && quiet > 400 : quiet > 2000 && now - drawn < SLOW) return;
+        if (still ? !dirty && quiet > 400 : quiet > 2000 && now - drawn < SLOW[Number(quiet > REST)]) return;
         if (!still && now - quietSince < 2000) adapt(gap);
 
         const left = heading - turned;

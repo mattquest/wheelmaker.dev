@@ -1,9 +1,9 @@
 // The page: what the network is up to, asking it sums, turning the wheel, and the contact form.
-import { createFlights } from "./flights.js?v=21";
-import { RINGS } from "./window/design.js?v=21";
-import { MONTHS } from "./window/network.js?v=21";
-import { createSound } from "./window/sound.js?v=21";
-import { createStage } from "./window/stage.js?v=21";
+import { createFlights } from "./flights.js?v=22";
+import { RINGS } from "./window/design.js?v=22";
+import { MONTHS } from "./window/network.js?v=22";
+import { createSound } from "./window/sound.js?v=22";
+import { createStage } from "./window/stage.js?v=22";
 
 const $ = (selector) => document.querySelector(selector), root = document.documentElement;
 const MONTH = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
@@ -534,7 +534,7 @@ function flat() {
     say(progress, "This wheel is a small neural network that learned to add months.");
     arrive();
     for (const { node } of blocks) node.classList.remove("cut", "gone");
-    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=21", onload: () => flights.stop() }));
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=22", onload: () => flights.stop() }));
 }
 const fonts = Promise.all([document.fonts.load("400 50px Newsreader"), document.fonts.load("50px Cinzel", "MATRDECH"), document.fonts.load("50px \"Instrument Sans\"")]).catch(() => {});
 if (!matchMedia("(forced-colors: active)").matches) flights.start();

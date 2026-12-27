@@ -1,5 +1,5 @@
 // Glitter in the air, and rings on the water. Every speck is thrown once, and the graphics card works out by itself where it has got to.
-import { random } from "./network.js?v=21";
+import { random } from "./network.js?v=22";
 
 export const SPARK = 12, RINGS = 12;         // numbers per speck, and how many rings there can be at a time
 const MOST = 4096;                           // specks at a time: after that, the oldest make room

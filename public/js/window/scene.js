@@ -1,13 +1,13 @@
 // Draws the hall and its window. Owns every WebGL object; knows nothing about the page.
-import { SCREEN, linked, program, target } from "./gl.js?v=21";
-import { SLAB_ATTRIBUTES, SLAB_FRAGMENT, SLAB_VERTEX, SPAN, WINDOW } from "./glass.js?v=21";
-import { SLAB } from "./design.js?v=21";
-import { LEADING } from "./carving.js?v=21";
-import { AROUND, PIECE } from "./flight.js?v=21";
-import { SPARK } from "./sparks.js?v=21";
-import { DESK, LAMP } from "./desk.js?v=21";
-import { HALL, buildHall } from "./hall.js?v=21";
-import { SHADERS as S } from "./shaders.js?v=21";
+import { SCREEN, linked, program, target } from "./gl.js?v=22";
+import { SLAB_ATTRIBUTES, SLAB_FRAGMENT, SLAB_VERTEX, SPAN, WINDOW } from "./glass.js?v=22";
+import { SLAB } from "./design.js?v=22";
+import { LEADING } from "./carving.js?v=22";
+import { AROUND, PIECE } from "./flight.js?v=22";
+import { SPARK } from "./sparks.js?v=22";
+import { DESK, LAMP } from "./desk.js?v=22";
+import { HALL, buildHall } from "./hall.js?v=22";
+import { SHADERS as S } from "./shaders.js?v=22";
 
 const TABLE_W = 512, TABLE_H = 256, SHADOW = [2048, 1024], KEY = 1024, BAKE_W = 512, MOTES = 700;
 const REACH = 6.5;                           // glass nearer than this many meters stays out of the blur while the lens is in focus on it
