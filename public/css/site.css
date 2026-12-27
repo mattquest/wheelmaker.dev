@@ -85,11 +85,15 @@ main { position: relative; }
 /* ---- Menu ---- */
 .skip { position: fixed; z-index: 10; top: 12px; left: 12px; padding: 10px 16px; background: var(--amber); color: var(--ink); transform: translateY(-300%); }
 .skip:focus { transform: none; }
-.menu {
+.menu, .home {
     position: fixed; z-index: 4; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); min-height: 46px; padding: 0 20px;
     background: var(--dark); border: 1px solid var(--line); border-radius: 3px; font-weight: 500; transition: background 0.5s, border-color 0.5s;
 }
-.menu:hover { color: var(--amber); }
+:is(.menu, .home):hover { color: var(--amber); }
+/* The way back to the start, in the other corner of every place but that one. */
+.home { right: auto; left: max(14px, env(safe-area-inset-left)); color: var(--text); line-height: 44px; text-decoration: none; transition: opacity 0.5s, visibility 0.5s; }
+.home::before { content: ""; display: inline-block; width: 0.55em; height: 0.72em; margin-right: 0.72em; background: var(--amber); clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+[data-here="top"] .home { opacity: 0; visibility: hidden; }
 #menu {
     inset: 0 0 auto auto; margin: max(68px, calc(env(safe-area-inset-top) + 54px)) max(14px, env(safe-area-inset-right)) 0 0; padding: 26px 34px 26px; min-width: 280px; color: var(--text);
     max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); overflow: auto; background: #0c0b0ff2; border: 1px solid var(--line); border-radius: 3px;
@@ -142,6 +146,15 @@ main { position: relative; }
 .gl .hero h1 ::selection { color: transparent; }
 @keyframes written { to { color: #e9dfd0; } }
 .hero p { text-shadow: var(--shade); }
+/* The words wait until the window is finished, or until someone wants to go on. Where no hall is built nobody has to wait: flat.css shows them, or the clock if no script has come at all. */
+@media screen and (prefers-reduced-motion: no-preference) {
+    .waits :is(.hero .words > :not(h1), .doors .btn, .menu) { opacity: 0; pointer-events: none; animation: greet 1s 15s forwards; }
+    .greets :is(.hero .words > :not(h1), .doors .btn, .menu) { animation: come var(--greet) backwards; }
+    .greets .hero .lead { animation-delay: calc(0.15 * var(--greet)); }
+    .greets :is(.doors .btn, .menu) { animation-delay: calc(0.3 * var(--greet)); }
+}
+@keyframes greet { to { opacity: 1; pointer-events: auto; } }
+@keyframes come { from { opacity: 0; } }
 .hero .lead { position: absolute; left: var(--side); bottom: 6.6vh; width: min(20.6em, 27vw); color: #e2d9cf; }
 .hero .status:not(:empty) { position: absolute; left: var(--side); bottom: calc(6.6vh + 10em); width: 20em; }
 .caption { position: absolute; left: var(--side); top: calc(0.5 * var(--crown) + 0.8 * var(--wall) + 1.4em); width: min(19.4em, 28vw - var(--side)); display: grid; gap: 0.45em; }
@@ -298,6 +311,8 @@ main, header { transition: opacity 0.5s; }
         :root { --glass: min(42vw, 25lvh); --below: calc(4.5lvh + 1.17 * var(--glass)); }
     }
     .menu, [data-here="top"] .menu { right: 6px; top: max(6px, env(safe-area-inset-top)); }
+    .home { left: 6px; top: max(6px, env(safe-area-inset-top)); text-transform: capitalize; }
+    .home span { display: none; }
     .btn { max-width: 100%; padding: 0.35em 1.4em; line-height: 1.2; white-space: normal; }       /* very large letters break over two lines */
     :is(.how, .dusk) .words { width: auto; max-width: 34em; min-width: 0; margin-inline: var(--side); }
     .how, .dusk { align-content: start; padding: calc(var(--below) + 26px) 0 78px; }
@@ -431,7 +446,7 @@ main, header { transition: opacity 0.5s; }
     h2 { font-size: 24pt; }
     h1, h2, h3 { break-after: avoid; }
     .stone { break-inside: avoid; }
-    .hall, .grip, .tag, .skip, .flight, .rise, .menu, #menu, .ask, .keep, .lesson, .caption, .btn, .doors, #contact-form, #film { display: none !important; }
+    .hall, .grip, .tag, .skip, .flight, .rise, .home, .menu, #menu, .ask, .keep, .lesson, .caption, .btn, .doors, #contact-form, #film { display: none !important; }
     .hero, .hero h1, .hero .lead, .floor, .how, .dusk, :is(.how, .dusk) .words, .stones, #work, #founder, #work dl, #work > .stone, #work dl .stone:nth-child(n), #founder .stone:nth-child(n) { display: block; position: static; width: auto; max-width: none; min-height: 0; margin: 0 0 12px; padding: 0; text-align: left; background: none; box-shadow: none; font-size: 11pt; }
     .hero h1 { font: 200 34pt/1 var(--serif); letter-spacing: normal; text-transform: none; transform: none; }
     .hero h1 span + span::before { content: none; }

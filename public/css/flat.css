@@ -3,6 +3,7 @@
    It stands where the opening of the moving hall has it, and as large. Its edges fade into the dark. */
 .flight, .rise, .ask, .keep, .lesson, .places, .caption .guess, .switches, .live { display: none; }
 .hero h1 { color: #e9dfd0; animation: none; }
+.waits :is(.hero .words > :not(h1), .doors .btn, .menu) { opacity: 1; pointer-events: auto; animation: none; }
 @media screen {
     .hero { --reach: min(36.6vh, 23.2vw); --hub: 62.2vh; overflow: hidden; }
     .hero::before {

@@ -136,7 +136,7 @@ void main(){vP=aPos+uMove;vN=aNormal;vUV=aSurface.xy;vStone=int(aSurface.z);vOwn
  vGlow=mix(vec3(1.,.98,.95)*dot(vGlow,vec3(.4,.4,.2)),vGlow,.42)+mix(vec3(1.,.95,.88)*dot(bounce,vec3(.4,.4,.2)),bounce,.57)*.55;
  gl_Position=project(vP);}`;
 const STONE_IN = `in vec3 vP;centroid in vec3 vN,vGlow;in vec2 vUV;centroid in float vOpen,vSees;flat in int vStone;flat in float vOwn;out vec4 o;uniform vec3 uFill;`;
-const HALL_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + STONE_IN + `uniform float uAbove;uniform sampler2D uCut;uniform vec4 uCutBox,uJoints[2];uniform vec3 uCourse,uHigh,uMove;uniform vec2 uCutAt;uniform sampler2D uWords;uniform vec4 uWordsAt;
+const HALL_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + STONE_IN + `uniform float uAbove;uniform sampler2D uCut;uniform vec4 uCutBox,uJoints[2];uniform vec3 uCourse,uHigh,uMove;uniform vec2 uCutAt;uniform sampler2D uWords;uniform vec4 uWordsAt,uLens0;uniform vec3 uCam0,uRight0,uUp0,uForward0;uniform vec2 uR;uniform float uSlid,uSmear;
 // A joint w meters wide, at distance d from its middle: it thins out where it is finer than a pixel.
 float gap(float d,float w,float px){return (1.-smoothstep(w*.5,w*.5+px*1.2,d))*min(1.,w*1.3/px);}
 void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);if(dot(N,V)<0.)N=-N;
@@ -162,7 +162,12 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
   lift=(m.x<m.y?vec2(side.x,0):vec2(0,side.y))*(1.-smoothstep(.004,.022,min(m.x,m.y)))*.42;}
  // What is written on the stepping stones is cut into them as well.
  vec2 size=uWordsAt.zw-uWordsAt.xy,spot=(vP.xz-uMove.xz-uWordsAt.xy)/size,sx=dFdx(spot),sy=dFdy(spot);float ink=0.;
- if(step_){vec2 by=max(foot,.004),e=by/size;ink=textureGrad(uWords,spot,sx,sy).r;
+ if(step_){vec2 by=max(foot,.004),e=by/size;
+  // While the viewer flies, they run together along the way they went, as on film: line after line of dark words would flicker on the bright stone. What a pixel covers of them is drawn out by that.
+  if(uSmear>0.){vec2 a=(gl_FragCoord.xy/uR*2.-1.)*uLens0.xy+uLens0.zw;vec3 r=uForward0+uRight0*a.x+uUp0*a.y;vec2 run=(vP.xz-(uCam0+r*(vP.y-uCam0.y)/r.y).xz+vec2(0,uSlid))*uSmear,gx=sx*size,gy=sy*size;
+   vec3 c=vec3(gx.x*gx.x+gy.x*gy.x+run.x*run.x,gx.y*gx.y+gy.y*gy.y+run.y*run.y,gx.x*gx.y+gy.x*gy.y+run.x*run.y);float mid=.5*(c.x+c.y),off=length(vec2(.5*(c.x-c.y),c.z));vec2 way=normalize((c.x>c.y?vec2(mid+off-c.y,c.z):vec2(c.z,mid+off-c.x))+1e-12);
+   sx=way*sqrt(mid+off)/size;sy=vec2(-way.y,way.x)*sqrt(max(mid-off,1e-12))/size;}
+  ink=textureGrad(uWords,spot,sx,sy).r;
   deep=.012*vec2(textureGrad(uWords,spot-vec2(e.x,0),sx,sy).r-textureGrad(uWords,spot+vec2(e.x,0),sx,sy).r,textureGrad(uWords,spot-vec2(0,e.y),sx,sy).r-textureGrad(uWords,spot+vec2(0,e.y),sx,sy).r)/by;}
  if(vStone==${STONE.pier}&&abs(N.y)>.9&&vP.y>.36)joint=0.;                                // the narrow ledges of the base are too thin to show one
  vec4 fine=texture(uTile,q*.55+h21(id+float(vStone))*3.),wide_=texture(uTile,q*.09+.31),close=texture(uTile,q*3.1+h21(id+7.)*3.);

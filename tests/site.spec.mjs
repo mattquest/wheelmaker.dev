@@ -421,7 +421,7 @@ for (const [device, viewport] of Object.entries({
         await page.setViewportSize(viewport);
         const errors = watch(page);
         await open(page);
-        for (const [link, heading] of [["Contact", "Write to me"], ["Experience", "I was a founder first"], ["The work", "The work"], ["The window", "How the window works"], ["Matt Rademacher", "Matt Rademacher"]]) {
+        for (const [link, heading] of [["Contact", "Write to me"], ["Experience", "I was a founder first"], ["The work", "The work"], ["The window", "How the window works"], ["The start", "Matt Rademacher"]]) {
             await visit(page, link);
             await expect.poll(() => uncovered(page.getByRole("heading", { name: heading, exact: true })), { message: link }).toBe(true);
         }
@@ -593,6 +593,35 @@ test("the interview is the first door in the opening, and the others lead throug
     }
     await page.goBack();
     await expect.poll(() => place(page)).toBe("window");
+});
+
+for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+    test(`every other place has a way back to the start in its corner at ${viewport.width} pixels`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await open(page);
+        const back = page.getByRole("link", { name: "Back to the start" });
+        await expect(back).toBeHidden();
+        for (const name of ["The work", "Experience", "The window", "Contact"]) {
+            await visit(page, name);
+            await expect.poll(() => uncovered(back), { message: name }).toBe(true);
+            await back.click();
+            await landed(page);
+            await expect.poll(() => place(page)).toBe("top");
+            await expect(back).toBeHidden();
+        }
+        expect(new URL(page.url()).hash).toBe("");
+    });
+}
+
+test("the words of the opening wait for the window, but not for long, and not where things hold still", async ({ page }) => {
+    const words = [".lead", ".caption", "#watch", ".menu"].map((some) => page.locator(some));
+    await page.goto("/", { waitUntil: "commit" });
+    for (const some of words) await expect(some).toHaveCSS("opacity", "0");
+    await page.keyboard.press("Shift");
+    for (const some of words) await expect(some).toHaveCSS("opacity", "1");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/", { waitUntil: "commit" });
+    for (const some of words) expect(await some.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
 });
 
 for (const [width, height] of [[1440, 900], [1280, 720], [1366, 650], [1024, 768], [1024, 700], [1280, 600], [880, 720], [768, 840], [390, 844], [375, 812], [344, 720], [360, 640], [844, 390], [800, 450], [480, 320], [320, 568]]) {

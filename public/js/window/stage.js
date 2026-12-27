@@ -20,6 +20,7 @@ const LENS = 0.02;             // how wide the lens is open while glass is in th
 const FOCAL = [2, 14];         // it is in focus on the glass right before the viewer at first, then on the window: how far off, in meters
 const PULL = [0.7, 1.6];       // the seconds after which the focus goes from one to the other, and how long that takes
 const DOLLY = 2.6;             // meters that the viewer comes closer while the window is made, so that they feel how much glass there is between it and them
+const SMEAR = 0.03;            // seconds in which the words on the stones run together in a flight
 const LINGER = 0.015;          // seconds that light lingers in a flight: a wheel full of colors that goes by so fast would flicker
 const MONTH = Math.PI / 6;     // radians between two months. The colors never run further than that: any further, and the wheel would turn grey
 const REST = 25_000;           // milliseconds without anyone touching the page until the one at the desk holds still
@@ -303,7 +304,7 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
         // Whatever comes up through the water shakes it.
         if (dt && !still) water.stir(0.4 * Math.abs(place.rise - (stood ?? place).rise) / Math.sqrt(dt));
         water.step(still ? 0 : dt);
-        scene.draw({ ...lights, seen, camera: onCanvas(pose), was: onCanvas((stood ?? place).pose), time, walked: place.walked, flow: place.walked - skipped, rise: place.rise, shutter: rush, focus: FOCUS * hurry, focal: [LENS, 1 / focal], haze: LENS * (focal - 1 / FOCAL[1]), fresh: hurry ? 1 - Math.exp(-dt / LINGER / hurry) : 1, seat: seat && { ...seat, talks: guest.talks }, clear: desk * smooth(Math.max(0, 2 * guest.near - 1)), soft: [desk, guest.here ? guest.near * page.L * ratio * 0.0125 : 0] });
+        scene.draw({ ...lights, seen, camera: onCanvas(pose), was: onCanvas((stood ?? place).pose), time, walked: place.walked, flow: place.walked - skipped, rise: place.rise, shutter: rush, smear: rush && dt ? SMEAR / dt : 0, focus: FOCUS * hurry, focal: [LENS, 1 / focal], haze: LENS * (focal - 1 / FOCAL[1]), fresh: hurry ? 1 - Math.exp(-dt / LINGER / hurry) : 1, seat: seat && { ...seat, talks: guest.talks }, clear: desk * smooth(Math.max(0, 2 * guest.near - 1)), soft: [desk, guest.here ? guest.near * page.L * ratio * 0.0125 : 0] });
         stood = place;
         return { place, l };
     }

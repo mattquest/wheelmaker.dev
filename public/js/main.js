@@ -341,9 +341,20 @@ $("#pick").addEventListener("click", () => {
 
 /* ---------------- Every frame ---------------- */
 
+/** The words of the opening wait until the window is finished. Whoever wants to go on before that, or is somewhere else, doesn't have to. */
+function greet(slowly) {
+    if (!root.classList.contains("waits")) return;
+    root.style.setProperty("--greet", slowly ? "1.6s" : "0.4s");
+    root.classList.replace("waits", "greets");
+    setTimeout(() => root.classList.remove("greets"), 3000);
+}
+for (const type of ["pointerdown", "wheel", "keydown"]) addEventListener(type, () => greet(), { once: true, passive: true });
+setTimeout(() => greet(), 15000);
+
 function each(state) {
     const { S, place, show, still, wheel: seen, rest, guest, near } = state, filming = root.classList.contains("filming");
     if (!root.classList.contains("gl")) root.classList.add("gl");
+    if (still || show.over || flights.here !== "top") greet(!still && show.over);
     report(show);
     listen(state);
     if (still || stage.hosts) arrive();
@@ -520,6 +531,7 @@ form.addEventListener("submit", async (event) => {
 
 if (new URLSearchParams(location.search).get("resume_error") === "rate_limit") {
     $("#resume-problem").textContent = "That’s a lot of downloads. Try again in a minute.";
+    greet();
 }
 
 /* ---------------- Start ---------------- */
@@ -532,6 +544,7 @@ function flat() {
     teach(-1, true);
     hum();
     say(progress, "This wheel is a small neural network that learned to add months.");
+    greet();
     arrive();
     for (const { node } of blocks) node.classList.remove("cut", "gone");
     document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=22", onload: () => flights.stop() }));
@@ -542,6 +555,7 @@ stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ hos
 if (stage) {
     report({});
     setMotion(moving);
+    if (!moving || flights.here !== "top") greet();
     hum();
     const asked = Number(new URLSearchParams(location.search).get("window"));
     grow(Number.isInteger(asked) && asked > 0 && asked < 1e6 ? asked : fresh());

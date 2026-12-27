@@ -564,6 +564,7 @@ export async function createScene(gl, detail) {
         things(s, view, beam, light, slide, haze, {
             apart, hazy,
             hall() {
+                for (const [name, v] of Object.entries({ uCam0: was.at, uRight0: was.right, uUp0: was.up, uForward0: was.forward, uLens0: was.lens, uSlid: flow - slid, uSmear: s.smear ?? 0, uR: [size.w, size.h] })) set(P.hall, name, v);
                 stepping(P.hall, s);
             },
             water() {
