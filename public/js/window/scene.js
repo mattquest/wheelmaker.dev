@@ -2,6 +2,7 @@
 import { SCREEN, linked, program, target } from "./gl.js?v=21";
 import { SLAB_ATTRIBUTES, SLAB_FRAGMENT, SLAB_VERTEX, SPAN, WINDOW } from "./glass.js?v=21";
 import { SLAB } from "./design.js?v=21";
+import { LEADING } from "./carving.js?v=21";
 import { AROUND, PIECE } from "./flight.js?v=21";
 import { SPARK } from "./sparks.js?v=21";
 import { DESK, LAMP } from "./desk.js?v=21";
@@ -323,6 +324,18 @@ export async function createScene(gl, detail) {
         });
     }
 
+    /** The name in the wall over the window: how it is cut, and the courses of stone it stands on, in heights of a capital from the middle of its foot. */
+    const cut = { tex: gl.createTexture() };
+    function setName({ image, joints, box }) {
+        gl.bindTexture(gl.TEXTURE_2D, cut.tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        settings([[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], ...EDGES]);
+        const high = joints.length > 1 ? LEADING : 1.95;
+        Object.assign(cut, { box, joints: new Float32Array(joints.flat()), course: [(1 - high) / 2, high, joints.length] });
+    }
     /** The months' names, drawn once from the page's own font: one row each, December first. */
     function setNames(canvas) {
         gl.bindTexture(gl.TEXTURE_2D, names);
@@ -441,7 +454,7 @@ export async function createScene(gl, detail) {
             use(P.desk, view, beam, light, KEYED, { uKeyShadow: key, uLit: s.lamp, uKey: s.key, uDesk: [HALL.seat.x, DESK.high / 2, MIDDLE], uLampAt: [HALL.seat.x + LAMP.x, DESK.high + LAMP.light, MIDDLE + LAMP.z], uQuiet: plates.quiet, uSeat: seat.at, uThere: seat.there });
             desk(P.desk);
         }
-        use(P.hall, view, beam, light, { uAbove: s.above });
+        use(P.hall, view, beam, light, { uAbove: s.above, uCut: cut, uCutBox: cut.box, uJoints: cut.joints, uCourse: cut.course, uCutAt: [s.carving.tall, s.carving.foot], uHigh: over ? s.high : s.high.map((v) => v * 0.4) });
         stone(P.hall, slide);
         over?.hall();
         use(P.wheel, view, beam, light, { uNames: names, uGilt: s.gilt, uAnswer: s.answer, uSwing: s.swing, uFocus: s.focus ?? 0 });
@@ -543,7 +556,7 @@ export async function createScene(gl, detail) {
                 stepping(P.hall, s);
             },
             water() {
-                use(P.water, view, beam, light, { uMirror: mirror, uR: [size.w, size.h], uWalked: flow, uCalm: s.calm, uAbove: s.above, uLensed: Number(apart), uRings: specks.sparks?.rings });
+                use(P.water, view, beam, light, { uMirror: mirror, uR: [size.w, size.h], uWalked: flow, uCalm: s.calm, uAbove: s.above, uLensed: Number(apart), uRings: specks.sparks?.rings, uWaves: s.waves });
                 gl.bindVertexArray(blank);
                 square();
             },
@@ -625,7 +638,7 @@ export async function createScene(gl, detail) {
         drawn = true;
         slid = flow;
     }
-    return { setNames, setPlate, setWindow, setPieces, setSparks, setSteps, setCandles, sharpen, paint, resize, draw };
+    return { setName, setNames, setPlate, setWindow, setPieces, setSparks, setSteps, setCandles, sharpen, paint, resize, draw };
 }
 
 /** A camera at `at` looking along `forward`; `lens` is half-width, half-height and shift at distance 1. */

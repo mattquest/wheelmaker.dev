@@ -23,10 +23,12 @@ function measure() {
     const stones = [...document.querySelectorAll(".stone")].map(span), floor = span($(".floor")), L = $(".screen").offsetHeight;
     for (const b of blocks) { const { top, bottom } = span(b.node); Object.assign(b, { top, height: bottom - top }); }
     flights.measure();
-    return { W: root.clientWidth, L, H: document.body.offsetHeight, tall: tallScreen.matches, hero: span($(".hero")), words: span($(".how .words")).right, how: span($(".how")), stones, floor, contact: span($("#contact")) };
+    // The name in the wall: its lines as they stand, how large, and where the last one ends.
+    const h1 = $("h1"), words = [...h1.children].map((word) => word.textContent.toUpperCase()), ends = [...h1.children].map((word) => span(word).bottom), name = { lines: ends[1] > ends[0] + 1 ? words : [words.join("·")], size: parseFloat(getComputedStyle(h1).fontSize), bottom: ends[1] };
+    return { name, W: root.clientWidth, L, H: document.body.offsetHeight, tall: tallScreen.matches, hero: span($(".hero")), words: span($(".how .words")).right, how: span($(".how")), stones, floor, contact: span($("#contact")) };
 }
 /** The boxes of the words that stand over the hall just now. */
-const words = () => [...document.querySelectorAll("h1, .lead, .caption, .menu, .doors > *, .how .words > *")].filter((node) => node.offsetWidth).map((node) => node.getBoundingClientRect());
+const words = () => [...document.querySelectorAll("h1 span, .lead, .caption, .menu, .doors > *, .how .words > *")].filter((node) => node.offsetWidth).map((node) => node.getBoundingClientRect());
 const flights = createFlights({ moving: () => moving, leave: () => teach(-1, true), arrive: () => { shown = false; tag.hidden || point(null); } });
 
 /* ---------------- What the network is doing ---------------- */
@@ -534,7 +536,7 @@ function flat() {
     for (const { node } of blocks) node.classList.remove("cut", "gone");
     document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=21", onload: () => flights.stop() }));
 }
-const fonts = document.fonts.load("400 50px Newsreader").catch(() => {});
+const fonts = Promise.all([document.fonts.load("400 50px Newsreader"), document.fonts.load("50px Cinzel", "MATRDECH")]).catch(() => {});
 if (!matchMedia("(forced-colors: active)").matches) flights.start();
 stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ host: $(".hall"), fonts, measure, words, each, follow: flights.follow, films: { still: "/cutout.jpg", quiet: [["/cutout-quiet.mp4", "video/mp4"], ["/cutout-quiet.webm", "video/webm"]], film: cutout }, slow: () => setMotion(false), failed: flat });
 if (stage) {

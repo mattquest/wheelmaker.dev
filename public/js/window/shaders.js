@@ -1,5 +1,8 @@
 // Everything that draws the hall. One picture of the window (uWin) lights all of it: glass, beams, stone and water.
 import { HEAD, NOISE } from "./gl.js?v=21";
+import { DEEP } from "./carving.js?v=21";
+import { WAVES } from "./waves.js?v=21";
+import { RINGS as CIRCLES } from "./sparks.js?v=21";
 import { HALL, STONE, hallField } from "./hall.js?v=21";
 import { DESK, stuffs } from "./desk.js?v=21";
 import { SPAN, WHEEL } from "./glass.js?v=21";
@@ -119,6 +122,8 @@ vec3 candlelight(vec3 P,vec3 N,vec3 V,float rough,out vec3 shine){vec3 c=vec3(0)
 vec3 leaned(vec3 P,vec3 N,vec2 q,vec2 g){vec3 dx=dFdx(P),dy=dFdy(P);vec2 ux=dFdx(q),uy=dFdy(q);vec3 a=cross(dy,N),b=cross(N,dx),T=a*ux.x+b*uy.x,B=a*ux.y+b*uy.y;float big=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));return normalize(N-(T*g.x+B*g.y)*big);}
 `;
 
+// Where the light from high up comes from, and how steeply it falls on the wall: meters toward the viewer for each one along the wall.
+const HIGH_ = [-0.52, 0.72, 0.46], HIGH = HIGH_.map((v) => n(v / Math.hypot(...HIGH_))).join(), RISE = HIGH_[2] / Math.hypot(HIGH_[0], HIGH_[1]);
 const HALL_VERTEX = HEAD + PROJECT + `in vec3 aPos;in vec3 aNormal;in vec3 aSurface;in vec4 aWindow,aRest;uniform sampler2D uAverages;uniform vec3 uSky,uSunLight,uMove;uniform float uRise;
 out vec3 vP;centroid out vec3 vN,vGlow;out vec2 vUV;centroid out float vOpen,vSees;flat out int vStone;flat out float vOwn;
 vec3 mean(int i){return texelFetch(uAverages,ivec2(i,0),0).rgb;}
@@ -131,13 +136,16 @@ void main(){vP=aPos+uMove;vN=aNormal;vUV=aSurface.xy;vStone=int(aSurface.z);vOwn
  vGlow=mix(vec3(1.,.98,.95)*dot(vGlow,vec3(.4,.4,.2)),vGlow,.42)+mix(vec3(1.,.95,.88)*dot(bounce,vec3(.4,.4,.2)),bounce,.57)*.55;
  gl_Position=project(vP);}`;
 const STONE_IN = `in vec3 vP;centroid in vec3 vN,vGlow;in vec2 vUV;centroid in float vOpen,vSees;flat in int vStone;flat in float vOwn;out vec4 o;uniform vec3 uFill;`;
-const HALL_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + STONE_IN + `uniform float uAbove;
+const HALL_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + STONE_IN + `uniform float uAbove;uniform sampler2D uCut;uniform vec4 uCutBox,uJoints[2];uniform vec3 uCourse,uHigh;uniform vec2 uCutAt;
 // A joint w meters wide, at distance d from its middle: it thins out where it is finer than a pixel.
 float gap(float d,float w,float px){return (1.-smoothstep(w*.5,w*.5+px*1.2,d))*min(1.,w*1.3/px);}
 void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);if(dot(N,V)<0.)N=-N;
  bool wedge=vStone==${STONE.wedge},shaft=vStone==${STONE.shaft},step_=vStone==${STONE.step};vec2 q=vUV,id=vec2(0),lift=vec2(0);vec3 alb=vec3(.082,.082,.092);float joint=0.;
  if(vStone==${STONE.pier}||shaft)q=abs(N.y)>.9?vP.xz:vec2(vUV.x,vP.y);
  if(wedge)q=vUV.yx;
+ // The name over the window. It is cut into courses of their own: taller, dressed smooth, no joint in the way of a letter, and a roll above and below them. All this is measured in heights of a capital.
+ bool front=vStone==${STONE.wall}&&vP.z<1.6&&abs(vP.x)<8.4;float T=uCutAt.x;vec2 on=vec2(vP.x,q.y-uCutAt.y)/T,at=(on-uCutBox.xy)/uCutBox.zw,ax=dFdx(at),ay=dFdy(at),deep=vec2(0);vec4 cut=front?textureGrad(uCut,at,ax,ay):vec4(.502,.502,0,1);
+ float below=on.y-uCourse.x,over=below-uCourse.y*uCourse.z;bool dressed=front&&below>0.&&over<0.;
  vec2 foot=max(abs(dFdx(q)),abs(dFdy(q)))+1e-5,sharp=smoothstep(.02,.002,foot);float px=max(foot.x,foot.y); // how much stone a pixel covers, each way
  if(wedge){ // stones cut to the curve: every joint points at the middle of the arch, and steps half a stone from one molding to the next
   float m=floor(q.x/.64),t=q.y/.54+.5*mod(m,2.),f=fract(t),e=min(f,1.-f)*.54;id=vec2(floor(t),m);joint=gap(e,.006,foot.y);lift=vec2(0,f<.5?-1.:1.)*(1.-smoothstep(.003,.014,e))*.35;}
@@ -145,9 +153,13 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
   float t=q.y/1.5+vOwn*7.,f=fract(t),e=min(f,1.-f)*1.5;id=vec2(floor(t),vOwn*91.);joint=gap(e,.007,foot.y);lift=vec2(0,f<.5?-1.:1.)*(1.-smoothstep(.003,.014,e))*.35;}
  else if(step_){id=vec2(floor(vOwn*97.),3.);alb=vec3(.60,.55,.47);}                         // stepping stones, each a slab from a paler quarry
  else if(vStone>=${STONE.fleece}){id=vec2(5.,2.);alb=vec3(1.10,1.,.84);}                      // one small block of pale stone, with no joints
- else{float ch=vStone==${STONE.vault}?.38:.627,y=(q.y+.055*sin(q.y*2.3+1.)+.03*sin(q.y*5.1))/ch+vOwn*3.,cy=floor(y),fy=y-cy,wide=vStone==${STONE.pier}?1.71:mix(1.045,1.995,h21(vec2(cy,9.))),x=q.x/wide+h21(vec2(cy,5.+vOwn))*7.,cx=floor(x),fx=x-cx;id=vec2(cx,cy);
-  float chip=.012*smoothstep(.70,.86,vn(q*13.)),worn=.004*vn(q*9.)-.003*vn(q*26.)+chip;vec2 m=vec2(min(fx,1.-fx)*wide,min(fy,1.-fy)*ch);joint=max(gap(m.x-worn,.007,foot.x),gap(m.y-worn,.007,foot.y));
-  lift=(m.x<m.y?vec2(fx<.5?-1.:1.,0):vec2(0,fy<.5?-1.:1.))*(1.-smoothstep(.004,.022,min(m.x,m.y)))*.42;}
+ else{vec2 m,side;                                                                          // how far off the nearest joints are, and on which side
+  if(dressed){alb=vec3(.158,.149,.134);vec4 j=on.x-uJoints[int(below/uCourse.y)];int k=int(dot(step(0.,j),vec4(1)));vec2 to=vec2(k>0?j[k-1]:9.,k<4?-j[k]:9.);float row=floor(below/uCourse.y),up=below-row*uCourse.y;
+   id=vec2(k+40,row+60.);m=vec2(min(to.x,to.y),min(up,uCourse.y-up))*T;side=vec2(to.x<to.y?-1.:1.,up*2.<uCourse.y?-1.:1.);}
+  else{float ch=vStone==${STONE.vault}?.38:.627,y=(q.y+.055*sin(q.y*2.3+1.)+.03*sin(q.y*5.1))/ch+vOwn*3.,cy=floor(y),fy=y-cy,wide=vStone==${STONE.pier}?1.71:mix(1.045,1.995,h21(vec2(cy,9.))),x=q.x/wide+h21(vec2(cy,5.+vOwn))*7.,cx=floor(x),fx=x-cx;
+   id=vec2(cx,cy);m=vec2(min(fx,1.-fx)*wide,min(fy,1.-fy)*ch);side=vec2(fx<.5?-1.:1.,fy<.5?-1.:1.);}
+  float chip=.012*smoothstep(.70,.86,vn(q*13.)),worn=(.004*vn(q*9.)-.003*vn(q*26.)+chip)*(dressed?.4:1.),w=dressed?.004:.007;joint=max(gap(m.x-worn,w,foot.x),gap(m.y-worn,w,foot.y));
+  lift=(m.x<m.y?vec2(side.x,0):vec2(0,side.y))*(1.-smoothstep(.004,.022,min(m.x,m.y)))*.42;}
  if(vStone==${STONE.pier}&&abs(N.y)>.9&&vP.y>.36)joint=0.;                                // the narrow ledges of the base are too thin to show one
  vec4 fine=texture(uTile,q*.55+h21(id+float(vStone))*3.),wide_=texture(uTile,q*.09+.31),close=texture(uTile,q*3.1+h21(id+7.)*3.);
  fine=mix(fine,vec4((fine.rg-.5)*.55+(close.rg-.5)*1.1+.5,mix(fine.b,close.b,.45),mix(fine.a,close.a,.6)),smoothstep(.007,.0015,px)); // the grain, seen from close by
@@ -156,7 +168,8 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
  alb*=r1<.03?.88:1.+(r1-.5)*.09;alb=mix(alb,alb*(r2<.2?vec3(1.10,.95,.78):vec3(.92,.98,1.06)),.14);alb*=mix(.74,1.10,smoothstep(.28,.66,stain))*mix(.78,1.13,wide_.b)*mix(.82,1.12,fine.b)*mix(.93,1.05,fine.a);
  if(!step_){alb*=mix(1.,.62,smoothstep(7.,17.,vP.y)*.7+.3*smoothstep(.55,0.,vOpen));alb*=1.-(vStone==${STONE.wall}?.22:.08)*smoothstep(.55,.8,texture(uTile,vec2(q.x*.35,vP.y*.03)).b);
   float run=texture(uTile,vec2(vP.x*.45,vP.y*.035)).b;if(vStone==${STONE.wall}&&vP.z<1.6)alb*=1.-.45*smoothstep(.45,.75,run)*smoothstep(3.,.0,vP.y);}
- alb=mix(alb,wedge||shaft?alb*.55:vec3(.40,.37,.32)*mix(.55,1.1,fine.b),joint*.25);
+ alb=mix(alb,wedge||shaft?alb*.55:vec3(.40,.37,.32)*mix(.55,1.1,fine.b),joint*(dressed?0.:.25))*(dressed?1.-.45*joint:1.);
+ if(front)alb*=1.-.68*smoothstep(.0,.30,cut.b);                                          // soot has settled in the depth of the strokes
  float wet=step_?smoothstep(.034,.016,vP.y+.012*(vn(q*9.)-.5)):smoothstep(.35,0.,vP.y);alb*=1.-.55*wet;   // where the water reaches, stone is dark
  if(!step_&&vStone<${STONE.face}){ // the slanting strokes of the chisel, seen only from close by: short, uneven, and no two equally deep
   float near=smoothstep(.0032,.0012,px),lean=.68+.16*(h21(id+3.3)-.5);vec2 to=vec2(sin(lean),cos(lean)),k=vec2(dot(q,vec2(to.y,-to.x)),dot(q,to));
@@ -164,12 +177,18 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
   lift+=to*cos(fract(t)*6.2832+1.57)*.17*deep*deep*deep*end*near*smoothstep(.2,.6,vn(q*5.+id));}
  // How the grain of the stone breaks up light that rakes over it.
  float grit=1.+.22*(vn(q*1.8+3.)-.5)+.20*(vn(q*7.1)-.5)+.24*(vn(q*25.)-.5)*smoothstep(.030,.012,px)+.26*(vn(q*96.)-.5)*smoothstep(.009,.003,px);
- vec3 M=leaned(vP,N,q,((fine.rg-.5)*.34+lift)*sharp),shine;
  float ao=vOpen/(1.-.32*(1.-vOpen));ao*=ao;
+ if(front){float e=(abs(below)<abs(over)?below:over)*T,r=.065,roll=sqrt(max(r*r-e*e,1e-4));if(abs(e)<r)deep.y=-e/roll*.8;else ao*=mix(.62,1.,smoothstep(r,r*2.2,abs(e)));
+  deep-=(cut.rg*2.-1.004)*1.15;ao*=1.-.7*smoothstep(0.,.45,cut.b);}
+ vec3 M=leaned(vP,N,q,((fine.rg-.5)*.34+lift)*sharp+deep),shine;
  // Most of the hall's light arrives from the window end, so let the relief lean on that.
  vec3 toWin=normalize(vec3(0,1.6,.5)-vP);float rel=clamp(1.+1.5*(dot(M,toWin)-dot(N,toWin)),.25,2.);
  vec3 E=vGlow*rel*mix(1.,grit,.6)+candlelight(vP,M,V,.88,shine)*mix(ao,1.,.25)+ao*(uSky*vec3(.0016,.0018,.0024)+vec3(.0005,.0005,.0006)+uFill*(1.36+.60*M.y+.68*max(dot(M,vec3(0,.567,.824)),0.)));
  E+=ao*dot(texelFetch(uAverages,ivec2(7,0),0).rgb,vec3(.4,.4,.2))*vec3(1.,.97,.92)*uSunLight*.0035;
+ // High up in the nave, out of sight, there is another window. What comes in there rakes down over the wall from the left, so whatever is cut into it stands out: one side of a stroke is lit, the other lies in its own shade.
+ if(vP.z<2.4){const vec3 l=vec3(${HIGH});float lit=dressed?smoothstep(.07,.13,.03*vn(q*3.)-over*T):1.;
+  if(cut.b>0.)for(int i=1;i<=8;i++){float far_=float(i)*.02;lit=min(lit,smoothstep(-.015,.005,far_*${n(RISE)}+(textureGrad(uCut,at+normalize(l.xy)*far_/uCutBox.zw,ax,ay).b-cut.b)*${n(DEEP)}));}
+  float tall=.5*uCourse.y*uCourse.z*T;vec2 p=vP.xy-vec2(.4,uCutAt.y+T*uCourse.x+tall);p=vec2(p.x-p.y*.6,p.y)/vec2(8.,tall+1.1);E+=uHigh*exp(-dot(p*p,p*p))*mix(1.25,.75,smoothstep(-7.,7.,vP.x))*max(dot(M,l),0.)*lit*(dressed?mix(1.,grit,.5):grit)*mix(ao,1.,.5)*(wedge?.35:1.);}
  vec3 sun=sunlit(vP+N*.05,normalize(mix(N,M,.35)))*grit;E+=max(mix(vec3(dot(sun,vec3(.35,.45,.2))),sun,1.12),0.)*step(1.7,vP.z)*(step_?1.35:.75);
  // Pale daylight falls on the stepping stones as well, from above and from the window's end, so that what is written on them can always be read.
  if(step_)E+=uAbove*vec3(1.,.97,.92)*mix(1.,.62,smoothstep(1.5,7.,abs(vP.x)))*(.30*M.y*M.y+.86*max(dot(M,vec3(-.23,.52,-.82)),0.))*mix(1.,grit,.9);
@@ -219,21 +238,22 @@ const KEY_VERTEX = HEAD + KEYED + `in vec3 aPos;uniform vec3 uMove;void main(){g
 
 // ---- The water: black stone under a hand's depth of it. It mirrors the hall, which is drawn a second time for it as the hall would look from below.
 const WATER_VERTEX = HEAD + PROJECT + `out vec3 vP;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);vP=vec3((q.x*2.-1.)*${n(HALL.aisle)},0,q.y*${n(HALL.bays * HALL.bay + 8)});gl_Position=project(vP);}`;
-const WATER_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + VIEW + `in vec3 vP;out vec4 o;uniform sampler2D uMirror;uniform vec2 uR;uniform float uWalked,uCalm,uAbove,uLensed;uniform vec4 uRings[8];
+const WATER_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + VIEW + `in vec3 vP;out vec4 o;uniform sampler2D uMirror;uniform vec2 uR;uniform float uWalked,uCalm,uAbove,uLensed;uniform vec4 uRings[${CIRCLES}],uWaves[${WAVES}];
+// How far the water leans under the waves that run over it. One too short to be told apart from here only spreads what the water mirrors: rough says how much, squared.
+vec2 waves(vec2 q,vec2 foot,out float rough){vec2 s=vec2(0);rough=0.;for(int i=0;i<${WAVES};i++){vec4 w=uWaves[i];vec2 k=w.xy*foot,a=w.xy*w.w;float seen=exp(-.125*dot(k,k));s+=a*seen*cos(dot(w.xy,q)-w.z);rough+=.5*a.y*a.y*(1.-seen*seen);}return s;}
 // How far the water leans where rings run over it.
-vec2 rings(vec2 p){vec2 s=vec2(0);for(int i=0;i<8;i++){vec4 r=uRings[i];if(r.w<=.0002)continue;vec2 d=p-r.xy;float l=length(d),at=(l-r.z)/(1.+.3*r.z);s+=d/max(l,.02)*sin(at*13.)*exp(-at*at*5.)*r.w/(.35+l);}return s;}
+vec2 rings(vec2 p){vec2 s=vec2(0);for(int i=0;i<${CIRCLES};i++){vec4 r=uRings[i];if(r.w<=.0002)continue;vec2 d=p-r.xy;float l=length(d),at=(l-r.z)/(1.+.3*r.z);s+=d/max(l,.02)*sin(at*13.)*exp(-at*at*5.)*r.w/(.35+l);}return s;}
 // Light on the bed of shallow water gathers in bright threads.
 float threads(vec2 p){float t=uTime*.16;p+=.45*vec2(vn(p*1.3+t),vn(p*1.3+vec2(9.,-t)));float a=abs(vn(p*2.1+t*.9)-.5),b=abs(vn(p*2.7+vec2(4.-t,7.))-.5);return .35+1.9*pow(1.-min(a+b,1.),7.);}
-void main(){vec3 V=uCam-vP;float far=length(V);V/=far;vec2 uv=gl_FragCoord.xy/uR,q=vec2(vP.x,vP.z+uWalked);float t=uTime*.045;
- // The surface is never quite still, and the smallest ripples draw every mirrored thing out upright.
- vec2 rp=vec2(vn(vec2(q.x*1.7,q.y*3.1)+vec2(0,t))-.5,vn(vec2(q.x*1.9+9.,q.y*3.7)-vec2(0,t))-.5)+.45*(vec2(vn(vec2(q.x*7.,q.y*13.)+vec2(t,2.*t)),vn(vec2(q.x*8.+4.,q.y*15.)-vec2(t,2.*t)))-.5);
- vec3 c=vec3(0);float s=0.;vec2 lean=vec2(rp.x*.0044,rp.y*.008)+rings(vP.xz);
+void main(){vec3 V=uCam-vP;float far=length(V);V/=far;vec2 uv=gl_FragCoord.xy/uR,q=vec2(vP.x,vP.z+uWalked);
+ // The smallest ripples draw every mirrored thing out upright.
+ float s=0.,rough;vec3 c=vec3(0);vec2 lean=waves(q,vec2(dFdx(q.x),dFdy(q.y)),rough)+rings(vP.xz);float wide=2.3*sqrt(6.8e-6+rough);
  if(uCalm>0.){s=max(textureLod(uMirror,uv,0.).a-far,.01);float all_=0.;vec3 sum=vec3(0);
-  for(int i=-6;i<=6;i++){float f=float(i)/6.,g=exp(-2.6*f*f);vec3 r=reflect(-V,normalize(vec3(lean.x,1.,lean.y+f*.0092)));vec3 H=vP+r*s,d=vec3(H.x,-H.y,H.z)-uCam;float z=dot(d,uForward);
+  for(int i=-6;i<=6;i++){float f=float(i)/6.,g=exp(-2.6*f*f);vec3 r=reflect(-V,normalize(vec3(lean.x,1.,lean.y+f*wide)));vec3 H=vP+r*s,d=vec3(H.x,-H.y,H.z)-uCam;float z=dot(d,uForward);
    vec2 at=(vec2(dot(d,uRight),dot(d,uUp))/z-uLens.zw)/uLens.xy*.5+.5;sum+=min(textureLod(uMirror,clamp(at,.0005,.9995),0.).rgb,vec3(12.))*g;all_+=g;}
   c=sum/all_*mix(mix(.52,.06,smoothstep(.30,.85,V.y)),1.,pow(1.-clamp(V.y,0.,1.),3.))*uCalm;}
  // What the sun, once through the glass, finds on the black bed.
- vec3 bed=sunlit(vP+vec3(0,.02,0),normalize(vec3(rp.x*.05,1.,rp.y*.05)));c+=mix(vec3(.010,.011,.013),vec3(.030),smoothstep(.45,.75,fbm(q*.9)))*(bed*threads(q)*.75+uAbove*.10);
+ vec3 bed=sunlit(vP+vec3(0,.02,0),normalize(vec3(lean.x*6.,1.,lean.y*6.)));c+=mix(vec3(.010,.011,.013),vec3(.030),smoothstep(.45,.75,fbm(q*.9)))*(bed*threads(q)*.75+uAbove*.10);
  o=vec4(c,far+s*uLensed);}`;
 
 // ---- The wheel itself: iron bars with real depth, and the glass set back behind them.

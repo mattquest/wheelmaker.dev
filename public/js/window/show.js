@@ -32,8 +32,8 @@ function turningPoints(looks, { step }, right) {
 }
 
 /** `room()` says where someone stands who watches the glass in the air, and which words it has to keep clear of. */
-export function createShow(scene, seed, room) {
-    const sparks = createSparks(seed), flight = createFlight(seed, NEURONS, sparks), looks = [], light = { sun: 0, day: 0, flare: 0 };
+export function createShow(scene, seed, room, water) {
+    const sparks = createSparks(seed, water), flight = createFlight(seed, NEURONS, sparks), looks = [], light = { sun: 0, day: 0, flare: 0 };
     let played = 0, clock = 0, shown = 0, at = 0, outlines = true, painted = null, gains = new Float32Array(FIELDS), asked = null, pointed = -1, singled = -1, focus = 0, hush = 0, pace, wrong = -1, said = -1;
     scene.setWindow();
     flight.hang(room(), 6);

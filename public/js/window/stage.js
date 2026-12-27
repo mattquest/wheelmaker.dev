@@ -2,9 +2,11 @@
 import { HALL } from "./hall.js?v=21";
 import { createScene } from "./scene.js?v=21";
 import { createShow } from "./show.js?v=21";
+import { carve } from "./carving.js?v=21";
 import { createGuest } from "./guest.js?v=21";
 import { cutStones } from "./stones.js?v=21";
 import { camera, createTour } from "./tour.js?v=21";
+import { createWaves } from "./waves.js?v=21";
 
 const NAMES = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
 const SPARE = 0.25;            // spare canvas above and below the screen, so a fast fling never shows its edge
@@ -20,7 +22,8 @@ const PULL = [0.7, 1.6];       // the seconds after which the focus goes from on
 const DOLLY = 2.6;             // meters that the viewer comes closer while the window is made, so that they feel how much glass there is between it and them
 const LINGER = 0.015;          // seconds that light lingers in a flight: a wheel full of colors that goes by so fast would flicker
 const MONTH = Math.PI / 6;     // radians between two months. The colors never run further than that: any further, and the wheel would turn grey
-const REST = 25_000;           // milliseconds without anyone touching the page until even the candles hold still
+const REST = 25_000;           // milliseconds without anyone touching the page until the one at the desk holds still
+const SLOW = 30;               // milliseconds between two pictures when nothing moves but the water, the haze and the flames
 // The candles on the water: where each group floats before the window, how many there are, how far apart, and how low it burns before its line of the letter is written.
 const CANDLES = [{ many: 6, wide: 0.50, low: 0.55 }, { many: 5, wide: 0.42, low: 0 }, { many: 6, wide: 0.46, low: 0.40 }, { many: 4, wide: 0.34, low: 0 }];
 const AFLOAT = { wide: [[-3.0, 7.0], [2.7, 8.6], [-1.7, 10.8], [1.2, 13.2]], tall: [[-3.3, 4.6], [2.9, 5.4], [-1.5, 6.6], [1.4, 7.6]] };
@@ -66,8 +69,8 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
     /** Which step of the lesson is showing, how far along the way to it things are, and how much of what it lights is lit. */
     const reading = (now = performance.now()) => lesson && { from: lesson.from, to: lesson.to, t: still ? 1 : Math.min(1, (now - lesson.since) / 1500), s: still ? 1 : Math.min(1, (now - lesson.since) / 3200) };
     let canvas, gl, scene = null, tour, show = null, page, worker = null, busy = false, heard = [], seed = 0;
-    let width = 0, height = 0, sharp = 1, ratio = 1, spare = 0, touched = 0, raf = 0, last = 0, losses = 0, lostAt = -Infinity, still = false, dirty = true, quietSince = 0, seenAt = -1, odd = false, density = 0, swapping = false, named = null, laid = "";
-    const guest = createGuest({ host, ...films });
+    let width = 0, height = 0, sharp = 1, ratio = 1, spare = 0, touched = 0, raf = 0, last = 0, losses = 0, lostAt = -Infinity, still = false, dirty = true, quietSince = 0, seenAt = -1, drawn = 0, density = 0, swapping = false, named = null, laid = "", carved = "";
+    const guest = createGuest({ host, ...films }), water = createWaves(1);
     let heading = 0, turned = 0, was = 0, rate = 0, swing = 0, lit = [0, 0, 0, 0], flames = [0, 0, 0, 0], night = 1, glow = 0, speed = 0, rush = 0, flight = null, way = null, stood = null, skipped = 0, back = 0, came = 0, gone = 0, began = 0, calm = 0, busiest = 0, weak = false;
 
     /** Takes up a new canvas. False if this browser cannot draw the hall on it. */
@@ -85,7 +88,7 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
         gl?.getExtension("WEBGL_lose_context")?.loseContext();
         canvas.remove();
         scene = named = null;
-        laid = "";
+        laid = carved = "";
     }
     /** Builds the hall while the page goes about its business, then opens the show, or its end if that has been `seen`. */
     async function build(seen = false) {
@@ -131,6 +134,9 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
         const stones = JSON.stringify(tour.stones), short = page.tall && page.W < 700;
         if (laid !== stones) scene.setSteps(cutStones(tour.stones, detail()));
         if (named !== short) scene.setNames(drawNames(short));
+        const name = page.name.lines.join("\n");
+        if (carved !== name) scene.setName(carve(page.name.lines));
+        carved = name;
         laid = stones;
         named = short;
         spare = Math.round(page.L * SPARE);
@@ -191,7 +197,8 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
         const { down, glued } = whereabouts(began = Math.max(0, scrollY));
         back = still || down || glued ? 0 : DOLLY;
         came = gone = 0;
-        show = createShow(scene, seed, room);
+        show = createShow(scene, seed, room, water);
+        water.stir(still ? 0.4 : 1);
         for (const message of heard) show.hear(message);
         dirty = true;
     }
@@ -256,7 +263,7 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
             front: [0.020 + faced, 0.018 + 0.93 * faced, 0.016 + 0.84 * faced], key: [2.2, 2.09, 1.94].map((v) => v * Math.max(0.24 * bright, faced)),       // by day a trace of it, so that the carving on the desk is not lost
             veil: 0.02 + 0.30 * (1 - day), beam: 0.0035 * mix(1, 2.2, Math.sin(Math.PI * down)) * (1 + 0.8 * l.flare), above: down * mix(0.35, 1, bright), calm: page.tall ? mix(1, 0.30, beside) : 1,
             gilt: mix(mix(0.02, 0.05, day), mix(0.34, 0.10, dusk), beside), answer: show?.lit ?? -1,
-            exposure,
+            exposure, carving: tour.carving, waves: water.list, high: [0, 1, 2].map((i) => mix([0.42, 0.56, 0.90][i], [2.6, 2.3, 1.95][i], bright)),
         };
     }
     /** Where the viewer is: where the page has been scrolled to, or on the way of a flight. */
@@ -290,6 +297,9 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
         const hurry = Math.max(rush, guest.rush);
         size.empty = false;
         skipped += HALL.bay * Math.round((place.walked - (stood ?? place).walked) / HALL.bay);          // flights leave out whole bays, and the water must not show it
+        // Whatever comes up through the water shakes it.
+        if (dt && !still) water.stir(0.6 * Math.abs(place.rise - (stood ?? place).rise) / Math.sqrt(dt));
+        water.step(still ? 0 : dt);
         scene.draw({ ...lights, seen, camera: onCanvas(pose), was: onCanvas((stood ?? place).pose), time, walked: place.walked, flow: place.walked - skipped, rise: place.rise, shutter: rush, focus: FOCUS * hurry, focal: [LENS, 1 / focal], haze: LENS * (focal - 1 / FOCAL[1]), fresh: hurry ? 1 - Math.exp(-dt / LINGER / hurry) : 1, seat: seat && { ...seat, talks: guest.talks }, clear: desk * smooth(Math.max(0, 2 * guest.near - 1)), soft: [desk, guest.here ? guest.near * page.L * ratio * 0.0125 : 0] });
         stood = place;
         return { place, l };
@@ -352,7 +362,7 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
         }
         const quiet = now - Math.max(quietSince, touched);
         guest.wait(still || page.tall || !show.over || quiet > REST || !spot.seat);
-        if (still ? !dirty && quiet > 400 : quiet > REST || (quiet > 2000 && (odd = !odd))) return;       // at rest, every other frame is enough
+        if (still ? !dirty && quiet > 400 : quiet > 2000 && now - drawn < SLOW) return;
         if (!still && now - quietSince < 2000) adapt(gap);
 
         const left = heading - turned;
@@ -366,7 +376,8 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
         glow *= Math.exp(-dt / 1.6);
         dirty = false;
         guest.feed(scene);
-        const { place, l } = draw(dt, S, still ? 0 : now / 1000);
+        const { place, l } = draw(Math.min(0.05, (now - (drawn || last)) / 1000), S, still ? 0 : now / 1000);
+        drawn = now;
         draw.glowing = l.glowing;
         each({ S, place, show, still, day: l.day, wheel: guest.here ? null : tour.wheel(place.pose), guest: guest.here || !guest.seen ? null : tour.person(place), near: guest.near, rest: tour.wheel(tour.close), turned, speed });
     }

@@ -4,6 +4,12 @@
     font-weight: 200 400;
     font-display: swap;
 }
+/* Capitals after the ones the Romans cut, for the name in the wall. Only its own letters. */
+@font-face {
+    font-family: Cinzel;
+    src: url("/fonts/cinzel.woff2") format("woff2");
+    font-display: block;
+}
 @font-face {
     font-family: "Instrument Sans";
     src: url("/fonts/instrument-sans.woff2") format("woff2");
@@ -121,15 +127,21 @@ main { position: relative; }
 .status:empty { position: absolute; }          /* takes no room, but is there, or its first words would not be read aloud */
 #watch::before { content: ""; width: 0.55em; height: 0.72em; margin-right: 0.72em; background: var(--amber); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 
-/* ---- The opening: a name over the wheel, and the rest in the dark at its four corners ---- */
+/* ---- The opening: a name in the wall over the wheel, and the rest in the dark at its four corners ---- */
 .hero, .how, .dusk { min-height: 100vh; min-height: 100svh; }
-.hero { --name: min(7.06vw, 12.5vh); position: relative; }
-h1 { font-size: var(--name); }
-.hero h1 { position: absolute; top: 4.5vh; left: 0; right: 0; width: fit-content; margin-inline: auto; color: #fbf3e6; text-align: center; }
+/* --wall is a meter of the wall that holds the window, as the opening shows it, and --crown is how far down the arch over the window begins. tour.js has the same numbers. */
+.hero { --wall: min(6.74vh, 4.272vw); --crown: calc(62.2vh - 6.72 * var(--wall)); --name: calc(1.143 * var(--wall)); position: relative; }
+/* The hall takes the name from here: it is cut into the wall right where it stands, letter for letter, and as soon as that can be seen the page's own letters fade. */
+.hero h1 {
+    position: absolute; top: calc(0.5 * var(--crown)); left: 0; right: 0; width: fit-content; margin-inline: auto; padding: 0.096em 0 0 0.0525em; display: flex; color: #e9dfd0;
+    font: 400 var(--name)/1.134 Cinzel, var(--serif); letter-spacing: 0.0525em; text-transform: uppercase; transform: translateY(-50%); transition: color 1.2s;
+}
+.hero h1 span + span::before { content: "·"; content: "·" / ""; }
+.gl .hero h1, .gl .hero h1 ::selection { color: transparent; }
 .hero p { text-shadow: var(--shade); }
 .hero .lead { position: absolute; left: var(--side); bottom: 6.6vh; width: min(20.6em, 27vw); color: #e2d9cf; }
 .hero .status:not(:empty) { position: absolute; left: var(--side); bottom: calc(6.6vh + 10em); width: 20em; }
-.caption { position: absolute; left: var(--side); top: max(5.2vh, 26px); width: min(19.4em, (100vw - 7.4 * var(--name)) / 2 - var(--side) - 20px); display: grid; gap: 0.45em; }
+.caption { position: absolute; left: var(--side); top: calc(0.5 * var(--crown) + 0.8 * var(--wall) + 1.4em); width: min(19.4em, 28vw - var(--side)); display: grid; gap: 0.45em; }
 .caption p:not(.guess) { color: var(--quiet); font-size: 0.83em; }
 .guess, .answer { line-height: 1.35; }
 .guess { min-height: 1.35em; font-weight: 500; }
@@ -303,8 +315,8 @@ main, header { transition: opacity 0.5s; }
 }
 /* The opening on a tall screen: a name, the wheel with Matt before it, one line, and one button. The rest is a swipe or the menu away. */
 @media screen and (max-aspect-ratio: 23/20) {
-    .hero { --name: min(12.4vw, 9vh); }
-    .hero h1 { top: max(5.6vh, 50px); }
+    .hero { --wall: min(7.733vw, 4.603vh); --crown: calc(47vh - 6.72 * var(--wall)); --name: min(1.143 * var(--wall), (100vw - 2 * var(--side)) / 11.25); }
+    .hero h1 { top: calc(0.56 * var(--crown)); }
     .hero .lead { left: 0; right: 0; bottom: 130px; width: 21em; max-width: calc(100% - 2 * var(--side)); margin-inline: auto; font-size: 1.08em; line-height: 1.45; text-align: center; text-wrap: balance; }
     .hero .status:not(:empty) { right: 0; bottom: 210px; margin-inline: auto; text-align: center; }
     .hero .caption, .fuller, .doors .first, .roams.flies .doors .first { display: none; }
@@ -319,11 +331,11 @@ main, header { transition: opacity 0.5s; }
     [data-here="top"]:not(.roams) .places .btn { min-height: 44px; background: none; border: 0; font-weight: 400; text-shadow: var(--shade), var(--shade); }
     [data-here="top"] .places .btn::after { content: ""; width: 8px; height: 8px; margin: -5px 0 0 12px; border: solid var(--amber); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 }
-/* The narrowest have room for a name on two lines, twice the size. */
+/* The narrowest have room for a name on two lines, half as large again. */
 @media screen and (max-aspect-ratio: 1/2) {
-    .hero { --name: 17.6vw; }
-    .hero h1 { top: max(6vh, 50px); line-height: 0.93; }
-    .hero h1 span { display: block; }
+    .hero { --name: calc((100vw - 2 * var(--side)) / 8); }
+    .hero h1 { flex-direction: column; align-items: center; }
+    .hero h1 span + span::before { content: none; }
 }
 /* On a short one the two ways on stand side by side, so that Matt stays in sight above them. */
 @media screen and (max-height: 700px) and (max-aspect-ratio: 23/20) {
@@ -416,7 +428,8 @@ main, header { transition: opacity 0.5s; }
     .stone { break-inside: avoid; }
     .hall, .grip, .tag, .skip, .flight, .rise, .menu, #menu, .ask, .keep, .lesson, .caption, .btn, .doors, #contact-form, #film { display: none !important; }
     .hero, .hero h1, .hero .lead, .floor, .how, .dusk, :is(.how, .dusk) .words, .stones, #work, #founder, #work dl, #work > .stone, #work dl .stone:nth-child(n), #founder .stone:nth-child(n) { display: block; position: static; width: auto; max-width: none; min-height: 0; margin: 0 0 12px; padding: 0; text-align: left; background: none; box-shadow: none; font-size: 11pt; }
-    .hero h1 { font-size: 34pt; }
+    .hero h1 { font: 200 34pt/1 var(--serif); letter-spacing: normal; text-transform: none; transform: none; }
+    .hero h1 span + span::before { content: none; }
     .words > *, .stones .stone > * { margin-bottom: 8px; }
     .words > * { -webkit-mask-image: none !important; mask-image: none !important; opacity: 1 !important; }
     .dusk h2::after { content: " at wheelmaker.dev"; }
