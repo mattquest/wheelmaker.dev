@@ -4,6 +4,12 @@
     font-weight: 200 400;
     font-display: swap;
 }
+/* Capitals after the ones the Romans cut, for the name in the wall. Only its own letters. */
+@font-face {
+    font-family: Cinzel;
+    src: url("/fonts/cinzel.woff2") format("woff2");
+    font-display: block;
+}
 @font-face {
     font-family: "Instrument Sans";
     src: url("/fonts/instrument-sans.woff2") format("woff2");
@@ -79,11 +85,15 @@ main { position: relative; }
 /* ---- Menu ---- */
 .skip { position: fixed; z-index: 10; top: 12px; left: 12px; padding: 10px 16px; background: var(--amber); color: var(--ink); transform: translateY(-300%); }
 .skip:focus { transform: none; }
-.menu {
+.menu, .home {
     position: fixed; z-index: 4; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); min-height: 46px; padding: 0 20px;
     background: var(--dark); border: 1px solid var(--line); border-radius: 3px; font-weight: 500; transition: background 0.5s, border-color 0.5s;
 }
-.menu:hover { color: var(--amber); }
+:is(.menu, .home):hover { color: var(--amber); }
+/* The way back to the start, in the other corner of every place but that one. */
+.home { right: auto; left: max(14px, env(safe-area-inset-left)); color: var(--text); line-height: 44px; text-decoration: none; transition: opacity 0.5s, visibility 0.5s; }
+.home::before { content: ""; display: inline-block; width: 0.55em; height: 0.72em; margin-right: 0.72em; background: var(--amber); clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+[data-here="top"] .home { opacity: 0; visibility: hidden; }
 #menu {
     inset: 0 0 auto auto; margin: max(68px, calc(env(safe-area-inset-top) + 54px)) max(14px, env(safe-area-inset-right)) 0 0; padding: 26px 34px 26px; min-width: 280px; color: var(--text);
     max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); overflow: auto; background: #0c0b0ff2; border: 1px solid var(--line); border-radius: 3px;
@@ -121,15 +131,33 @@ main { position: relative; }
 .status:empty { position: absolute; }          /* takes no room, but is there, or its first words would not be read aloud */
 #watch::before { content: ""; width: 0.55em; height: 0.72em; margin-right: 0.72em; background: var(--amber); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 
-/* ---- The opening: a name over the wheel, and the rest in the dark at its four corners ---- */
+/* ---- The opening: a name in the wall over the wheel, and the rest in the dark at its four corners ---- */
 .hero, .how, .dusk { min-height: 100vh; min-height: 100svh; }
-.hero { --name: min(7.06vw, 12.5vh); position: relative; }
-h1 { font-size: var(--name); }
-.hero h1 { position: absolute; top: 4.5vh; left: 0; right: 0; width: fit-content; margin-inline: auto; color: #fbf3e6; text-align: center; }
+/* --wall is a meter of the wall that holds the window, as the opening shows it, and --crown is how far down the arch over the window begins. tour.js has the same numbers. */
+.hero { --wall: min(6.74vh, 4.272vw); --crown: calc(62.2vh - 6.72 * var(--wall)); --name: calc(1.143 * var(--wall)); position: relative; }
+/* The name is seen where it is cut into the wall, letter for letter where it stands here. The page's own letters only say where, and can be read aloud and selected.
+   Without the hall they are the ones that show: flat.css sees to that, or the clock if no script has come to build a hall. */
+.hero h1 {
+    position: absolute; top: calc(0.5 * var(--crown)); left: 0; right: 0; width: fit-content; margin-inline: auto; padding: 0.096em 0 0 0.0525em; display: flex; color: transparent; animation: written 1s 15s forwards;
+    font: 400 var(--name)/1.134 Cinzel, var(--serif); letter-spacing: 0.0525em; text-transform: uppercase; transform: translateY(-50%);
+}
+.hero h1 span + span::before { content: "·"; content: "·" / ""; }
+.flies .hero h1 { animation: none; }
+.gl .hero h1 ::selection { color: transparent; }
+@keyframes written { to { color: #e9dfd0; } }
 .hero p { text-shadow: var(--shade); }
+/* The words wait until the window is finished, or until someone wants to go on. Where no hall is built nobody has to wait: flat.css shows them, or the clock if no script has come at all. */
+@media screen and (prefers-reduced-motion: no-preference) {
+    .waits :is(.hero .words > :not(h1), .doors .btn, .menu) { opacity: 0; pointer-events: none; animation: greet 1s 15s forwards; }
+    .greets :is(.hero .words > :not(h1), .doors .btn, .menu) { animation: come var(--greet) backwards; }
+    .greets .hero .lead { animation-delay: calc(0.15 * var(--greet)); }
+    .greets :is(.doors .btn, .menu) { animation-delay: calc(0.3 * var(--greet)); }
+}
+@keyframes greet { to { opacity: 1; pointer-events: auto; } }
+@keyframes come { from { opacity: 0; } }
 .hero .lead { position: absolute; left: var(--side); bottom: 6.6vh; width: min(20.6em, 27vw); color: #e2d9cf; }
 .hero .status:not(:empty) { position: absolute; left: var(--side); bottom: calc(6.6vh + 10em); width: 20em; }
-.caption { position: absolute; left: var(--side); top: max(5.2vh, 26px); width: min(19.4em, (100vw - 7.4 * var(--name)) / 2 - var(--side) - 20px); display: grid; gap: 0.45em; }
+.caption { position: absolute; left: var(--side); top: calc(0.5 * var(--crown) + 0.8 * var(--wall) + 1.4em); width: min(19.4em, 28vw - var(--side)); display: grid; gap: 0.45em; }
 .caption p:not(.guess) { color: var(--quiet); font-size: 0.83em; }
 .guess, .answer { line-height: 1.35; }
 .guess { min-height: 1.35em; font-weight: 500; }
@@ -190,7 +218,9 @@ option { background: #131116; color: var(--text); }
 @media screen {
     .stone { transition: background-color 0.9s; }
     .stone > * { transition: opacity 0.25s; }
-    .rushing .stone > * { opacity: 0; }           /* to someone who flies over them they are only streaks of light */
+    /* In the hall the words are cut into the stones. The page's own lie right over them, and only those in the stone fly along. */
+    .gl .stone { text-shadow: none; }
+    .gl.rushing .stone > * { opacity: 0; transition-duration: 0.1s; }
     :root:not(.gl) .stone { background-color: #b3a899; border-radius: 16px 22px 14px 20px / 20px 14px 22px 16px; box-shadow: inset 0 1px 0 #e6dccd80, inset 0 0 46px #4a3d3247; }
 }
 
@@ -281,6 +311,8 @@ main, header { transition: opacity 0.5s; }
         :root { --glass: min(42vw, 25lvh); --below: calc(4.5lvh + 1.17 * var(--glass)); }
     }
     .menu, [data-here="top"] .menu { right: 6px; top: max(6px, env(safe-area-inset-top)); }
+    .home { left: 6px; top: max(6px, env(safe-area-inset-top)); text-transform: capitalize; }
+    .home span { display: none; }
     .btn { max-width: 100%; padding: 0.35em 1.4em; line-height: 1.2; white-space: normal; }       /* very large letters break over two lines */
     :is(.how, .dusk) .words { width: auto; max-width: 34em; min-width: 0; margin-inline: var(--side); }
     .how, .dusk { align-content: start; padding: calc(var(--below) + 26px) 0 78px; }
@@ -303,8 +335,8 @@ main, header { transition: opacity 0.5s; }
 }
 /* The opening on a tall screen: a name, the wheel with Matt before it, one line, and one button. The rest is a swipe or the menu away. */
 @media screen and (max-aspect-ratio: 23/20) {
-    .hero { --name: min(12.4vw, 9vh); }
-    .hero h1 { top: max(5.6vh, 50px); }
+    .hero { --wall: min(7.733vw, 4.603vh); --crown: calc(47vh - 6.72 * var(--wall)); --name: min(1.143 * var(--wall), (100vw - 2 * var(--side)) / 11.25); }
+    .hero h1 { top: calc(0.56 * var(--crown)); }
     .hero .lead { left: 0; right: 0; bottom: 130px; width: 21em; max-width: calc(100% - 2 * var(--side)); margin-inline: auto; font-size: 1.08em; line-height: 1.45; text-align: center; text-wrap: balance; }
     .hero .status:not(:empty) { right: 0; bottom: 210px; margin-inline: auto; text-align: center; }
     .hero .caption, .fuller, .doors .first, .roams.flies .doors .first { display: none; }
@@ -319,11 +351,11 @@ main, header { transition: opacity 0.5s; }
     [data-here="top"]:not(.roams) .places .btn { min-height: 44px; background: none; border: 0; font-weight: 400; text-shadow: var(--shade), var(--shade); }
     [data-here="top"] .places .btn::after { content: ""; width: 8px; height: 8px; margin: -5px 0 0 12px; border: solid var(--amber); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 }
-/* The narrowest have room for a name on two lines, twice the size. */
+/* The narrowest have room for a name on two lines, half as large again. */
 @media screen and (max-aspect-ratio: 1/2) {
-    .hero { --name: 17.6vw; }
-    .hero h1 { top: max(6vh, 50px); line-height: 0.93; }
-    .hero h1 span { display: block; }
+    .hero { --name: calc((100vw - 2 * var(--side)) / 8); }
+    .hero h1 { flex-direction: column; align-items: center; }
+    .hero h1 span + span::before { content: none; }
 }
 /* On a short one the two ways on stand side by side, so that Matt stays in sight above them. */
 @media screen and (max-height: 700px) and (max-aspect-ratio: 23/20) {
@@ -414,9 +446,10 @@ main, header { transition: opacity 0.5s; }
     h2 { font-size: 24pt; }
     h1, h2, h3 { break-after: avoid; }
     .stone { break-inside: avoid; }
-    .hall, .grip, .tag, .skip, .flight, .rise, .menu, #menu, .ask, .keep, .lesson, .caption, .btn, .doors, #contact-form, #film { display: none !important; }
+    .hall, .grip, .tag, .skip, .flight, .rise, .home, .menu, #menu, .ask, .keep, .lesson, .caption, .btn, .doors, #contact-form, #film { display: none !important; }
     .hero, .hero h1, .hero .lead, .floor, .how, .dusk, :is(.how, .dusk) .words, .stones, #work, #founder, #work dl, #work > .stone, #work dl .stone:nth-child(n), #founder .stone:nth-child(n) { display: block; position: static; width: auto; max-width: none; min-height: 0; margin: 0 0 12px; padding: 0; text-align: left; background: none; box-shadow: none; font-size: 11pt; }
-    .hero h1 { font-size: 34pt; }
+    .hero h1 { font: 200 34pt/1 var(--serif); letter-spacing: normal; text-transform: none; transform: none; }
+    .hero h1 span + span::before { content: none; }
     .words > *, .stones .stone > * { margin-bottom: 8px; }
     .words > * { -webkit-mask-image: none !important; mask-image: none !important; opacity: 1 !important; }
     .dusk h2::after { content: " at wheelmaker.dev"; }

@@ -1,9 +1,10 @@
 // Where the viewer stands, and what time of day it is, at every point of the scroll: out on the water before the window, up and over to
 // look straight down on the stepping stones, back to the window and closer to it, then a step away as the light goes. And the way there, when they are flown.
-import { DESK } from "./desk.js?v=21";
-import { HALL } from "./hall.js?v=21";
-import { look, unit } from "./scene.js?v=21";
-import { HIGH } from "./stones.js?v=21";
+import { BELOW, CAPITAL } from "./carving.js?v=22";
+import { DESK } from "./desk.js?v=22";
+import { HALL } from "./hall.js?v=22";
+import { look, unit } from "./scene.js?v=22";
+import { HIGH } from "./stones.js?v=22";
 
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); }, gentle = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -63,12 +64,15 @@ const TALL = { size: (aspect) => Math.min(0.42 * aspect, 0.25), opening: 0.47, c
 
 /** `page` holds the measured page, in pixels: W, L (one screen), and where each part begins and ends. `still` cuts between places instead of flying. */
 export function createTour(page, still) {
-    const { W, L, tall, hero, words, floor, how, contact, stones } = page, aspect = W / L;
+    const { name, W, L, tall, hero, words, floor, how, contact, stones } = page, aspect = W / L;
     const meter = tall ? W / 8.9 : Math.max(W / 16, 64);       // pixels to a meter of floor
     const size = TALL.size(aspect), edge = Math.min(0.6, Math.max(0.36, (words + 14) / W)), rest = 1 - edge;       // beside the words the wheel has what they leave it
     const first = tall ? facing([0, 1.2, 25], aspect, { x: 0.5, line: TALL.opening, size }) : facing([0, 1.2, 25], aspect, { x: 0.5, line: 0.622, size: Math.min(0.366, 0.232 * aspect) });
     const near = tall ? TALL.close(size) : 0.56, close = tall ? facing([0, 1.2, 21], aspect, { x: 0.5, line: near, size }) : facing([0, 1.2, 17], aspect, { x: edge + rest * 0.52, line: near, size: Math.min(0.5, rest * aspect / 2.2) });
     const back = tall ? close : facing([0, 1.2, 19], aspect, { x: edge + rest * 0.53, line: 0.58, size: Math.min(0.44, rest * aspect / 2.5) });
+
+    /** The name in the wall stands right where the page has it in the opening. How tall its capitals are, and how high up their feet stand, in meters. */
+    const { at: [, eye, far], lens: [, high, , up] } = first, D = far - HALL.face, carving = { tall: name.size * CAPITAL * 2 * D * high / L, foot: eye + D * (up + high * (1 - 2 * (name.bottom - BELOW * name.size) / L)) };
 
     /** Where the one who is interviewed sits. `there` is how much of them shows. */
     const opening = framing(first), sits = (there) => ({ at: [seat.x, seat.top, seat.z], there });
@@ -159,5 +163,5 @@ export function createTour(page, still) {
         const [left, right, top, bottom] = [x(-DESK.long), x(DESK.long), y(REACH), y(-seat.at[1])];
         return right < 0 || left > W || top > L ? null : { left, top, width: right - left, height: bottom - top };
     }
-    return { at, way, interview, wheel, person, first, close, stones: stones.map((s) => [(s.left - W / 2) / meter, strip(s.top), (s.right - W / 2) / meter, strip(s.bottom)]) };
+    return { at, way, interview, wheel, person, carving, first, close, stones: stones.map((s) => [(s.left - W / 2) / meter, strip(s.top), (s.right - W / 2) / meter, strip(s.bottom)]) };
 }

@@ -1,6 +1,6 @@
 // The one who is interviewed. They sit under the wheel all day and wait. When someone asks for the interview they talk, and the viewer walks up to listen.
 // It is film of a real person, cut out of its background: each frame holds the colors on its left half and how solid each point is on its right.
-import { BREAKS } from "./flight.js?v=21";
+import { BREAKS } from "./flight.js?v=22";
 
 const COMES = 2.8, LEAVES = 2.4;             // seconds for the way there, and back
 const HALFWAY = 0.55;                        // where someone who was elsewhere joins that way

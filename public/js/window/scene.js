@@ -1,12 +1,13 @@
 // Draws the hall and its window. Owns every WebGL object; knows nothing about the page.
-import { SCREEN, linked, program, target } from "./gl.js?v=21";
-import { SLAB_ATTRIBUTES, SLAB_FRAGMENT, SLAB_VERTEX, SPAN, WINDOW } from "./glass.js?v=21";
-import { SLAB } from "./design.js?v=21";
-import { AROUND, PIECE } from "./flight.js?v=21";
-import { SPARK } from "./sparks.js?v=21";
-import { DESK, LAMP } from "./desk.js?v=21";
-import { HALL, buildHall } from "./hall.js?v=21";
-import { SHADERS as S } from "./shaders.js?v=21";
+import { SCREEN, linked, program, target } from "./gl.js?v=22";
+import { SLAB_ATTRIBUTES, SLAB_FRAGMENT, SLAB_VERTEX, SPAN, WINDOW } from "./glass.js?v=22";
+import { SLAB } from "./design.js?v=22";
+import { LEADING } from "./carving.js?v=22";
+import { AROUND, PIECE } from "./flight.js?v=22";
+import { SPARK } from "./sparks.js?v=22";
+import { DESK, LAMP } from "./desk.js?v=22";
+import { HALL, buildHall } from "./hall.js?v=22";
+import { SHADERS as S } from "./shaders.js?v=22";
 
 const TABLE_W = 512, TABLE_H = 256, SHADOW = [2048, 1024], KEY = 1024, BAKE_W = 512, MOTES = 700;
 const REACH = 6.5;                           // glass nearer than this many meters stays out of the blur while the lens is in focus on it
@@ -54,7 +55,7 @@ export async function createScene(gl, detail) {
     // Pictures as large as the canvas are only drawn where they are seen: between these two shares of its height, counted from below. What the water mirrors ends at its far shore.
     const seen = { low: 0, high: 1, shore: 1 };
     let scene = null, solid = null, mirror = null, shafts = null, lens = null, echo = null, echoes = false, drawn = false, bloom = [];
-    const rows = (h, high) => { const low = Math.floor(seen.low * h); return [low, Math.ceil(high * h) - low]; };
+    const rows = (h, high) => { const low = Math.floor(seen.low * h); return [low, Math.max(0, Math.ceil(high * h) - low)]; };
     function onto(t) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fbo : null);
         const { w, h } = t ?? size;
@@ -144,8 +145,8 @@ export async function createScene(gl, detail) {
     fill();
     gl.bindTexture(gl.TEXTURE_2D, tile.tex);
     gl.generateMipmap(gl.TEXTURE_2D);
-    const anisotropic = gl.getExtension("EXT_texture_filter_anisotropic");
-    if (anisotropic) gl.texParameterf(gl.TEXTURE_2D, anisotropic.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    const anisotropic = gl.getExtension("EXT_texture_filter_anisotropic"), smooth = () => anisotropic && gl.texParameterf(gl.TEXTURE_2D, anisotropic.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    smooth();
 
     const bakeA = target(gl, BAKE_W, bakeH, gl.RGBA8), bakeB = target(gl, BAKE_W, bakeH, gl.RGBA8);
     gl.bindFramebuffer(gl.FRAMEBUFFER, bakeA.fbo);
@@ -182,6 +183,17 @@ export async function createScene(gl, detail) {
         gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
         steps.count = indices.length;
+    }
+
+    const written = { tex: gl.createTexture() };
+    /** Hands over what is written on them, and where that lies: its edges on the left, toward the window, on the right and toward the viewer, in meters of floor. */
+    function setWords(canvas, box) {
+        written.box = box;
+        gl.bindTexture(gl.TEXTURE_2D, written.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, canvas);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        settings([[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], ...EDGES]);
+        smooth();
     }
 
     /** Draws them where the page has been scrolled to, once they are on their way up. */
@@ -323,6 +335,18 @@ export async function createScene(gl, detail) {
         });
     }
 
+    /** The name in the wall over the window: how it is cut, and the courses of stone it stands on, in heights of a capital from the middle of its foot. */
+    const cut = { tex: gl.createTexture() };
+    function setName({ image, joints, box }) {
+        gl.bindTexture(gl.TEXTURE_2D, cut.tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        settings([[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], ...EDGES]);
+        const high = joints.length > 1 ? LEADING : 1.95;
+        Object.assign(cut, { box, joints: new Float32Array(joints.flat()), course: [(1 - high) / 2, high, joints.length] });
+    }
     /** The months' names, drawn once from the page's own font: one row each, December first. */
     function setNames(canvas) {
         gl.bindTexture(gl.TEXTURE_2D, names);
@@ -441,7 +465,7 @@ export async function createScene(gl, detail) {
             use(P.desk, view, beam, light, KEYED, { uKeyShadow: key, uLit: s.lamp, uKey: s.key, uDesk: [HALL.seat.x, DESK.high / 2, MIDDLE], uLampAt: [HALL.seat.x + LAMP.x, DESK.high + LAMP.light, MIDDLE + LAMP.z], uQuiet: plates.quiet, uSeat: seat.at, uThere: seat.there });
             desk(P.desk);
         }
-        use(P.hall, view, beam, light, { uAbove: s.above });
+        use(P.hall, view, beam, light, { uAbove: s.above, uCut: cut, uCutBox: cut.box, uJoints: cut.joints, uCourse: cut.course, uCutAt: [s.carving.tall, s.carving.foot], uWords: written, uWordsAt: written.box, uHigh: over ? s.high : s.high.map((v) => v * 0.15) });        // fainter in the water, where the page's own words stand on a phone
         stone(P.hall, slide);
         over?.hall();
         use(P.wheel, view, beam, light, { uNames: names, uGilt: s.gilt, uAnswer: s.answer, uSwing: s.swing, uFocus: s.focus ?? 0 });
@@ -540,10 +564,11 @@ export async function createScene(gl, detail) {
         things(s, view, beam, light, slide, haze, {
             apart, hazy,
             hall() {
+                for (const [name, v] of Object.entries({ uCam0: was.at, uRight0: was.right, uUp0: was.up, uForward0: was.forward, uLens0: was.lens, uSlid: flow - slid, uSmear: s.smear ?? 0, uR: [size.w, size.h] })) set(P.hall, name, v);
                 stepping(P.hall, s);
             },
             water() {
-                use(P.water, view, beam, light, { uMirror: mirror, uR: [size.w, size.h], uWalked: flow, uCalm: s.calm, uAbove: s.above, uLensed: Number(apart), uRings: specks.sparks?.rings });
+                use(P.water, view, beam, light, { uMirror: mirror, uR: [size.w, size.h], uWalked: flow, uCalm: s.calm, uAbove: s.above, uLensed: Number(apart), uRings: specks.sparks?.rings, uWaves: s.waves });
                 gl.bindVertexArray(blank);
                 square();
             },
@@ -625,7 +650,7 @@ export async function createScene(gl, detail) {
         drawn = true;
         slid = flow;
     }
-    return { setNames, setPlate, setWindow, setPieces, setSparks, setSteps, setCandles, sharpen, paint, resize, draw };
+    return { setName, setNames, setPlate, setWindow, setPieces, setSparks, setSteps, setWords, setCandles, sharpen, paint, resize, draw };
 }
 
 /** A camera at `at` looking along `forward`; `lens` is half-width, half-height and shift at distance 1. */

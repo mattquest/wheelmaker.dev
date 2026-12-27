@@ -1,9 +1,9 @@
 // The page: what the network is up to, asking it sums, turning the wheel, and the contact form.
-import { createFlights } from "./flights.js?v=21";
-import { RINGS } from "./window/design.js?v=21";
-import { MONTHS } from "./window/network.js?v=21";
-import { createSound } from "./window/sound.js?v=21";
-import { createStage } from "./window/stage.js?v=21";
+import { createFlights } from "./flights.js?v=22";
+import { RINGS } from "./window/design.js?v=22";
+import { MONTHS } from "./window/network.js?v=22";
+import { createSound } from "./window/sound.js?v=22";
+import { createStage } from "./window/stage.js?v=22";
 
 const $ = (selector) => document.querySelector(selector), root = document.documentElement;
 const MONTH = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
@@ -20,13 +20,15 @@ const blocks = [...document.querySelectorAll(".how .words > *, .dusk .words > *"
 
 function measure() {
     const span = (node) => { const r = node.getBoundingClientRect(); return { top: r.top + scrollY, bottom: r.bottom + scrollY, left: r.left, right: r.right }; };
-    const stones = [...document.querySelectorAll(".stone")].map(span), floor = span($(".floor")), L = $(".screen").offsetHeight;
+    const stones = [...document.querySelectorAll(".stone")].map((node) => ({ node, ...span(node) })), floor = span($(".floor")), L = $(".screen").offsetHeight;
     for (const b of blocks) { const { top, bottom } = span(b.node); Object.assign(b, { top, height: bottom - top }); }
     flights.measure();
-    return { W: root.clientWidth, L, H: document.body.offsetHeight, tall: tallScreen.matches, hero: span($(".hero")), words: span($(".how .words")).right, how: span($(".how")), stones, floor, contact: span($("#contact")) };
+    // The name in the wall: its lines as they stand, how large, and where the last one ends.
+    const h1 = $("h1"), words = [...h1.children].map((word) => word.textContent.toUpperCase()), ends = [...h1.children].map((word) => span(word).bottom), name = { lines: ends[1] > ends[0] + 1 ? words : [words.join("·")], size: parseFloat(getComputedStyle(h1).fontSize), bottom: ends[1] };
+    return { name, W: root.clientWidth, L, H: document.body.offsetHeight, tall: tallScreen.matches, hero: span($(".hero")), words: span($(".how .words")).right, how: span($(".how")), stones, floor, contact: span($("#contact")) };
 }
 /** The boxes of the words that stand over the hall just now. */
-const words = () => [...document.querySelectorAll("h1, .lead, .caption, .menu, .doors > *, .how .words > *")].filter((node) => node.offsetWidth).map((node) => node.getBoundingClientRect());
+const words = () => [...document.querySelectorAll("h1 span, .lead, .caption, .menu, .doors > *, .how .words > *")].filter((node) => node.offsetWidth).map((node) => node.getBoundingClientRect());
 const flights = createFlights({ moving: () => moving, leave: () => teach(-1, true), arrive: () => { shown = false; tag.hidden || point(null); } });
 
 /* ---------------- What the network is doing ---------------- */
@@ -339,9 +341,20 @@ $("#pick").addEventListener("click", () => {
 
 /* ---------------- Every frame ---------------- */
 
+/** The words of the opening wait until the window is finished. Whoever wants to go on before that, or is somewhere else, doesn't have to. */
+function greet(slowly) {
+    if (!root.classList.contains("waits")) return;
+    root.style.setProperty("--greet", slowly ? "1.6s" : "0.4s");
+    root.classList.replace("waits", "greets");
+    setTimeout(() => root.classList.remove("greets"), 3000);
+}
+for (const type of ["pointerdown", "wheel", "keydown"]) addEventListener(type, () => greet(), { once: true, passive: true });
+setTimeout(() => greet(), 15000);
+
 function each(state) {
     const { S, place, show, still, wheel: seen, rest, guest, near } = state, filming = root.classList.contains("filming");
     if (!root.classList.contains("gl")) root.classList.add("gl");
+    if (still || show.over || flights.here !== "top") greet(!still && show.over);
     report(show);
     listen(state);
     if (still || stage.hosts) arrive();
@@ -518,6 +531,7 @@ form.addEventListener("submit", async (event) => {
 
 if (new URLSearchParams(location.search).get("resume_error") === "rate_limit") {
     $("#resume-problem").textContent = "That’s a lot of downloads. Try again in a minute.";
+    greet();
 }
 
 /* ---------------- Start ---------------- */
@@ -530,16 +544,18 @@ function flat() {
     teach(-1, true);
     hum();
     say(progress, "This wheel is a small neural network that learned to add months.");
+    greet();
     arrive();
     for (const { node } of blocks) node.classList.remove("cut", "gone");
-    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=21", onload: () => flights.stop() }));
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=22", onload: () => flights.stop() }));
 }
-const fonts = document.fonts.load("400 50px Newsreader").catch(() => {});
+const fonts = Promise.all([document.fonts.load("400 50px Newsreader"), document.fonts.load("50px Cinzel", "MATRDECH"), document.fonts.load("50px \"Instrument Sans\"")]).catch(() => {});
 if (!matchMedia("(forced-colors: active)").matches) flights.start();
 stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ host: $(".hall"), fonts, measure, words, each, follow: flights.follow, films: { still: "/cutout.jpg", quiet: [["/cutout-quiet.mp4", "video/mp4"], ["/cutout-quiet.webm", "video/webm"]], film: cutout }, slow: () => setMotion(false), failed: flat });
 if (stage) {
     report({});
     setMotion(moving);
+    if (!moving || flights.here !== "top") greet();
     hum();
     const asked = Number(new URLSearchParams(location.search).get("window"));
     grow(Number.isInteger(asked) && asked > 0 && asked < 1e6 ? asked : fresh());

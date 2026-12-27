@@ -1,9 +1,9 @@
 // Plays one window from the first rough lump to full daylight, takes it apart and back together as its story is told,
 // and lights it up when it is asked a sum. What it shows is the real training run: time never gets ahead of the learning.
-import { FIELDS } from "./design.js?v=21";
-import { HOLDS, createFlight, stepAt, timeOf } from "./flight.js?v=21";
-import { reader } from "./network.js?v=21";
-import { createSparks } from "./sparks.js?v=21";
+import { FIELDS } from "./design.js?v=22";
+import { HOLDS, createFlight, stepAt, timeOf } from "./flight.js?v=22";
+import { reader } from "./network.js?v=22";
+import { createSparks } from "./sparks.js?v=22";
 
 const NEURONS = 384;
 const SPEED = 7;                             // how much faster than life the lesson may run to catch up with the reader
@@ -32,8 +32,8 @@ function turningPoints(looks, { step }, right) {
 }
 
 /** `room()` says where someone stands who watches the glass in the air, and which words it has to keep clear of. */
-export function createShow(scene, seed, room) {
-    const sparks = createSparks(seed), flight = createFlight(seed, NEURONS, sparks), looks = [], light = { sun: 0, day: 0, flare: 0 };
+export function createShow(scene, seed, room, water) {
+    const sparks = createSparks(seed, water), flight = createFlight(seed, NEURONS, sparks), looks = [], light = { sun: 0, day: 0, flare: 0 };
     let played = 0, clock = 0, shown = 0, at = 0, outlines = true, painted = null, gains = new Float32Array(FIELDS), asked = null, pointed = -1, singled = -1, focus = 0, hush = 0, pace, wrong = -1, said = -1;
     scene.setWindow();
     flight.hang(room(), 6);
