@@ -301,7 +301,7 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
         size.empty = false;
         skipped += HALL.bay * Math.round((place.walked - (stood ?? place).walked) / HALL.bay);          // flights leave out whole bays, and the water must not show it
         // Whatever comes up through the water shakes it.
-        if (dt && !still) water.stir(0.6 * Math.abs(place.rise - (stood ?? place).rise) / Math.sqrt(dt));
+        if (dt && !still) water.stir(0.4 * Math.abs(place.rise - (stood ?? place).rise) / Math.sqrt(dt));
         water.step(still ? 0 : dt);
         scene.draw({ ...lights, seen, camera: onCanvas(pose), was: onCanvas((stood ?? place).pose), time, walked: place.walked, flow: place.walked - skipped, rise: place.rise, shutter: rush, focus: FOCUS * hurry, focal: [LENS, 1 / focal], haze: LENS * (focal - 1 / FOCAL[1]), fresh: hurry ? 1 - Math.exp(-dt / LINGER / hurry) : 1, seat: seat && { ...seat, talks: guest.talks }, clear: desk * smooth(Math.max(0, 2 * guest.near - 1)), soft: [desk, guest.here ? guest.near * page.L * ratio * 0.0125 : 0] });
         stood = place;

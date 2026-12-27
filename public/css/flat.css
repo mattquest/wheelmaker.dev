@@ -2,6 +2,7 @@
    In hall.jpg (1600 x 900) the hub of the wheel is 800 from the left and 560 from the top, and the glass reaches 329 from it.
    It stands where the opening of the moving hall has it, and as large. Its edges fade into the dark. */
 .flight, .rise, .ask, .keep, .lesson, .places, .caption .guess, .switches, .live { display: none; }
+.hero h1 { color: #e9dfd0; animation: none; }
 @media screen {
     .hero { --reach: min(36.6vh, 23.2vw); --hub: 62.2vh; overflow: hidden; }
     .hero::before {

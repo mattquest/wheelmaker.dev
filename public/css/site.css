@@ -131,14 +131,16 @@ main { position: relative; }
 .hero, .how, .dusk { min-height: 100vh; min-height: 100svh; }
 /* --wall is a meter of the wall that holds the window, as the opening shows it, and --crown is how far down the arch over the window begins. tour.js has the same numbers. */
 .hero { --wall: min(6.74vh, 4.272vw); --crown: calc(62.2vh - 6.72 * var(--wall)); --name: calc(1.143 * var(--wall)); position: relative; }
-/* The hall takes the name from here: it is cut into the wall right where it stands, letter for letter, and as soon as that can be seen the page's own letters fade. */
+/* The name is seen where it is cut into the wall, letter for letter where it stands here. The page's own letters only say where, and can be read aloud and selected.
+   Without the hall they are the ones that show: flat.css sees to that, or the clock if no script has come to build a hall. */
 .hero h1 {
-    position: absolute; top: calc(0.5 * var(--crown)); left: 0; right: 0; width: fit-content; margin-inline: auto; padding: 0.096em 0 0 0.0525em; display: flex; color: #e9dfd0;
+    position: absolute; top: calc(0.5 * var(--crown)); left: 0; right: 0; width: fit-content; margin-inline: auto; padding: 0.096em 0 0 0.0525em; display: flex; color: transparent; animation: written 1s 15s forwards;
     font: 400 var(--name)/1.134 Cinzel, var(--serif); letter-spacing: 0.0525em; text-transform: uppercase; transform: translateY(-50%);
 }
 .hero h1 span + span::before { content: "·"; content: "·" / ""; }
-.gl .hero h1, .gl .hero h1 ::selection { color: transparent; }
-.gl .hero h1 { transition: color 1.3s 0.7s; }           /* just while the lens comes to rest on the wall: PULL in stage.js */
+.flies .hero h1 { animation: none; }
+.gl .hero h1 ::selection { color: transparent; }
+@keyframes written { to { color: #e9dfd0; } }
 .hero p { text-shadow: var(--shade); }
 .hero .lead { position: absolute; left: var(--side); bottom: 6.6vh; width: min(20.6em, 27vw); color: #e2d9cf; }
 .hero .status:not(:empty) { position: absolute; left: var(--side); bottom: calc(6.6vh + 10em); width: 20em; }
