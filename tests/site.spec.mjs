@@ -704,7 +704,7 @@ test("a phone opens on a name, one line and one button, and keeps the résumé i
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page);
     const hero = page.locator("#top"), resume = page.getByRole("button", { name: "Résumé", exact: true });
-    await expect(hero.locator(".lead")).toHaveText("I lead AI product engineering at a big tech company.", { useInnerText: true });
+    await expect(hero.locator(".lead")).toHaveText("I lead AI product engineering.", { useInnerText: true });
     await expect(hero.locator("a:visible, button:visible")).toHaveCount(0);
     await expect(page.locator(".guest")).toBeVisible();         // no words stand in front of Matt
     await page.getByRole("button", { name: "Menu" }).click();
