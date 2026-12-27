@@ -266,7 +266,7 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
             front: [0.020 + faced, 0.018 + 0.93 * faced, 0.016 + 0.84 * faced], key: [2.2, 2.09, 1.94].map((v) => v * Math.max(0.24 * bright, faced)),       // by day a trace of it, so that the carving on the desk is not lost
             veil: 0.02 + 0.30 * (1 - day), beam: 0.0035 * mix(1, 2.2, Math.sin(Math.PI * down)) * (1 + 0.8 * l.flare), above: down * mix(0.35, 1, bright), calm: page.tall ? mix(1, 0.30, beside) : 1,
             gilt: mix(mix(0.02, 0.05, day), mix(0.34, 0.10, dusk), beside), answer: show?.lit ?? -1,
-            exposure, carving: tour.carving, waves: water.list, high: [0, 1, 2].map((i) => mix([0.42, 0.56, 0.90][i], [2.6, 2.3, 1.95][i], bright)),
+            exposure, carving: tour.carving, waves: water.list, high: [1.5, 1.36, 1.18].map((v) => v * bright),
         };
     }
     /** Where the viewer is: where the page has been scrolled to, or on the way of a flight. */

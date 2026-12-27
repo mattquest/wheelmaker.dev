@@ -154,7 +154,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
  else if(step_){id=vec2(floor(vOwn*97.),3.);alb=vec3(.60,.55,.47);}                         // stepping stones, each a slab from a paler quarry
  else if(vStone>=${STONE.fleece}){id=vec2(5.,2.);alb=vec3(1.10,1.,.84);}                      // one small block of pale stone, with no joints
  else{vec2 m,side;                                                                          // how far off the nearest joints are, and on which side
-  if(dressed){alb=vec3(.158,.149,.134);vec4 j=on.x-uJoints[int(below/uCourse.y)];int k=int(dot(step(0.,j),vec4(1)));vec2 to=vec2(k>0?j[k-1]:9.,k<4?-j[k]:9.);float row=floor(below/uCourse.y),up=below-row*uCourse.y;
+  if(dressed){alb=vec3(.128,.123,.119);vec4 j=on.x-uJoints[int(below/uCourse.y)];int k=int(dot(step(0.,j),vec4(1)));vec2 to=vec2(k>0?j[k-1]:9.,k<4?-j[k]:9.);float row=floor(below/uCourse.y),up=below-row*uCourse.y;
    id=vec2(k+40,row+60.);m=vec2(min(to.x,to.y),min(up,uCourse.y-up))*T;side=vec2(to.x<to.y?-1.:1.,up*2.<uCourse.y?-1.:1.);}
   else{float ch=vStone==${STONE.vault}?.38:.627,y=(q.y+.055*sin(q.y*2.3+1.)+.03*sin(q.y*5.1))/ch+vOwn*3.,cy=floor(y),fy=y-cy,wide=vStone==${STONE.pier}?1.71:mix(1.045,1.995,h21(vec2(cy,9.))),x=q.x/wide+h21(vec2(cy,5.+vOwn))*7.,cx=floor(x),fx=x-cx;
    id=vec2(cx,cy);m=vec2(min(fx,1.-fx)*wide,min(fy,1.-fy)*ch);side=vec2(fx<.5?-1.:1.,fy<.5?-1.:1.);}
@@ -190,10 +190,10 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
  vec3 toWin=normalize(vec3(0,1.6,.5)-vP);float rel=clamp(1.+1.5*(dot(M,toWin)-dot(N,toWin)),.25,2.);
  vec3 E=vGlow*rel*mix(1.,grit,.6)+candlelight(vP,M,V,.88,shine)*mix(ao,1.,.25)+ao*(uSky*vec3(.0016,.0018,.0024)+vec3(.0005,.0005,.0006)+uFill*(1.36+.60*M.y+.68*max(dot(M,vec3(0,.567,.824)),0.)));
  E+=ao*dot(texelFetch(uAverages,ivec2(7,0),0).rgb,vec3(.4,.4,.2))*vec3(1.,.97,.92)*uSunLight*.0035;
- // High up in the nave, out of sight, there is another window. What comes in there rakes down over the wall from the left, so whatever is cut into it stands out: one side of a stroke is lit, the other lies in its own shade.
+ // By day light also falls in high up in the nave, out of sight. It rakes down over the whole of this wall from the left, so whatever is cut into it stands out: one side of a stroke is lit, the other lies in its own shade.
  if(vP.z<2.4){const vec3 l=vec3(${HIGH});float lit=dressed?smoothstep(.07,.13,.03*vn(q*3.)-over*T):1.;
   if(cut.b>0.)for(int i=1;i<=8;i++){float far_=float(i)*.02;lit=min(lit,smoothstep(-.015,.005,far_*${n(RISE)}+(textureGrad(uCut,at+normalize(l.xy)*far_/uCutBox.zw,ax,ay).b-cut.b)*${n(DEEP)}));}
-  float tall=.5*uCourse.y*uCourse.z*T;vec2 p=vP.xy-vec2(.4,uCutAt.y+T*uCourse.x+tall);p=vec2(p.x-p.y*.6,p.y)/vec2(8.,tall+1.1);E+=uHigh*exp(-dot(p*p,p*p))*mix(1.25,.75,smoothstep(-7.,7.,vP.x))*max(dot(M,l),0.)*lit*(dressed?mix(1.,grit,.5):grit)*mix(ao,1.,.5)*(wedge?.35:1.);}
+  float falls=mix(1.2,.6,smoothstep(-8.,8.,vP.x))*smoothstep(1.5,11.,vP.y)*smoothstep(8.6,7.2,abs(vP.x));E+=uHigh*falls*max(dot(M,l),0.)*lit*(dressed?mix(1.,grit,.5):grit)*mix(ao,1.,.5)*(wedge?.5:1.);}
  vec3 sun=sunlit(vP+N*.05,normalize(mix(N,M,.35)))*grit;E+=max(mix(vec3(dot(sun,vec3(.35,.45,.2))),sun,1.12),0.)*step(1.7,vP.z)*(step_?1.35:.75);
  // Pale daylight falls on the stepping stones as well, from above and from the window's end, so that what is written on them can always be read.
  if(step_)E+=uAbove*vec3(1.,.97,.92)*mix(1.,.62,smoothstep(1.5,7.,abs(vP.x)))*(.30*M.y*M.y+.86*max(dot(M,vec3(-.23,.52,-.82)),0.))*mix(1.,grit,.9);
@@ -253,7 +253,7 @@ vec2 rings(vec2 p){vec2 s=vec2(0);for(int i=0;i<${CIRCLES};i++){vec4 r=uRings[i]
 float threads(vec2 p){float t=uTime*.16;p+=.45*vec2(vn(p*1.3+t),vn(p*1.3+vec2(9.,-t)));float a=abs(vn(p*2.1+t*.9)-.5),b=abs(vn(p*2.7+vec2(4.-t,7.))-.5);return .35+1.9*pow(1.-min(a+b,1.),7.);}
 void main(){vec3 V=uCam-vP;float far=length(V);V/=far;vec2 uv=gl_FragCoord.xy/uR,q=vec2(vP.x,vP.z+uWalked);
  // The smallest ripples draw every mirrored thing out upright.
- float s=0.,rough;vec3 c=vec3(0);vec2 lean=waves(q,vec2(dFdx(q.x),dFdy(q.y)),rough)+rings(vP.xz);float wide=2.3*sqrt(6.8e-6+rough);
+ float s=0.,rough;vec3 c=vec3(0);vec2 lean=waves(q,vec2(dFdx(q.x),dFdy(q.y)),rough)+rings(vP.xz);float wide=2.3*sqrt(1.4e-6+rough);
  if(uCalm>0.){s=max(textureLod(uMirror,uv,0.).a-far,.01);float all_=0.;vec3 sum=vec3(0);
   for(int i=-6;i<=6;i++){float f=float(i)/6.,g=exp(-2.6*f*f);vec3 r=reflect(-V,normalize(vec3(lean.x,1.,lean.y+f*wide)));vec3 H=vP+r*s,d=vec3(H.x,-H.y,H.z)-uCam;float z=dot(d,uForward);
    vec2 at=(vec2(dot(d,uRight),dot(d,uUp))/z-uLens.zw)/uLens.xy*.5+.5;sum+=min(textureLod(uMirror,clamp(at,.0005,.9995),0.).rgb,vec3(12.))*g;all_+=g;}
