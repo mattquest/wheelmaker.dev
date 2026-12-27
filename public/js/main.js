@@ -1,9 +1,9 @@
 // The page: what the network is up to, asking it sums, turning the wheel, and the contact form.
-import { createFlights } from "./flights.js?v=20";
-import { RINGS } from "./window/design.js?v=20";
-import { MONTHS } from "./window/network.js?v=20";
-import { createSound } from "./window/sound.js?v=20";
-import { createStage } from "./window/stage.js?v=20";
+import { createFlights } from "./flights.js?v=21";
+import { RINGS } from "./window/design.js?v=21";
+import { MONTHS } from "./window/network.js?v=21";
+import { createSound } from "./window/sound.js?v=21";
+import { createStage } from "./window/stage.js?v=21";
 
 const $ = (selector) => document.querySelector(selector), root = document.documentElement;
 const MONTH = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
@@ -25,6 +25,8 @@ function measure() {
     flights.measure();
     return { W: root.clientWidth, L, H: document.body.offsetHeight, tall: tallScreen.matches, hero: span($(".hero")), words: span($(".how .words")).right, how: span($(".how")), stones, floor, contact: span($("#contact")) };
 }
+/** The boxes of the words that stand over the hall just now. */
+const words = () => [...document.querySelectorAll("h1, .lead, .caption, .menu, .doors > *, .how .words > *")].filter((node) => node.offsetWidth).map((node) => node.getBoundingClientRect());
 const flights = createFlights({ moving: () => moving, leave: () => teach(-1, true), arrive: () => { shown = false; tag.hidden || point(null); } });
 
 /* ---------------- What the network is doing ---------------- */
@@ -356,7 +358,7 @@ function each(state) {
         showSum();
         stage.turnTo((1 - Number(from.value) - months) * notch, true);      // no glass is in place yet, so nobody sees this: only the last notch is left to turn when the sun comes out
     }
-    if (show.over && finished !== show && !filming) {
+    if (show.dawned && finished !== show && !filming) {
         finished = show;
         if (kept.textContent) say(kept, `Window ${stage.seed.toLocaleString("en-US")} is ready.`);
         turn();                                     // its first answer, to the sum in the opening
@@ -530,11 +532,11 @@ function flat() {
     say(progress, "This wheel is a small neural network that learned to add months.");
     arrive();
     for (const { node } of blocks) node.classList.remove("cut", "gone");
-    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=20", onload: () => flights.stop() }));
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=21", onload: () => flights.stop() }));
 }
 const fonts = document.fonts.load("400 50px Newsreader").catch(() => {});
 if (!matchMedia("(forced-colors: active)").matches) flights.start();
-stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ host: $(".hall"), fonts, measure, each, follow: flights.follow, films: { still: "/cutout.jpg", quiet: [["/cutout-quiet.mp4", "video/mp4"], ["/cutout-quiet.webm", "video/webm"]], film: cutout }, slow: () => setMotion(false), failed: flat });
+stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ host: $(".hall"), fonts, measure, words, each, follow: flights.follow, films: { still: "/cutout.jpg", quiet: [["/cutout-quiet.mp4", "video/mp4"], ["/cutout-quiet.webm", "video/webm"]], film: cutout }, slow: () => setMotion(false), failed: flat });
 if (stage) {
     report({});
     setMotion(moving);

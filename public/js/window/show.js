@@ -1,8 +1,9 @@
 // Plays one window from the first rough lump to full daylight, takes it apart and back together as its story is told,
 // and lights it up when it is asked a sum. What it shows is the real training run: time never gets ahead of the learning.
-import { FIELDS } from "./design.js?v=20";
-import { HOLDS, createFlight, stepAt, timeOf } from "./flight.js?v=20";
-import { reader } from "./network.js?v=20";
+import { FIELDS } from "./design.js?v=21";
+import { HOLDS, createFlight, stepAt, timeOf } from "./flight.js?v=21";
+import { reader } from "./network.js?v=21";
+import { createSparks } from "./sparks.js?v=21";
 
 const NEURONS = 384;
 const SPEED = 7;                             // how much faster than life the lesson may run to catch up with the reader
@@ -30,10 +31,13 @@ function turningPoints(looks, { step }, right) {
     return { heart, apart, pattern: looks.find((l) => l.step > (apart?.step ?? 0) && l.unseen >= right) };
 }
 
-export function createShow(scene, seed, clear) {
-    const flight = createFlight(seed, NEURONS, clear), looks = [], light = { sun: 0, day: 0, flare: 0 };
+/** `room()` says where someone stands who watches the glass in the air, and which words it has to keep clear of. */
+export function createShow(scene, seed, room) {
+    const sparks = createSparks(seed), flight = createFlight(seed, NEURONS, sparks), looks = [], light = { sun: 0, day: 0, flare: 0 };
     let played = 0, clock = 0, shown = 0, at = 0, outlines = true, painted = null, gains = new Float32Array(FIELDS), asked = null, pointed = -1, singled = -1, focus = 0, hush = 0, pace, wrong = -1, said = -1;
     scene.setWindow();
+    flight.hang(room(), 6);
+    sparks.fling([0, 1, 1], [0, 0, 0], [0, 0, 0], 0.001, 0.001);         // one that nobody sees, so that drawing them has been tried before the first real ones fly
     const show = {
         over: false, whole: false, look: null, landed: [], result: null, net: null, points: null,
 
@@ -52,6 +56,12 @@ export function createShow(scene, seed, clear) {
             outlines = true;
             painted = null;
         },
+        /** Whether the finished window has been seen in the sun for a moment. */
+        get dawned() { return played > flight.end + 0.9; },
+        /** Seconds since the glass was first seen. */
+        get age() { return clock; },
+        /** How far the window has come, from the first look at the glass until just after the last pane is in. */
+        get progress() { return 1 - (1 - clamp(played / (flight.end + 0.8))) ** 1.6; },
         /** Skips straight to the finished window. Only once it is known. */
         finish() {
             played = shown = flight.end + REST;
@@ -66,6 +76,7 @@ export function createShow(scene, seed, clear) {
         complete(turn) {
             scene.paint(new Float32Array(FIELDS).fill(1), turn);
             scene.setPieces(flight.data, 0);
+            scene.setSparks(null);
             show.repaint();
         },
         /** Puts a sum to the network and lights the way it takes: in at the hub, through the neurons, out at the rim. */
@@ -96,8 +107,8 @@ export function createShow(scene, seed, clear) {
             if (from === "heart") return { pane, home: 1, fallen, seated: !fallen };
             return from === "apart" ? { pane, home: 0, back: clamp(t / 0.3) } : null;
         },
-        /** `turn` is how far the wheel has been turned, in radians, clockwise. `reading` says which words are beside it, or `at` which moment of the opening it stands; `still` keeps the glass in place. */
-        step(dt, { turn, eye, reading, still }) {
+        /** `turn` is how far the wheel has been turned, in radians, clockwise. Beyond `clear` meters from the window no glass hangs. `reading` says which words are beside it, or `at` which moment of the opening it stands; `still` keeps the glass in place. */
+        step(dt, { turn, eye, clear, reading, still }) {
             const { result } = show, before = shown;
             played = Math.max(played, Math.min(played + dt, result ? flight.end + REST : Math.min(HOLDS, timeOf(looks.at(-1)?.step ?? 0))));
             clock += dt;
@@ -107,6 +118,7 @@ export function createShow(scene, seed, clear) {
             const lesson = reading?.at ?? (telling ? moment(reading.from) + (moment(reading.to) - moment(reading.from)) * smooth(reading.t) : Infinity);
             shown = before + Math.max(-SPEED * dt, Math.min(show.over ? SPEED * dt : dt, Math.min(played, lesson) - before));
             const t = shown;
+            if (before > flight.end && t <= flight.end) flight.hang(room(), 0);          // it flies apart around whoever reads that story, wherever they stand by now
             show.whole = t > flight.end;
 
             const step = stepAt(t, show.over ? pace : undefined), lone = telling && wrong >= 0 ? show.lone(reading) : null;
@@ -124,7 +136,11 @@ export function createShow(scene, seed, clear) {
             for (let i = 0; i < FIELDS; i++) {
                 const since = t - flight.landing(i);
                 if (since >= 0 && before - flight.landing(i) < 0) show.landed.push(i);
-                gains[i] = since < 0 ? 0 : 1 + 2.4 * Math.exp(-since / 0.17) + 0.5 * light.flare;
+                gains[i] = since < 0 ? 0 : 1 + 2.4 * Math.exp(-since / 0.17) + 0.8 * light.flare;
+            }
+            if (dt && t - before < 0.3) {
+                show.landed.forEach((i) => flight.strike(i, turn));
+                if (before < flight.end && t >= flight.end) flight.finale(eye[2]);
             }
             if (lone?.seated) gains[wrong] = Math.max(gains[wrong], 8);            // lit like a lantern: the sky behind it is still dark
             if (asked) {
@@ -154,9 +170,10 @@ export function createShow(scene, seed, clear) {
             if (focus) for (let i = 0; i < FIELDS; i++) gains[i] *= 1 + (i === singled ? 2 : -1) * hush * focus;
             if (painted !== turn || glowing) scene.paint(gains, turn);
             painted = turn;
-            scene.setPieces(flight.data, flight.at(t, clock, turn, eye, lone), outlines && flight.outline);
+            scene.setPieces(flight.data, flight.at(t, clock, turn, eye, lone, clear), outlines && flight.outline);
             outlines = false;
-            return { ...light, glowing };
+            scene.setSparks(sparks);
+            return { ...light, glowing: glowing || sparks.flying };
         },
     };
     return show;
