@@ -1,5 +1,7 @@
 // The one who is interviewed. They sit under the wheel all day and wait. When someone asks for the interview they talk, and the viewer walks up to listen.
 // It is film of a real person, cut out of its background: each frame holds the colors on its left half and how solid each point is on its right.
+import { BREAKS } from "./flight.js?v=21";
+
 const COMES = 2.8, LEAVES = 2.4;             // seconds for the way there, and back
 const HALFWAY = 0.55;                        // where someone who was elsewhere joins that way
 const CUE = 34.85;                           // seconds into the interview: the light breaks here
@@ -7,7 +9,7 @@ const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, t) => a + (b - a)
 const ease = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
 
 /** Where the replay of the window stands behind them, in seconds of the opening. The glass is in the air for the first question, flies home little by little, and is whole on the cue. */
-const replay = (t) => (t < 3 ? mix(0.35, 0.7, t / 3) : t < CUE - 0.1 ? mix(0.7, 4.75, (t - 3) / (CUE - 3.1)) : 4.75 + t - CUE + 0.1);
+const replay = (t) => (t < 3 ? mix(0.35, 1.3, t / 3) : t < CUE - 0.1 ? mix(1.3, BREAKS, (t - 3) / (CUE - 3.1)) : BREAKS + t - CUE + 0.1);
 
 /** Says when a film has a picture that nobody has taken yet, and which moment it shows. */
 function reel(film) {
@@ -28,6 +30,8 @@ export function createGuest({ host, still, quiet, film }) {
         /** How far the viewer has come, whether they are there at all, how much of the talking picture shows, and how light it is: it goes dark for a moment when they come from elsewhere. */
         get near() { return ease(near); },
         get here() { return here; },
+        /** How fast the viewer walks up, or away: 0 while they stand, and 1 where they are fastest. */
+        get rush() { return here ? 16 * (near * (1 - near)) ** 2 : 0; },
         get talks() { return talks; },
         get curtain() { return curtain; },
         /** The moment of the interview that is on the screen. A frame's time may be cut off just short of the shot it opens. */

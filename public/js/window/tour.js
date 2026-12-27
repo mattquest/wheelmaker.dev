@@ -1,9 +1,9 @@
 // Where the viewer stands, and what time of day it is, at every point of the scroll: out on the water before the window, up and over to
 // look straight down on the stepping stones, back to the window and closer to it, then a step away as the light goes. And the way there, when they are flown.
-import { DESK } from "./desk.js?v=20";
-import { HALL } from "./hall.js?v=20";
-import { look, unit } from "./scene.js?v=20";
-import { HIGH } from "./stones.js?v=20";
+import { DESK } from "./desk.js?v=21";
+import { HALL } from "./hall.js?v=21";
+import { look, unit } from "./scene.js?v=21";
+import { HIGH } from "./stones.js?v=21";
 
 const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); }, gentle = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };

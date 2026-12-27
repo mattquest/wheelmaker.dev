@@ -1,7 +1,7 @@
 // The stepping stones. Everything written about the work stands on one, and each is cut to the size of its words: a rough slab of
 // pale stone with worn edges, standing a hand above the water.
-import { STONE } from "./hall.js?v=20";
-import { random } from "./network.js?v=20";
+import { STONE } from "./hall.js?v=21";
+import { random } from "./network.js?v=21";
 
 /** How far their tops stand above the water, in meters. */
 export const HIGH = 0.085;

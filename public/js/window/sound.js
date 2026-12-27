@@ -130,7 +130,7 @@ export function createSound() {
     }
 
     function make() {
-        worker = new Worker(new URL("./sound-worker.js?v=20", import.meta.url), { type: "module" });
+        worker = new Worker(new URL("./sound-worker.js?v=21", import.meta.url), { type: "module" });
         worker.onmessage = ({ data }) => {
             worker.terminate();
             const sounds = {};

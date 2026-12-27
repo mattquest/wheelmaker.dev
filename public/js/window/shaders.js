@@ -1,9 +1,9 @@
 // Everything that draws the hall. One picture of the window (uWin) lights all of it: glass, beams, stone and water.
-import { HEAD, NOISE } from "./gl.js?v=20";
-import { HALL, STONE, hallField } from "./hall.js?v=20";
-import { DESK, stuffs } from "./desk.js?v=20";
-import { SPAN, WHEEL } from "./glass.js?v=20";
-import { RINGS } from "./design.js?v=20";
+import { HEAD, NOISE } from "./gl.js?v=21";
+import { HALL, STONE, hallField } from "./hall.js?v=21";
+import { DESK, stuffs } from "./desk.js?v=21";
+import { SPAN, WHEEL } from "./glass.js?v=21";
+import { RINGS } from "./design.js?v=21";
 
 const n = (x) => x.toFixed(4);
 /** The iron stands this far in front of the glass at most, in window radii, and its face lies at this z. */
@@ -219,15 +219,17 @@ const KEY_VERTEX = HEAD + KEYED + `in vec3 aPos;uniform vec3 uMove;void main(){g
 
 // ---- The water: black stone under a hand's depth of it. It mirrors the hall, which is drawn a second time for it as the hall would look from below.
 const WATER_VERTEX = HEAD + PROJECT + `out vec3 vP;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);vP=vec3((q.x*2.-1.)*${n(HALL.aisle)},0,q.y*${n(HALL.bays * HALL.bay + 8)});gl_Position=project(vP);}`;
-const WATER_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + VIEW + `in vec3 vP;out vec4 o;uniform sampler2D uMirror;uniform vec2 uR;uniform float uWalked,uCalm,uAbove,uLensed;
+const WATER_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + VIEW + `in vec3 vP;out vec4 o;uniform sampler2D uMirror;uniform vec2 uR;uniform float uWalked,uCalm,uAbove,uLensed;uniform vec4 uRings[8];
+// How far the water leans where rings run over it.
+vec2 rings(vec2 p){vec2 s=vec2(0);for(int i=0;i<8;i++){vec4 r=uRings[i];if(r.w<=.0002)continue;vec2 d=p-r.xy;float l=length(d),at=(l-r.z)/(1.+.3*r.z);s+=d/max(l,.02)*sin(at*13.)*exp(-at*at*5.)*r.w/(.35+l);}return s;}
 // Light on the bed of shallow water gathers in bright threads.
 float threads(vec2 p){float t=uTime*.16;p+=.45*vec2(vn(p*1.3+t),vn(p*1.3+vec2(9.,-t)));float a=abs(vn(p*2.1+t*.9)-.5),b=abs(vn(p*2.7+vec2(4.-t,7.))-.5);return .35+1.9*pow(1.-min(a+b,1.),7.);}
 void main(){vec3 V=uCam-vP;float far=length(V);V/=far;vec2 uv=gl_FragCoord.xy/uR,q=vec2(vP.x,vP.z+uWalked);float t=uTime*.045;
  // The surface is never quite still, and the smallest ripples draw every mirrored thing out upright.
  vec2 rp=vec2(vn(vec2(q.x*1.7,q.y*3.1)+vec2(0,t))-.5,vn(vec2(q.x*1.9+9.,q.y*3.7)-vec2(0,t))-.5)+.45*(vec2(vn(vec2(q.x*7.,q.y*13.)+vec2(t,2.*t)),vn(vec2(q.x*8.+4.,q.y*15.)-vec2(t,2.*t)))-.5);
- vec3 c=vec3(0);float s=0.;
+ vec3 c=vec3(0);float s=0.;vec2 lean=vec2(rp.x*.0044,rp.y*.008)+rings(vP.xz);
  if(uCalm>0.){s=max(textureLod(uMirror,uv,0.).a-far,.01);float all_=0.;vec3 sum=vec3(0);
-  for(int i=-6;i<=6;i++){float f=float(i)/6.,g=exp(-2.6*f*f);vec3 r=reflect(-V,normalize(vec3(rp.x*.0044,1.,rp.y*.008+f*.0092)));vec3 H=vP+r*s,d=vec3(H.x,-H.y,H.z)-uCam;float z=dot(d,uForward);
+  for(int i=-6;i<=6;i++){float f=float(i)/6.,g=exp(-2.6*f*f);vec3 r=reflect(-V,normalize(vec3(lean.x,1.,lean.y+f*.0092)));vec3 H=vP+r*s,d=vec3(H.x,-H.y,H.z)-uCam;float z=dot(d,uForward);
    vec2 at=(vec2(dot(d,uRight),dot(d,uUp))/z-uLens.zw)/uLens.xy*.5+.5;sum+=min(textureLod(uMirror,clamp(at,.0005,.9995),0.).rgb,vec3(12.))*g;all_+=g;}
   c=sum/all_*mix(mix(.52,.06,smoothstep(.30,.85,V.y)),1.,pow(1.-clamp(V.y,0.,1.),3.))*uCalm;}
  // What the sun, once through the glass, finds on the black bed.
@@ -274,53 +276,92 @@ void main(){vec3 V=normalize(uCam-vP);vec2 w=vP.xy/WR,p=wheel(w),v=wheel(-V.xy/V
    front=mix(front,vec3(1.,.70,.30)*(uGilt*gold/max(ink,.001)*mix(.75,1.15,grain.b)*(.8+.4*N.y)+dot(spill,vec3(.3))),ink);}}
  behind/=1.+max(behind.r,max(behind.g,behind.b));front/=1.+max(front.r,max(front.g,front.b));vec3 c=mix(behind,front,cover);o=vec4(c/(1.-min(max(c.r,max(c.g,c.b)),.98)),far);}`;
 
-// ---- Glass in the air. Each piece is a real slab: its outline comes from its neuron, and rays are walked through it,
-// so it shows its thickness when it turns. On the way home it takes on the exact look of the field it becomes.
+// ---- Glass in the air. Each piece is a real slab: its outline comes from its neuron, and rays are walked through it, so it shows its thickness when it turns. What is seen
+// through it is bent twice, by the chipped face it goes in at and the one it comes out of. On the way home it takes on the exact look of the field it becomes.
 const SURROUND = `
+uniform float uStars;
+float strip(float x,float w){return .13/w*exp(-x*x/(w*w));}                                             // a strip of light, brightest in its middle
 vec3 around_(vec3 P,vec3 dir,float blur){ // what a ray leaving the glass would meet
  vec3 c=uSky*vec3(.0022,.0024,.0036)+vec3(.0012,.0010,.0010);if(dir.y<0.)dir.y=-dir.y;                 // below there is only the water, which mirrors what is above
- if(dir.z<-.02){float k=(P.z-.12)/-dir.z;vec2 w=(P+dir*k).xy/WR;vec4 g=textureLod(uWin,wheel(w)/SPAN*.5+.5,clamp(log2(blur*k/WR/(2.*SPAN)*uWinSize),0.,9.));
-  c+=mix(g.rgb/.46*air(w),g.rgb*uSky*6.2,g.a)*smoothstep(1.,.93,length(w));}
+ if(dir.z<-.02){float k=(P.z-.12)/-dir.z,s=blur*k/WR;vec2 w=(P+dir*k).xy/WR;vec4 g=textureLod(uWin,wheel(w)/SPAN*.5+.5,clamp(log2(s/(2.*SPAN)*uWinSize),0.,9.));
+  // The night sky and its moon, as out of focus as everything else in the glass.
+  float low=clamp(.5-.42*w.y+.16*w.x,0.,1.),far=length(w-vec2(-.37,.43)),m=.075/(.075+s);
+  vec3 air=uSkyRaw*mix(3.3,1.,uStars)*mix(vec3(.26,.40,.82),vec3(2.3,1.45,.92),low*low*low)*mix(1.,.55+.5*low*low,uStars)+uStars*vec3(.80,.90,1.)*(1.7*m*m*smoothstep(.078+s,.073-s*.6,far)+.24*exp(-far*9.)+.05*exp(-far*3.2));
+  c+=mix(g.rgb/.46*air,g.rgb*uSky*6.2,g.a)*smoothstep(1.+s,.95-s,length(w));}
+ // From both sides a little of the night comes in, or of the day: glass is seen by what it catches.
+ float turn_=abs(atan(dir.x,-dir.z)),e=.03+blur*.6;c+=(uStars*vec3(.62,.80,1.25)*.85+uSky*.10)*(strip(turn_-1.18,.055+.7*e)+.7*strip(turn_-2.05,.040+.7*e))*smoothstep(.02,.16,dir.y)*smoothstep(.86,.62,dir.y);
  vec3 sun=through(toWindow(P),2.)*uSunLight*step(.2,P.z);c+=sun*pow(max(dot(dir,-uSun),0.),260.)*5.;
- for(int i=0;i<4;i++){vec4 k=uCandles[i];vec3 l=k.xyz-P;float d2=dot(l,l);c+=FLAME*k.w*(26.*pow(max(dot(dir,l/sqrt(d2)),0.),420.)+.02)/(d2*.08+1.);}
+ for(int i=0;i<4;i++){vec4 k=uCandles[i];if(k.w<=0.)continue;vec3 l=k.xyz-P;float d2=dot(l,l);c+=FLAME*k.w*(26.*pow(max(dot(dir,l/sqrt(d2)),0.),420.)+.02)/(d2*.08+1.);}
  return c;}
+// The same, but where the last picture shows what lies that way, it is taken from there. So many of its pixels run together as soft says.
+uniform sampler2D uBefore;uniform float uSees;uniform vec2 uSeen;
+vec3 beyond(vec3 P,vec3 dir,float blur,float soft){float k=60.,in_=0.;if(dir.z<0.)k=min(k,(P.z-.12)/-dir.z);if(dir.y<0.)k=min(k,max(P.y,.01)/-dir.y);k=max(min(k,(6.9-P.x*sign(dir.x))/max(abs(dir.x),1e-3)),0.);
+ vec3 d=P+dir*k-uCam;vec2 at=(vec2(dot(d,uRight),dot(d,uUp))/max(dot(d,uForward),.05)-uLens.zw)/uLens.xy*.5+.5,p=at*vec2(textureSize(uBefore,0)),x=dFdx(p),y=dFdy(p),e=min(at-vec2(0,uSeen.x),vec2(1,uSeen.y)-at);
+ in_=uSees*smoothstep(0.,.05,min(e.x,e.y))*smoothstep(.10,.25,dot(dir,uForward));vec3 seen_=in_>0.?textureLod(uBefore,at,.5*log2(max(max(dot(x,x),dot(y,y)),max(soft*soft,1.)))).rgb:vec3(0);
+ return in_<1.?mix(around_(P,dir,blur),seen_,in_):seen_;}
 `;
-const PIECE_ATTRIBUTES = ["aAt", "aSpin", "aForm", "aMark", "aRaw"];
-const PIECE_VERTEX = HEAD + PROJECT + `in vec4 aAt,aSpin,aForm,aMark,aRaw;
-out vec3 vP;flat out mat3 vM;flat out vec4 vAt,vForm,vMark,vRaw;
-void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec4 s=aSpin;
+const PIECE_ATTRIBUTES = ["aAt", "aSpin", "aForm", "aMark", "aRaw", "aLife"];
+// The lens has its focus some way off. Nearer than that and beyond it every point becomes a small disc: how wide, in meters, at a distance.
+const FOCAL = `uniform vec2 uFocal;float spread(float far){return uFocal.x*abs(1.-far/uFocal.y);}
+`;
+const CLOSE = 7;                             // so many pieces by so many can be out of focus at a time. Each is drawn in focus first, on a sheet with a square for every one of them
+const PIECE_VERTEX = HEAD + PROJECT + FOCAL + `in vec4 aAt,aSpin,aForm,aMark,aRaw,aLife;uniform float uSquare,uPixel;uniform int uFirst;
+out vec3 vP;flat out mat3 vM;flat out vec4 vAt,vForm,vMark,vRaw,vLife;
+void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec4 s=aSpin;int nth=gl_InstanceID+uFirst;
  vM=mat3(1.-2.*(s.y*s.y+s.z*s.z),2.*(s.x*s.y+s.w*s.z),2.*(s.x*s.z-s.w*s.y),2.*(s.x*s.y-s.w*s.z),1.-2.*(s.x*s.x+s.z*s.z),2.*(s.y*s.z+s.w*s.x),2.*(s.x*s.z+s.w*s.y),2.*(s.y*s.z-s.w*s.x),1.-2.*(s.x*s.x+s.y*s.y));
- vec3 c=normalize(uCam-aAt.xyz),r=normalize(cross(vec3(0,1,0),c)),u=cross(c,r);vP=aAt.xyz+(r*q.x+u*q.y)*(aAt.w*${n(HALL.glass)}*1.16+.02);
- vAt=aAt;vForm=aForm;vMark=aMark;vRaw=aRaw;gl_Position=project(vP);}`;
-const PIECE_FRAGMENT = HEAD + BEAM + LIGHT + SKY + `in vec3 vP;flat in mat3 vM;flat in vec4 vAt,vForm,vMark,vRaw;out vec4 o;
-uniform sampler2D uOutline,uGlass,uEdge;uniform float uPixel,uClear;const float LUMP=.125;` + SURROUND + `
+ vec3 c=uCam-aAt.xyz;float far=length(c),soft=uSquare>0.?0.:spread(far),wide=aAt.w*${n(HALL.glass)}*1.16+.02+soft*1.2;c/=far;
+ vec3 r=normalize(cross(vec3(0,1,0),c)),u=cross(c,r);vP=aAt.xyz+(r*q.x+u*q.y)*wide;
+ vAt=aAt;vForm=aForm;vMark=aMark;vRaw=aRaw;vLife=vec4(aLife.xy,soft,uSquare>0.?2.*wide/uSquare:far*uPixel);
+ gl_Position=uSquare>0.?vec4((vec2(nth%${CLOSE},nth/${CLOSE})+q*.5+.5)*${n(2 / CLOSE)}-1.,0,1):project(vP);}`;
+const PIECE_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + VIEW + `vec3 sky(vec2 w,vec2 sunAt,vec3 light){float up=.74+.30*w.y,glare=exp(-dot(w-sunAt,w-sunAt)*.85);return light*(up+2.1*glare)*2.8;}
+in vec3 vP;flat in mat3 vM;flat in vec4 vAt,vForm,vMark,vRaw,vLife;out vec4 o;
+uniform sampler2D uOutline,uGlass,uEdge;uniform float uPixel,uHaze;const float LUMP=.125;` + SURROUND + `
 float edge(vec2 p){float r=texture(uOutline,vec2(atan(p.x,p.y)/6.2831853,vMark.w)).r*LUMP*1.1;return (r-length(p))*.86;}
 // The field a piece becomes: between two rings and two spokes. vForm holds where it begins and ends, how far it lies from the hub, and half its angle.
 float home(vec2 p){p.y+=vForm.z;float r=length(p);return min(min(r-vForm.x,vForm.y-r),(vForm.w-abs(atan(p.x,p.y)))*r)-.004;}
-// Struck from a thicker slab: the faces are chipped into shallow planes, each leaning its own way.
-vec2 chips(vec2 q,out float seam){vec2 c=floor(q),lean=vec2(0);float d1=9.,d2=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 n=c+vec2(x,y),v=n+.15+.7*vec2(h21(n+3.7),h21(n+91.3))-q;float l=dot(v,v);
- if(l<d1){d2=d1;d1=l;lean=vec2(h21(n+5.1),h21(n+47.9))-.5+v*.55;}else d2=min(d2,l);}seam=sqrt(d2)-sqrt(d1);return lean;}
-float inside(vec3 p,float eo,float real,float T,float w){float e=real<1.?mix(edge(p.xy),eo,real):eo;return min(e,(T*sqrt(clamp(e/w,0.,1.))-abs(p.z))*1.3);}
-void main(){vec3 rd=normalize(vP-uCam);float g=vRaw.w,real=vMark.z,unit_=WR*g,far=length(vP-uCam),px=far*uPixel/unit_;
+// Struck from a thicker slab: the faces are chipped into shallow planes, each leaning its own way. The edges between them are rounded, and at least as wide as a pixel, px.
+vec2 chips(vec2 q,float px,out float seam){vec2 c=floor(q),lean=vec2(0),next=lean;float d1=9.,d2=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 n=c+vec2(x,y),v=n+.15+.7*vec2(h21(n+3.7),h21(n+91.3))-q;float l=dot(v,v);
+ if(l<d2){vec2 to=vec2(h21(n+5.1),h21(n+47.9))-.5+v*.55;if(l<d1){d2=d1;d1=l;next=lean;lean=to;}else{d2=l;next=to;}}}seam=sqrt(d2)-sqrt(d1);return mix(next,lean,.5+.5*smoothstep(0.,.03+2.*px,seam));}
+float inside(vec3 p,float eo,float real,float T,float w,float bite){float e=(real<1.?mix(edge(p.xy),eo,real):eo)-bite;return min(e,(T*sqrt(clamp(e/w,0.,1.))-abs(p.z))*1.3);}
+void main(){vec3 rd=normalize(vP-uCam);float g=vRaw.w,real=vMark.z,unit_=WR*g,far=length(vP-uCam),px=vLife.w/unit_,b=vLife.z/unit_,fire=vLife.x,eaten=vLife.y;
  vec3 ro=(uCam-vAt.xyz)*vM/unit_,d=rd*vM;if(abs(d.z)<.004)d.z=d.z<0.?-.004:.004;
- float T=LUMP*mix(.40,.04,real),R=vAt.w/g*1.12,b=dot(ro,d),q=b*b-dot(ro,ro)+R*R;if(q<0.)discard;q=sqrt(q);
- float tm=-ro.z/d.z,t0=max(tm-T/abs(d.z),-b-q),t1=min(tm+T/abs(d.z),-b+q);if(t1<=t0)discard;
- vec2 flat_=(ro+d*tm).xy;float eo=real>0.?home(flat_):0.,most=-1.,path=0.,hit=-1.,w=LUMP*mix(.55,.12,real),dt=(t1-t0)/11.,soft=LUMP*.05;
- for(int i=0;i<=11;i++){float t=t0+dt*float(i),m=inside(ro+d*t,eo,real,T,w);most=max(most,m);path+=dt*clamp(m/soft+.5,0.,1.);if(m>0.&&hit<0.)hit=t;}
- float cover=smoothstep(-px,px*.6,most)*smoothstep(1.2,2.5,far)*smoothstep(uClear-.8,uClear,far);if(cover<=.004)discard;       // glass gives way to a viewer who comes too near, and none hangs before someone's face
- if(hit<0.)hit=tm;else if(real<1.){float lo=hit-dt,hi=hit;for(int i=0;i<4;i++){float m=(lo+hi)*.5;if(inside(ro+d*m,eo,real,T,w)>0.)hi=m;else lo=m;}hit=hi;}
- vec3 p=ro+d*hit;if((uCam+rd*hit*unit_).y<0.)discard;float side=p.z*d.z<0.?1.:-1.,k=LUMP*.10,seam;
+ float T=LUMP*mix(.40,.04,real),R=vAt.w/g*1.12+b,m=dot(ro,d),q=m*m-dot(ro,ro)+R*R;if(q<0.)discard;q=sqrt(q);
+ float tm=-ro.z/d.z,t0=max(tm-T/abs(d.z),-m-q),t1=min(tm+T/abs(d.z),-m+q);if(t1<=t0)discard;
+ vec2 flat_=(ro+d*tm).xy;float eo=real>0.?home(flat_):0.,most=-1.,path=0.,hit=-1.,w=LUMP*mix(.55,.12,real),steps=uHaze>4.?6.:12.,dt=(t1-t0)/steps,bite=0.,top=tm,small=smoothstep(8.,4.,uHaze);   // what the lens blurs afterwards may be drawn more roughly
+ // What is dropped is eaten away: holes first, then crumbs, then nothing.
+ if(eaten>0.){vec2 s=flat_/LUMP;bite=LUMP*max(.66*eaten+3.6*eaten*(1.-eaten)*(.62*vn(s*3.3+vMark.x)+.38*vn(s*8.+vMark.x)-.5),0.);}
+ for(float i=0.;i<=steps;i++){float t=t0+dt*i,m=inside(ro+d*t,eo,real,T,w,bite);if(m>most){most=m;top=t;}if(m>0.&&hit<0.)hit=t;}
+ if(most<px+b)for(float h=dt*.5;h>dt*.1;h*=.5){float a=inside(ro+d*(top-h),eo,real,T,w,bite),z=inside(ro+d*(top+h),eo,real,T,w,bite);if(a>most){most=a;top-=h;}else if(z>most){most=z;top+=h;}}
+ float cover=smoothstep(-px-b,px*.6+b,most);if(cover<=.004)discard;
+ if(hit<0.)hit=top;else if(real<1.){float lo=hit-dt,hi=hit;for(int i=0;i<4;i++){float m=(lo+hi)*.5;if(inside(ro+d*m,eo,real,T,w,bite)>0.)hi=m;else lo=m;}hit=hi;}
+ vec3 p=ro+d*hit;if((uCam+rd*hit*unit_).y<0.)discard;float side=d.z<0.?1.:-1.,k=LUMP*.10,seam,seam2,rough=b+1.5*px,fine=1./(1.+rough*rough/(LUMP*LUMP*.016));
  vec2 slope_=vec2(sqrt(clamp(edge(p.xy+vec2(k,0))/w,0.,1.))-sqrt(clamp(edge(p.xy-vec2(k,0))/w,0.,1.)),sqrt(clamp(edge(p.xy+vec2(0,k))/w,0.,1.))-sqrt(clamp(edge(p.xy-vec2(0,k))/w,0.,1.)))*T/(2.*k);
- vec2 cell=p.xy/LUMP*1.9+vMark.x+side*5.,chip=chips(cell,seam);chip+=.35*(vec2(vn(cell*3.),vn(cell*3.+9.))-.5);
- vec3 N=normalize(vec3(-slope_*.6*(1.-real)+chip*mix(1.6,.06,real),d.z<0.?1.:-1.));N.z=abs(N.z)*(d.z<0.?1.:-1.);
- float facing=clamp(-dot(N,d),.03,1.),F=.04+.96*pow(1.-facing,5.);vec3 P=uCam+rd*far,Nw=vM*N,bent=normalize(rd-Nw*.62*(1.-real)),shine;
- vec3 deep=max(vRaw.rgb*1.15,1e-4),tint=exp(log(deep)*clamp(path/(LUMP*.55),.42,1.9)*.74);
- vec3 sun=through(toWindow(P),2.)*uSunLight*step(.25,P.z),warm=candlelight(P,Nw,-rd,.45,shine);
- vec3 c=tint*(around_(P,bent,.06)*1.9+around_(P,normalize(bent+vM[0]*.35-vM[1]*.2),.2)*.35)*(1.-F)+F*around_(P,reflect(rd,Nw),.05)+sqrt(tint)*(sun*.30*(.35+.65*abs(dot(Nw,uSun)))+warm*.42+uSky*.004)+shine*.5;
- c*=mix(1.,.90+.10*smoothstep(0.,.08,seam),1.-real);c=mix(tint*around_(P,rd,.3),c,max(real,smoothstep(.03,.15,abs(d.z))));
+ float rim=smoothstep(.55,.05,edge(p.xy)/(LUMP*.86));vec2 cell=p.xy/LUMP*2.1+vMark.x+side*5.;float pq=px/LUMP*2.1;vec2 chip=chips(cell,pq,seam)*mix(.75,1.15,rim);if(rim*small>0.)chip+=rim*small*.55*chips(cell*2.7,pq*2.7,seam2);chip+=.25*(vec2(vn(cell*3.),vn(cell*3.+9.))-.5);
+ vec3 N=normalize(vec3(-slope_*.6*(1.-real)+chip*fine*mix(1.6,.06,real),side));
+ // Through the glass to the face behind it, and out there or by the rim. Blue is bent more than red.
+ vec3 in_=refract(d,N,.667);float way=min((-side*T*.85-p.z)/in_.z,LUMP*1.5);vec3 p2=p+in_*max(way,0.);vec2 back=chips(p2.xy/LUMP*1.7+vMark.x-side*7.,pq*.8,seam2);
+ float brim=smoothstep(w*.5,0.,edge(p2.xy))*(1.-real);vec3 N2=normalize(mix(vec3(back*fine*mix(1.5,.06,real),-side),vec3(normalize(p2.xy+1e-5),-side*.2),brim));
+ vec3 red=refract(in_,-N2,1.47),blue=refract(in_,-N2,1.55);if(dot(red,red)<.5)red=reflect(in_,-N2);if(dot(blue,blue)<.5)blue=reflect(in_,-N2);
+ float facing=clamp(-dot(N,d),.03,1.),F=.04+.96*pow(1.-facing,5.),s=.05+.25*(1.-fine),disc=vLife.z/(far*uPixel)*.7;vec3 P=uCam+rd*far,Nw=vM*N,shine;
+ vec3 deep=max(vRaw.rgb*1.15,1e-4),tint=exp(log(deep)*clamp(length(p2-p)/(LUMP*.55),.42,1.9)*.74);
+ vec3 sun=through(toWindow(P),2.)*uSunLight*step(.25,P.z),warm=candlelight(P,Nw,-rd,.45,shine),A=beyond(P,vM*red,s,disc),B=beyond(P,vM*blue,s,disc);
+ vec3 c=tint*vec3(A.r,.5*(A.g+B.g),B.b)*(1.-F)+F*around_(P,reflect(rd,Nw),s)+pow(tint,vec3(.85))*sun*.42*(.10+.90*pow(abs(dot(Nw,uSun)),3.))+sqrt(tint)*(warm*.42+uSky*.004)+shine*.5;
+ // Its own light is a small lamp behind it, as seen by the viewer. Every facet shows it somewhere else, or not at all.
+ vec3 hue=vRaw.rgb/max(vRaw.r,max(vRaw.g,vRaw.b)),lamp=normalize(-ro)*LUMP*1.8-p2;float ahead=dot(lamp,red),off=(dot(lamp,lamp)-ahead*ahead)/(LUMP*LUMP),core=ahead>0.?exp(-off/.16):0.;c+=fire*hue*(.003+.028*exp(-off*1.1)+.20*core+.8*pow(core,5.))*(1.-real);
+ if(eaten>0.)c+=hue*exp(-max(most,0.)/(LUMP*.04))*smoothstep(.1,.7,eaten)*.22;
+ c*=mix(1.,.90+.10*smoothstep(0.,.08,seam),(1.-real)*fine);
  if(real>0.){vec2 at=flat_+vec2(0,vForm.z),s=vec2(sin(vMark.y),cos(vMark.y)),uv=(at.x*vec2(s.y,-s.x)+at.y*s)/SPAN*.5+.5;float open=smoothstep(-px,px,clear((uv*2.-1.)*SPAN)/WR);
   vec4 e=texture(uEdge,uv);vec3 m=texture(uGlass,uv).rgb*2.*mix(.86,1.,e.z)*open;c=mix(c,m*sky(P.xy/WR,toWindow(uCam),uSky)*1.15*mix(.5,1.,real)+c*.25*(1.-real),real);}
  o=vec4(c*cover,cover);}`;
+
+/** A piece that is out of focus: its square of the sheet, every point of it spread over a disc. */
+const CLOSEUP_VERTEX = HEAD + PROJECT + FOCAL + `in vec4 aAt;out vec2 vUV;flat out vec2 vSquare;flat out float vDisc;uniform int uFirst;
+void main(){int nth=gl_InstanceID+uFirst;vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec3 c=uCam-aAt.xyz;float far=length(c),soft=spread(far),wide=aAt.w*${n(HALL.glass)}*1.16+.02;c/=far;vec3 r=normalize(cross(vec3(0,1,0),c)),u=cross(c,r);
+ vUV=q*(1.+soft*1.05/wide)*.5+.5;vDisc=soft/wide*.5;vSquare=vec2(nth%${CLOSE},nth/${CLOSE});gl_Position=project(aAt.xyz+(r*q.x+u*q.y)*(wide+soft*1.05));}`;
+const CLOSEUP_FRAGMENT = HEAD + `in vec2 vUV;flat in vec2 vSquare;flat in float vDisc;out vec4 o;uniform sampler2D uSheet;uniform float uSquare;
+void main(){vec4 c=vec4(0);float all_=0.,lod=max(log2(vDisc*uSquare*.42),0.),first=6.2831853*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.0671106,.00583715))));
+ for(int i=0;i<32;i++){float r=sqrt((float(i)+.5)/32.),a=float(i)*2.3999632+first,w=.8+.5*r*r;vec2 at=vUV+vDisc*r*vec2(cos(a),sin(a));all_+=w;if(at==clamp(at,.008,.992))c+=w*textureLod(uSheet,(vSquare+at)/${CLOSE}.,lod);}
+ o=c/all_;if(o.a<.003)discard;}`;
 
 // ---- The one who is interviewed: a moving picture, upright behind the desk. The left half of each frame holds the colors and the right half how solid each
 // point is. The light is the hall's own: the lamp on one side, the day on the other, and the window from behind.
@@ -361,6 +402,15 @@ void main(){if(vQ.y<vSunk)discard;float H=vShape.x,r=vShape.y,seed=vShape.z,lit=
  float near=length((f-vec2(0,tall*.42))*vec2(1.,.80)),halo=lit*(.34*exp(-near*44.)+.018*exp(-near*12.))*smoothstep(.20,.02,near);
  c=c*a*(1.-fire)+flame*fire*step(.01,lit)+vec3(1.,.44,.13)*halo*(1.-a*.6);a=max(a,fire);if(a<=.003&&halo<=.0004)discard;o=vec4(c,a);}`;
 
+// ---- Glitter: specks of glass, thrown and then carried by the air. They turn as they fall, and flash when they face the light.
+const SPARK_ATTRIBUTES = ["aFrom", "aThrown", "aLook"];
+const SPARK_VERTEX = HEAD + PROJECT + FOCAL + `in vec4 aFrom,aThrown,aLook;uniform float uNow,uPixel,uClear;out vec3 vC;flat out float vSoft;
+void main(){float age=uNow-aFrom.w,t=age/aThrown.w,i=float(gl_VertexID);gl_PointSize=1.;gl_Position=vec4(2,2,2,1);if(t<0.||t>=1.)return;
+ vec3 P=aFrom.xyz+aThrown.xyz*(1.-exp(-1.8*age))/1.8+.09*age*vec3(sin(i*1.7+age*1.9),.7*sin(i*2.9+age*1.5),cos(i*3.1+age*1.7));P.y-=.13*age*age;if(P.y<.004)return;
+ float d=length(P-uCam),glint=.22+2.6*pow(.5+.5*sin(i*5.7+age*(5.+6.*fract(i*.618))),14.),own=aLook.w/(d*uPixel),soft=spread(d)/(d*uPixel),wide=max(sqrt(own*own+soft*soft),.8);
+ vSoft=soft/wide;gl_PointSize=min(2.4*wide,70.);vC=aLook.rgb*glint*smoothstep(0.,.08,t)*(1.-t)*min(1.,own*own/(wide*wide)*1.6)*smoothstep(uClear+.4,uClear+2.6,d);gl_Position=project(P);}`;
+const SPARK_FRAGMENT = HEAD + `in vec3 vC;flat in float vSoft;out vec4 o;void main(){float r=length(gl_PointCoord*2.-1.)*1.2,a=mix(exp(-r*r*3.2),smoothstep(1.08,.92,r)*(.75+.5*r*r),smoothstep(.75,.95,vSoft));o=vec4(vC*a,0);}`;
+
 // ---- Dust: seen only where the light finds it.
 const DUST_VERTEX = HEAD + PROJECT + NOISE + BEAM.replace("uniform vec3 uCam,uSun;", "uniform vec3 uSun;") + `uniform float uTime,uPixel,uClear;uniform vec3 uSunLight;out vec3 vC;
 void main(){float i=float(gl_VertexID);vec3 r=vec3(h11(i+.5),h11(i+71.3),h11(i+193.7)),v=vec3(h11(i+7.1)-.5,h11(i+17.9)*-.35-.05,h11(i+29.3)-.5);
@@ -368,10 +418,10 @@ void main(){float i=float(gl_VertexID);vec3 r=vec3(h11(i+.5),h11(i+71.3),h11(i+1
  float d=length(P-uCam),size=mix(.0035,.0085,r.x*r.x)*(d<3.?1.6:1.),px=size/(d*uPixel);gl_PointSize=clamp(px,1.6,9.);vC=L*.085*min(1.,px*px/2.56)*smoothstep(.6,1.6,d)*step(uClear,d);gl_Position=project(P);if(dot(L,L)<1e-5)gl_Position=vec4(2,2,2,1);}`;
 const DUST_FRAGMENT = HEAD + `in vec3 vC;out vec4 o;void main(){vec2 q=gl_PointCoord*2.-1.;float a=smoothstep(1.,.2,length(q));o=vec4(vC*a,0);}`;
 
-// ---- The lens of the interview: whatever lies further away than uSoft.x meters is out of focus, by uSoft.y pixels, and nothing nearer bleeds into it.
-const BLUR = HEAD + `out vec4 o;uniform sampler2D uScene;uniform vec2 uR,uSoft;
+// ---- The lens, for the interview and for the glass right before the viewer: whatever lies further away than uSoft.x meters is out of focus, by uSoft.y pixels, and nothing nearer bleeds into it.
+const BLUR = HEAD + `out vec4 o;uniform sampler2D uScene;uniform vec2 uR,uSoft;uniform float uCoarse;
 void main(){vec2 uv=gl_FragCoord.xy/uR,px=1./vec2(textureSize(uScene,0));vec3 c=vec3(0);float t=0.;
- for(int i=0;i<40;i++){float a=float(i)*2.3999632;vec4 k=textureLod(uScene,uv+sqrt((float(i)+.5)/40.)*uSoft.y*vec2(cos(a),sin(a))*px,0.);float w=step(uSoft.x,k.a)*(.7+.3*float(i)/40.);c+=min(k.rgb,vec3(9.))*w;t+=w;}
+ for(int i=0;i<40;i++){float a=float(i)*2.3999632;vec4 k=textureLod(uScene,uv+sqrt((float(i)+.5)/40.)*uSoft.y*vec2(cos(a),sin(a))*px,uCoarse);float w=step(uSoft.x,k.a)*(.7+.3*float(i)/40.);c+=min(k.rgb,vec3(9.))*w;t+=w;}
  o=t>0.?vec4(c/t,1):vec4(textureLod(uScene,uv,0.).rgb,0);}`;
 const FOCUS = HEAD + `out vec4 o;uniform sampler2D uScene,uBlurred;uniform vec2 uR,uSoft;
 void main(){vec2 uv=gl_FragCoord.xy/uR;o=texelFetch(uScene,ivec2(gl_FragCoord.xy),0);if(o.a>=uSoft.x)o.rgb=mix(o.rgb,texture(uBlurred,uv).rgb,smoothstep(.4,1.6,uSoft.y));}`;
@@ -394,4 +444,4 @@ void main(){vec2 uv=gl_FragCoord.xy/uR;vec3 c=uShutter>0.?swept(uv):texture(uSce
  float m=max(c.r,max(c.g,c.b))+1e-6;c=mix(c*((1.-exp(-m*1.18))/m),1.-exp(-c*1.18),.5);c=mix(12.92*c,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));
  vec2 p=gl_FragCoord.xy;vec3 a=vec3(h21(p+.5),h21(p+91.7),h21(p+37.3)),b=vec3(h21(p+171.1),h21(p+211.9),h21(p+13.7));o=vec4(c+(a+b-1.)/255.,1);}`;
 
-export const SHADERS = { LAMP, AVERAGES, TABLE, SHAFTS, TILE, BAKE_VERTEX, BAKE_FRAGMENT, SHADOW_VERTEX, SHADOW_FRAGMENT, KEY_VERTEX, HALL_VERTEX, HALL_FRAGMENT, DESK_FRAGMENT, WATER_VERTEX, WATER_FRAGMENT, WHEEL_VERTEX, WHEEL_FRAGMENT, PIECE_ATTRIBUTES, PIECE_VERTEX, PIECE_FRAGMENT, GUEST_VERTEX, GUEST_FRAGMENT, GUEST_SHADOW_VERTEX, GUEST_KEY_VERTEX, GUEST_SHADOW_FRAGMENT, CANDLE_VERTEX, CANDLE_FRAGMENT, DUST_VERTEX, DUST_FRAGMENT, BLUR, FOCUS, DOWN, UP, FINISH };
+export const SHADERS = { LAMP, AVERAGES, TABLE, SHAFTS, TILE, BAKE_VERTEX, BAKE_FRAGMENT, SHADOW_VERTEX, SHADOW_FRAGMENT, KEY_VERTEX, HALL_VERTEX, HALL_FRAGMENT, DESK_FRAGMENT, WATER_VERTEX, WATER_FRAGMENT, WHEEL_VERTEX, WHEEL_FRAGMENT, PIECE_ATTRIBUTES, PIECE_VERTEX, PIECE_FRAGMENT, CLOSE, CLOSEUP_VERTEX, CLOSEUP_FRAGMENT, GUEST_VERTEX, GUEST_FRAGMENT, GUEST_SHADOW_VERTEX, GUEST_KEY_VERTEX, GUEST_SHADOW_FRAGMENT, CANDLE_VERTEX, CANDLE_FRAGMENT, SPARK_ATTRIBUTES, SPARK_VERTEX, SPARK_FRAGMENT, DUST_VERTEX, DUST_FRAGMENT, BLUR, FOCUS, DOWN, UP, FINISH };

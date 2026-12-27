@@ -1,13 +1,16 @@
 // Draws the hall and its window. Owns every WebGL object; knows nothing about the page.
-import { SCREEN, linked, program, target } from "./gl.js?v=20";
-import { SLAB_ATTRIBUTES, SLAB_FRAGMENT, SLAB_VERTEX, SPAN, WINDOW } from "./glass.js?v=20";
-import { SLAB } from "./design.js?v=20";
-import { AROUND, PIECE } from "./flight.js?v=20";
-import { DESK, LAMP } from "./desk.js?v=20";
-import { HALL, buildHall } from "./hall.js?v=20";
-import { SHADERS as S } from "./shaders.js?v=20";
+import { SCREEN, linked, program, target } from "./gl.js?v=21";
+import { SLAB_ATTRIBUTES, SLAB_FRAGMENT, SLAB_VERTEX, SPAN, WINDOW } from "./glass.js?v=21";
+import { SLAB } from "./design.js?v=21";
+import { AROUND, PIECE } from "./flight.js?v=21";
+import { SPARK } from "./sparks.js?v=21";
+import { DESK, LAMP } from "./desk.js?v=21";
+import { HALL, buildHall } from "./hall.js?v=21";
+import { SHADERS as S } from "./shaders.js?v=21";
 
 const TABLE_W = 512, TABLE_H = 256, SHADOW = [2048, 1024], KEY = 1024, BAKE_W = 512, MOTES = 700;
+const REACH = 6.5;                           // glass nearer than this many meters stays out of the blur while the lens is in focus on it
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
 /** The light for the interview: over the viewer's left shoulder. */
@@ -32,10 +35,12 @@ export async function createScene(gl, detail) {
         water: program(gl, S.WATER_VERTEX, S.WATER_FRAGMENT),
         wheel: program(gl, S.WHEEL_VERTEX, S.WHEEL_FRAGMENT),
         piece: program(gl, S.PIECE_VERTEX, S.PIECE_FRAGMENT, S.PIECE_ATTRIBUTES),
+        closeup: program(gl, S.CLOSEUP_VERTEX, S.CLOSEUP_FRAGMENT, S.PIECE_ATTRIBUTES.slice(0, 1)),
         guest: program(gl, S.GUEST_VERTEX, S.GUEST_FRAGMENT),
         guestShadow: program(gl, S.GUEST_SHADOW_VERTEX, S.GUEST_SHADOW_FRAGMENT),
         guestKey: program(gl, S.GUEST_KEY_VERTEX, S.GUEST_SHADOW_FRAGMENT),
         candle: program(gl, S.CANDLE_VERTEX, S.CANDLE_FRAGMENT, ["aStand", "aShape"]),
+        spark: program(gl, S.SPARK_VERTEX, S.SPARK_FRAGMENT, S.SPARK_ATTRIBUTES),
         dust: program(gl, S.DUST_VERTEX, S.DUST_FRAGMENT),
         blur: program(gl, SCREEN, S.BLUR),
         focus: program(gl, SCREEN, S.FOCUS),
@@ -46,7 +51,32 @@ export async function createScene(gl, detail) {
     await linked(gl, Object.values(P));
 
     const HDR = gl.RGBA16F, blank = gl.createVertexArray(), size = { w: 1, h: 1 };
-    const onto = (t) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fbo : null); gl.viewport(0, 0, t ? t.w : size.w, t ? t.h : size.h); };
+    // Pictures as large as the canvas are only drawn where they are seen: between these two shares of its height, counted from below. What the water mirrors ends at its far shore.
+    const seen = { low: 0, high: 1, shore: 1 };
+    let scene = null, solid = null, mirror = null, shafts = null, lens = null, echo = null, echoes = false, drawn = false, bloom = [];
+    const rows = (h, high) => { const low = Math.floor(seen.low * h); return [low, Math.ceil(high * h) - low]; };
+    function onto(t) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fbo : null);
+        const { w, h } = t ?? size;
+        gl.viewport(0, 0, w, h);
+        if (t && !t.screen) return void gl.disable(gl.SCISSOR_TEST);
+        const [low, high] = rows(h, t && t === mirror ? Math.min(seen.shore, seen.high) : seen.high);
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(0, low, w, high);
+    }
+    /** Takes note of what can be seen of the canvas from this camera. What was drawn beyond it is wiped away, or it would go on glowing. */
+    function frame([low, high], c) {
+        if (low !== seen.low || high !== seen.high) for (const t of [scene, shafts, lens, ...bloom]) if (t) {
+            onto(t);
+            gl.disable(gl.SCISSOR_TEST);
+            gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 100]);
+        }
+        const shore = [-1, 1].map((side) => {
+            const d = [side * HALL.aisle - c.at[0], -c.at[1], -c.at[2]], far = dot(d, c.forward);
+            return far > 0.1 ? 0.54 + 0.5 * (dot(d, c.up) / far - c.lens[3]) / c.lens[1] : 1;
+        });
+        Object.assign(seen, { low, high, shore: Math.max(...shore) });
+    }
     /** Gives the memory of a picture back. It is let go of first: after a framebuffer that was deleted while it was still bound, Chrome may never draw into the next one. */
     function give(t) {
         if (!t) return;
@@ -169,11 +199,11 @@ export async function createScene(gl, detail) {
     let sums = target(gl, TABLE_W, TABLE_H, HDR), spare = target(gl, TABLE_W, TABLE_H, HDR);
 
     /** A buffer holding `vecs` groups of four numbers per copy, for drawing many copies of one square. */
-    function copies(vecs) {
+    function copies(vecs, each = 1) {
         const array = gl.createVertexArray(), buffer = gl.createBuffer();
         gl.bindVertexArray(array);
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        for (let i = 0; i < vecs; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, vecs * 16, i * 16); gl.vertexAttribDivisor(i, 1); }
+        for (let i = 0; i < vecs; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, vecs * 16, i * 16); gl.vertexAttribDivisor(i, each); }
         return { array, buffer };
     }
     const names = gl.createTexture(), slabs = { ...copies(SLAB / 4), count: 0 };
@@ -215,9 +245,82 @@ export async function createScene(gl, detail) {
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, AROUND, outline.length / AROUND, 0, gl.RED, gl.UNSIGNED_BYTE, outline);
             settings([[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]);
         }
+        pieces.data = data;
         if (!count) return;
         gl.bindBuffer(gl.ARRAY_BUFFER, pieces.buffer);
         gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * PIECE), gl.DYNAMIC_DRAW);
+    }
+    const specks = { ...copies(SPARK / 4, 0), sparks: null };
+    /** Hands over the glitter, and the rings on the water. */
+    function setSparks(sparks) {
+        specks.sparks = sparks;
+        const news = sparks?.news;
+        if (!news) return;
+        gl.bindBuffer(gl.ARRAY_BUFFER, specks.buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, news, gl.DYNAMIC_DRAW);
+    }
+    /** Draws the glitter that is in the air. */
+    function glitter(s, view) {
+        if (!specks.sparks?.flying) return;
+        use(P.spark, view, { uNow: specks.sparks.now, uFocal: s.focal, uClear: s.clear ?? 0 });
+        gl.bindVertexArray(specks.array);
+        gl.drawArrays(gl.POINTS, 0, specks.sparks.data.length / SPARK);
+    }
+
+    // The glass nearest to the viewer is drawn last. A piece that is out of focus is first drawn sharp, on a square of a sheet, and then every point of that is spread over a disc.
+    const near = { ...copies(PIECE / 4), count: 0, side: 0, runs: [] };
+    let sheet = null;
+    /** Finds out which pieces are near: `all` that hang before the rest of the picture, or only those out of focus. They lie farthest first, in `runs` that are drawn alike. */
+    function gather(s, view, all) {
+        const { data, count } = pieces, [wide, sharp] = s.focal, { at } = s.camera;
+        near.side = Math.round(Math.min(256, Math.max(160, size.h * 0.16)));
+        near.runs = [];
+        for (near.count = 0; near.count < Math.min(count, S.CLOSE ** 2); near.count++) {
+            const i = (count - 1 - near.count) * PIECE, far = Math.hypot(data[i] - at[0], data[i + 1] - at[1], data[i + 2] - at[2]), disc = wide * Math.abs(1 / far - 1 / sharp) / view.uPixel;
+            if (all ? far > REACH : disc < 2) break;
+            // Where the disc is hardly larger than a pixel of the sheet would be on the screen, it is drawn there right away, with soft edges.
+            const soft = disc > Math.max(2, 2.8 * data[i + 3] * HALL.glass / far / view.uPixel / near.side);
+            if (near.runs[0]?.soft !== soft) near.runs.unshift({ soft, many: 0 });
+            near.runs[0].many++;
+        }
+        if (!near.count) return;
+        gl.bindBuffer(gl.ARRAY_BUFFER, near.buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, data.subarray((count - near.count) * PIECE, count * PIECE), gl.DYNAMIC_DRAW);
+    }
+    /** Draws the runs that `ready` gets something ready for. */
+    function draws(ready) {
+        let first = 0;
+        for (const { soft, many } of near.runs) {
+            if (ready(soft, first)) {
+                gl.bindVertexArray(near.array);
+                gl.bindBuffer(gl.ARRAY_BUFFER, near.buffer);
+                for (let i = 0; i < PIECE / 4; i++) gl.vertexAttribPointer(i, 4, gl.FLOAT, false, PIECE * 4, (first * PIECE + i * 4) * 4);
+                square(many);
+            }
+            first += many;
+        }
+    }
+    /** Draws those that are out of focus on the sheet, in focus. */
+    function develop(view, beam, light, glass) {
+        if (!near.runs.some(({ soft }) => soft)) return;
+        if (sheet?.w !== near.side * S.CLOSE) {
+            give(sheet);
+            sheet = target(gl, near.side * S.CLOSE, near.side * S.CLOSE, HDR, { mips: true });
+        }
+        onto(sheet);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        draws((soft, first) => { if (soft) use(P.piece, view, beam, light, glass, { uSquare: near.side, uFirst: first }); return soft; });
+        gl.bindTexture(gl.TEXTURE_2D, sheet.tex);
+        gl.generateMipmap(gl.TEXTURE_2D);
+    }
+    /** Draws the near ones into the picture. */
+    function closest(s, view, beam, light, glass) {
+        draws((soft, first) => {
+            if (soft) use(P.closeup, view, { uFocal: s.focal, uSheet: sheet, uSquare: near.side, uFirst: first });
+            else use(P.piece, view, beam, light, glass, { uSquare: 0 });
+            return true;
+        });
     }
 
     /** The months' names, drawn once from the page's own font: one row each, December first. */
@@ -275,15 +378,15 @@ export async function createScene(gl, detail) {
     }
 
     // ---- Buffers that follow the size of the canvas.
-    let scene = null, solid = null, mirror = null, shafts = null, lens = null, echo = null, echoes = false, bloom = [];
     function resize(w, h, samples = 4) {
         [scene, solid, shafts, mirror, lens, echo, ...bloom].forEach(give);
         lens = echo = null;
-        echoes = false;
+        echoes = drawn = false;
         Object.assign(size, { w, h });
-        scene = target(gl, w, h, HDR);
+        const like = (a, b, format = HDR, more) => Object.assign(target(gl, a, b, format, more), { screen: true });
+        scene = like(w, h);
         const most = Math.min(samples, gl.getInternalformatParameter(gl.RENDERBUFFER, HDR, gl.SAMPLES)?.[0] ?? 0);
-        solid = { fbo: gl.createFramebuffer(), color: gl.createRenderbuffer(), depth: gl.createRenderbuffer(), w, h };
+        solid = { fbo: gl.createFramebuffer(), color: gl.createRenderbuffer(), depth: gl.createRenderbuffer(), w, h, screen: true };
         gl.bindFramebuffer(gl.FRAMEBUFFER, solid.fbo);
         gl.bindRenderbuffer(gl.RENDERBUFFER, solid.color);
         gl.renderbufferStorageMultisample(gl.RENDERBUFFER, most, HDR, w, h);
@@ -296,13 +399,13 @@ export async function createScene(gl, detail) {
             throw new Error("This graphics card cannot hold the picture.");
         }
         // What the water mirrors is always a little blurred, so half the size will do.
-        mirror = target(gl, Math.ceil(w / 2), Math.ceil(h / 2), HDR);
+        mirror = like(Math.ceil(w / 2), Math.ceil(h / 2));
         mirror.depth = gl.createRenderbuffer();
         gl.bindRenderbuffer(gl.RENDERBUFFER, mirror.depth);
         gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, mirror.w, mirror.h);
         gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, mirror.depth);
-        shafts = target(gl, Math.ceil(w / 2), Math.ceil(h / 2), HDR);
-        bloom = Array.from({ length: 6 }, (_, i) => target(gl, Math.max(1, w >> (i + 1)), Math.max(1, h >> (i + 1)), HDR));
+        shafts = like(Math.ceil(w / 2), Math.ceil(h / 2));
+        bloom = Array.from({ length: 6 }, (_, i) => like(Math.max(1, w >> (i + 1)), Math.max(1, h >> (i + 1)), HDR, { mips: !i }));
     }
 
     /** Whoever is interviewed. `apart` lays them over a picture in which everything behind them is out of focus already. */
@@ -325,13 +428,15 @@ export async function createScene(gl, detail) {
     }
     /**
      * Everything that stands above the water, seen from `view`, into whatever is being drawn on. The picture's alpha is how far away things are.
-     * `over` is drawn after the solid things and before what can be seen through.
+     * As many pixels as `haze` says run together in it afterwards. `over` is drawn after the solid things and before what can be seen through.
      */
-    function things(s, view, beam, light, slide, over) {
+    function things(s, view, beam, light, slide, haze, over) {
         const { seat } = s;
         gl.enable(gl.DEPTH_TEST);
         gl.clearColor(0, 0, 0, 100);
+        gl.disable(gl.SCISSOR_TEST);                   // to wipe all of it is less work than to keep some
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.SCISSOR_TEST);
         if (seat) {
             use(P.desk, view, beam, light, KEYED, { uKeyShadow: key, uLit: s.lamp, uKey: s.key, uDesk: [HALL.seat.x, DESK.high / 2, MIDDLE], uLampAt: [HALL.seat.x + LAMP.x, DESK.high + LAMP.light, MIDDLE + LAMP.z], uQuiet: plates.quiet, uSeat: seat.at, uThere: seat.there });
             desk(P.desk);
@@ -357,22 +462,29 @@ export async function createScene(gl, detail) {
         }
         over?.air();
         if (pieces.count) {
-            use(P.piece, view, beam, light, { uOutline: pieces.outline, uGlass: still.tex, uEdge: still.edge, uClear: over?.apart ? s.soft[0] + 2.5 : 0 });
+            const glass = { ...glassy(s), uSees: Number(Boolean(over) && drawn) }, rest = over ? pieces.count - near.count : pieces.count;
+            use(P.piece, view, beam, light, glass, { uSquare: 0, uHaze: haze });
             gl.bindVertexArray(pieces.array);
-            square(pieces.count);
+            if (rest) square(rest);
+            if (over && !over.hazy) closest(s, view, beam, light, glass);
         }
+        if (!over?.hazy) glitter(s, view);
         gl.disable(gl.BLEND);
         gl.depthMask(true);
         gl.disable(gl.DEPTH_TEST);
     }
+    /** What every piece of glass in the air is drawn with. */
+    const glassy = (s) => ({ uOutline: pieces.outline, uGlass: still.tex, uEdge: still.edge, uFocal: s.focal, uBefore: bloom[0], uSeen: [seen.low, seen.high], uHaze: 0 });
     const MIDDLE = HALL.seat.z + DESK.behind + DESK.deep, KEYED = { uKeyFrom: FROM, uKeyRight: ACROSS, uKeyUp: cross(FROM, ACROSS), uKeyAt: [HALL.seat.x, 0.62, HALL.seat.z + 0.42, 1.15] };        // the middle of the desk, and the round space that the key light's shadows cover
 
     let slid = 0, keyShown = 0;           // how far the water had gone by in the last picture, and how many pictures of the guest there were when the key light's shadows were last drawn
     function draw(s) {
+        s.focal ??= [0, 1];
         const { camera: c, was = c, sun, seat, flow = s.walked, fresh = 1 } = s, slide = -(s.walked % HALL.bay), turn = [Math.cos(s.turn), Math.sin(s.turn)];
         const view = { uCam: c.at, uRight: c.right, uUp: c.up, uForward: c.forward, uLens: c.lens, uPixel: 2 * c.lens[1] / size.h };
         const beam = { uWin: win, uLamp: lamp, uSun: sun, uTurn: turn, uWinSize: win.w, uSky: s.sky, uSkyRaw: s.air };
         gl.disable(gl.DEPTH_TEST);
+        frame(s.seen ?? [0, 1], c);
 
         onto(averages);
         use(P.averages, view, beam, { uZones: [7, 14, 24, 0] });
@@ -414,44 +526,63 @@ export async function createScene(gl, detail) {
         }
 
         const light = { uAverages: averages, uTile: tile, uShadow: shadow, uSunLight: s.sunLight, uCandles: s.candles, uFlames: s.flames, uTime: s.time, uStars: s.stars, uFill: s.fill };
+        // Either someone is interviewed, and what lies behind them is out of focus, or the lens is in focus on the glass right before it, and that goes for all the rest.
+        const { soft = [0, 0] } = s, blurs = (s.haze ?? 0) / view.uPixel, apart = Boolean(seat?.there) && soft[1] > Math.max(0.4, blurs), haze = apart ? 0 : blurs, hazy = haze > 0.4;
         // Water shows what a viewer would see who stood on their head under the floor.
         if (s.calm > 0) {
             const flip = ([x, y, z]) => [x, -y, z];
             onto(mirror);
-            things(s, { ...view, uCam: flip(c.at), uRight: flip(c.right), uUp: flip(c.up), uForward: flip(c.forward), uPixel: view.uPixel * 2 }, beam, light, slide);
+            things(s, { ...view, uCam: flip(c.at), uRight: flip(c.right), uUp: flip(c.up), uForward: flip(c.forward), uPixel: view.uPixel * 2 }, beam, light, slide, haze);
         }
-        const { soft = [0, 0] } = s, apart = Boolean(seat?.there) && soft[1] > 0.4;
+        gather(s, view, hazy);
+        if (!hazy) develop(view, beam, light, { ...glassy(s), uSees: Number(drawn) });
         onto(solid);
-        things(s, view, beam, light, slide, {
-            apart,
+        things(s, view, beam, light, slide, haze, {
+            apart, hazy,
             hall() {
                 stepping(P.hall, s);
             },
             water() {
-                use(P.water, view, beam, light, { uMirror: mirror, uR: [size.w, size.h], uWalked: flow, uCalm: s.calm, uAbove: s.above, uLensed: Number(apart) });
+                use(P.water, view, beam, light, { uMirror: mirror, uR: [size.w, size.h], uWalked: flow, uCalm: s.calm, uAbove: s.above, uLensed: Number(apart), uRings: specks.sparks?.rings });
                 gl.bindVertexArray(blank);
                 square();
             },
             air() {
-                use(P.dust, view, beam, light, { uClear: apart ? soft[0] : 0 });       // no speck drifts before someone's face
+                use(P.dust, view, beam, light, { uClear: s.clear ?? 0 });
                 gl.bindVertexArray(blank);
                 gl.drawArrays(gl.POINTS, 0, MOTES);
             },
         });
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, solid.fbo);
         gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.fbo);
-        gl.blitFramebuffer(0, 0, scene.w, scene.h, 0, 0, scene.w, scene.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+        const [low, high] = rows(size.h, seen.high);
+        gl.blitFramebuffer(0, low, scene.w, low + high, 0, low, scene.w, low + high, gl.COLOR_BUFFER_BIT, gl.NEAREST);
 
-        // The lens of the interview blurs what lies behind the desk. Whoever sits at it is added after that, so their outline stays clean.
+        // The lens blurs what lies behind the desk, or behind the nearest glass. Whoever sits at it, and that glass, are added after that, so their outline stays clean.
         let taken = scene;
-        if (apart) {
+        if (apart || hazy) {
+            const glass = { ...glassy(s), uSees: 1 }, behind = hazy ? [0, haze] : soft;
+            if (hazy) {                                // that glass bends the hall as it is now, and sharp
+                onto(bloom[0]);
+                use(P.down, { uS: scene, uR: [bloom[0].w, bloom[0].h], uFirst: 1 });
+                fill();
+                gl.bindTexture(gl.TEXTURE_2D, bloom[0].tex);
+                gl.generateMipmap(gl.TEXTURE_2D);
+                develop(view, beam, light, glass);
+            }
             onto(shafts);
-            use(P.blur, { uScene: scene, uR: [shafts.w, shafts.h], uSoft: soft });
+            use(P.blur, hazy ? { uScene: bloom[0], uSoft: [0, haze / 2], uCoarse: Math.max(0, Math.log2(0.14 * haze)) } : { uScene: scene, uSoft: soft, uCoarse: 0 }, { uR: [shafts.w, shafts.h] });
             fill();
-            onto(taken = lens ??= target(gl, size.w, size.h, HDR));
-            use(P.focus, { uScene: scene, uBlurred: shafts, uR: [size.w, size.h], uSoft: soft });
+            onto(taken = lens ??= Object.assign(target(gl, size.w, size.h, HDR), { screen: true }));
+            use(P.focus, { uScene: scene, uBlurred: shafts, uR: [size.w, size.h], uSoft: behind });
             fill();
-            guest(s, view, beam, true);
+            if (apart) guest(s, view, beam, true);
+            else {
+                gl.enable(gl.BLEND);
+                gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+                closest(s, view, beam, light, glass);
+                glitter(s, view);
+            }
             gl.disable(gl.BLEND);
             gl.depthMask(true);
         } else if (lens) {
@@ -465,6 +596,10 @@ export async function createScene(gl, detail) {
 
         let from = taken;
         bloom.forEach((b, i) => { onto(b); use(P.down, { uS: from, uR: [b.w, b.h], uFirst: i ? 0 : 1 }); fill(); from = b; });
+        if (pieces.count) {                             // glass in the air bends this picture in the next one
+            gl.bindTexture(gl.TEXTURE_2D, bloom[0].tex);
+            gl.generateMipmap(gl.TEXTURE_2D);
+        }
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE);
         for (let i = bloom.length - 1; i > 1; i--) { onto(bloom[i - 1]); use(P.up, { uS: bloom[i], uR: [bloom[i - 1].w, bloom[i - 1].h] }); fill(); }
@@ -472,7 +607,7 @@ export async function createScene(gl, detail) {
 
         // In a flight only so much of a picture is `fresh`. The rest is light that lingers from the ones before, as it does in the eye, or so much glass going by would flicker.
         const lingers = fresh < 1;
-        onto(lingers ? (echo ??= target(gl, size.w, size.h, gl.RGBA8)) : null);
+        onto(lingers ? (echo ??= Object.assign(target(gl, size.w, size.h, gl.RGBA8), { screen: true })) : null);
         if (lingers && echoes) {
             gl.enable(gl.BLEND);
             gl.blendColor(0, 0, 0, fresh);
@@ -484,12 +619,13 @@ export async function createScene(gl, detail) {
             gl.disable(gl.BLEND);
             gl.bindFramebuffer(gl.READ_FRAMEBUFFER, echo.fbo);
             gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-            gl.blitFramebuffer(0, 0, size.w, size.h, 0, 0, size.w, size.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+            gl.blitFramebuffer(0, low, size.w, low + high, 0, low, size.w, low + high, gl.COLOR_BUFFER_BIT, gl.NEAREST);
         }
         echoes = lingers;
+        drawn = true;
         slid = flow;
     }
-    return { setNames, setPlate, setWindow, setPieces, setSteps, setCandles, sharpen, paint, resize, draw };
+    return { setNames, setPlate, setWindow, setPieces, setSparks, setSteps, setCandles, sharpen, paint, resize, draw };
 }
 
 /** A camera at `at` looking along `forward`; `lens` is half-width, half-height and shift at distance 1. */

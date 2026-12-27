@@ -1,8 +1,8 @@
 // The glass: slabs an inch thick, hewn with a hammer and set in black. They are painted once for every window, all of them lit. After that
 // each picture of the window only says how much light every field lets through, and which way up the wheel stands.
-import { HEAD, NOISE } from "./gl.js?v=20";
-import { HALL } from "./hall.js?v=20";
-import { FIELDS, RINGS, SLAB } from "./design.js?v=20";
+import { HEAD, NOISE } from "./gl.js?v=21";
+import { HALL } from "./hall.js?v=21";
+import { FIELDS, RINGS, SLAB } from "./design.js?v=21";
 
 export const SPAN = 1.02;                  // the pictures of the window reach this far, in window radii
 const n = (x) => x.toFixed(5), ends = RINGS.map((r) => r.to), rim = ends.at(-1), IRON = [0.045, 0.050, 0.060, 0.075, 0.085];       // how wide the iron rings are, in meters

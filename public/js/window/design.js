@@ -1,7 +1,7 @@
 // Turns a trained network into a wheel of slab glass. Radius 1 is the outside of the wheel; angles run clockwise from the top.
 // The wheel has the network's own anatomy. The sum goes in at the small fields round the hub, every field in the three rings
 // beyond them is one neuron, and the twelve fields along the rim are its twelve answers.
-import { MONTHS, random, waves } from "./network.js?v=20";
+import { MONTHS, random, waves } from "./network.js?v=21";
 
 const TAU = Math.PI * 2, STEP = TAU / MONTHS, NEURONS = 37;
 /** The rings from the hub out: where each ends, how many rays of glass one of its fields has, and how long a slab in it is. */
