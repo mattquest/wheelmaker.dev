@@ -136,7 +136,7 @@ void main(){vP=aPos+uMove;vN=aNormal;vUV=aSurface.xy;vStone=int(aSurface.z);vOwn
  vGlow=mix(vec3(1.,.98,.95)*dot(vGlow,vec3(.4,.4,.2)),vGlow,.42)+mix(vec3(1.,.95,.88)*dot(bounce,vec3(.4,.4,.2)),bounce,.57)*.55;
  gl_Position=project(vP);}`;
 const STONE_IN = `in vec3 vP;centroid in vec3 vN,vGlow;in vec2 vUV;centroid in float vOpen,vSees;flat in int vStone;flat in float vOwn;out vec4 o;uniform vec3 uFill;`;
-const HALL_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + STONE_IN + `uniform float uAbove;uniform sampler2D uCut;uniform vec4 uCutBox,uJoints[2];uniform vec3 uCourse,uHigh;uniform vec2 uCutAt;
+const HALL_FRAGMENT = HEAD + NOISE + BEAM + LIGHT + STONE_IN + `uniform float uAbove;uniform sampler2D uCut;uniform vec4 uCutBox,uJoints[2];uniform vec3 uCourse,uHigh,uMove;uniform vec2 uCutAt;uniform sampler2D uWords;uniform vec4 uWordsAt;
 // A joint w meters wide, at distance d from its middle: it thins out where it is finer than a pixel.
 float gap(float d,float w,float px){return (1.-smoothstep(w*.5,w*.5+px*1.2,d))*min(1.,w*1.3/px);}
 void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);if(dot(N,V)<0.)N=-N;
@@ -160,6 +160,10 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
    id=vec2(cx,cy);m=vec2(min(fx,1.-fx)*wide,min(fy,1.-fy)*ch);side=vec2(fx<.5?-1.:1.,fy<.5?-1.:1.);}
   float chip=.012*smoothstep(.70,.86,vn(q*13.)),worn=(.004*vn(q*9.)-.003*vn(q*26.)+chip)*(dressed?.4:1.),w=dressed?.004:.007;joint=max(gap(m.x-worn,w,foot.x),gap(m.y-worn,w,foot.y));
   lift=(m.x<m.y?vec2(side.x,0):vec2(0,side.y))*(1.-smoothstep(.004,.022,min(m.x,m.y)))*.42;}
+ // What is written on the stepping stones is cut into them as well.
+ vec2 size=uWordsAt.zw-uWordsAt.xy,spot=(vP.xz-uMove.xz-uWordsAt.xy)/size,sx=dFdx(spot),sy=dFdy(spot);float ink=0.;
+ if(step_){vec2 by=max(foot,.004),e=by/size;ink=textureGrad(uWords,spot,sx,sy).r;
+  deep=.012*vec2(textureGrad(uWords,spot-vec2(e.x,0),sx,sy).r-textureGrad(uWords,spot+vec2(e.x,0),sx,sy).r,textureGrad(uWords,spot-vec2(0,e.y),sx,sy).r-textureGrad(uWords,spot+vec2(0,e.y),sx,sy).r)/by;}
  if(vStone==${STONE.pier}&&abs(N.y)>.9&&vP.y>.36)joint=0.;                                // the narrow ledges of the base are too thin to show one
  vec4 fine=texture(uTile,q*.55+h21(id+float(vStone))*3.),wide_=texture(uTile,q*.09+.31),close=texture(uTile,q*3.1+h21(id+7.)*3.);
  fine=mix(fine,vec4((fine.rg-.5)*.55+(close.rg-.5)*1.1+.5,mix(fine.b,close.b,.45),mix(fine.a,close.a,.6)),smoothstep(.007,.0015,px)); // the grain, seen from close by
@@ -175,9 +179,10 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
   float near=smoothstep(.0032,.0012,px),lean=.68+.16*(h21(id+3.3)-.5);vec2 to=vec2(sin(lean),cos(lean)),k=vec2(dot(q,vec2(to.y,-to.x)),dot(q,to));
   float t=k.y/.0125+1.6*vn(k*vec2(9.,26.)+id),u=k.x/.085+h21(vec2(floor(t),id.x+id.y*3.))*7.,deep=h21(vec2(floor(t),floor(u))+id*1.7),end=1.-pow(abs(fract(u)*2.-1.),6.);
   lift+=to*cos(fract(t)*6.2832+1.57)*.17*deep*deep*deep*end*near*smoothstep(.2,.6,vn(q*5.+id));}
+ alb*=exp(-ink*vec3(4.6,5.,5.6));
  // How the grain of the stone breaks up light that rakes over it.
  float grit=1.+.22*(vn(q*1.8+3.)-.5)+.20*(vn(q*7.1)-.5)+.24*(vn(q*25.)-.5)*smoothstep(.030,.012,px)+.26*(vn(q*96.)-.5)*smoothstep(.009,.003,px);
- float ao=vOpen/(1.-.32*(1.-vOpen));ao*=ao;
+ float ao=vOpen/(1.-.32*(1.-vOpen));ao*=ao*(1.-.5*ink);
  if(front){float e=(abs(below)<abs(over)?below:over)*T,r=.065,roll=sqrt(max(r*r-e*e,1e-4));if(abs(e)<r)deep.y=-e/roll*.8;else ao*=mix(.62,1.,smoothstep(r,r*2.2,abs(e)));
   deep-=(cut.rg*2.-1.004)*1.15;ao*=1.-.7*smoothstep(0.,.45,cut.b);}
  vec3 M=leaned(vP,N,q,((fine.rg-.5)*.34+lift)*sharp+deep),shine;
@@ -195,6 +200,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float far=length(uCam-vP);
  // The glass itself lights the stone round it: strongest on the inner lip, fading with every step outwards.
  if(vP.z<2.2){float r=length(vP.xy),off=max(r-WR,0.);vec2 in_=-vP.xy/max(r,.01);vec3 near=vec3(0);for(int i=0;i<5;i++){float k=float(i)*.45;near+=bright(vP.xy/WR+in_*(off+.12+k)/WR,log2(uWinSize)-5.6+float(i)*.6)*(.34-.05*float(i));}
   E+=near*exp(-off*1.05)*(r<WR?.5*max(M.y,0.):.25+.75*max(dot(M,normalize(vec3(in_,.75))),0.));}
+ if(step_)E*=1.+.55*clamp(deep.x*.4+deep.y,-1.,1.);                                       // the far edge of a stroke lies in shade, and the near one catches the light
  vec3 c=alb*E+shine*ao*.6;if(vStone==${STONE.bead})c*=.05;
  if(vP.z>1.6&&vStone<${STONE.fleece}){ // the window's sheen on stone that stands: broad on dressed blocks, narrower on the polished shafts
   float r=shaft?.34:.60;vec3 R=reflect(-V,M);if(R.z<-.02){float k=(vP.z-.1)/-R.z,b=r*k/WR;vec2 w=(vP+R*k).xy/WR;

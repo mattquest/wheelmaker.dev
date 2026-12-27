@@ -202,7 +202,9 @@ option { background: #131116; color: var(--text); }
 @media screen {
     .stone { transition: background-color 0.9s; }
     .stone > * { transition: opacity 0.25s; }
-    .rushing .stone > * { opacity: 0; }           /* to someone who flies over them they are only streaks of light */
+    /* In the hall the words are cut into the stones. The page's own lie right over them, and only those in the stone fly along. */
+    .gl .stone { text-shadow: none; }
+    .gl.rushing .stone > * { opacity: 0; transition-duration: 0.1s; }
     :root:not(.gl) .stone { background-color: #b3a899; border-radius: 16px 22px 14px 20px / 20px 14px 22px 16px; box-shadow: inset 0 1px 0 #e6dccd80, inset 0 0 46px #4a3d3247; }
 }
 

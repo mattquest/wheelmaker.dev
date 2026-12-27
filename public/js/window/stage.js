@@ -2,7 +2,7 @@
 import { HALL } from "./hall.js?v=21";
 import { createScene } from "./scene.js?v=21";
 import { createShow } from "./show.js?v=21";
-import { carve } from "./carving.js?v=21";
+import { carve, inscribe } from "./carving.js?v=21";
 import { createGuest } from "./guest.js?v=21";
 import { cutStones } from "./stones.js?v=21";
 import { camera, createTour } from "./tour.js?v=21";
@@ -132,7 +132,10 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
         page = measure();
         tour = createTour(page, still);
         const stones = JSON.stringify(tour.stones), short = page.tall && page.W < 700;
-        if (laid !== stones) scene.setSteps(cutStones(tour.stones, detail()));
+        if (laid !== stones) {
+            scene.setSteps(cutStones(tour.stones, detail()));
+            scene.setWords(inscribe(page.stones, MOST, gl.getParameter(gl.MAX_TEXTURE_SIZE)), [Math.min, Math.min, Math.max, Math.max].map((edge, i) => edge(...tour.stones.map((s) => s[i]))));
+        }
         if (named !== short) scene.setNames(drawNames(short));
         const name = page.name.lines.join("\n");
         if (carved !== name) scene.setName(carve(page.name.lines));

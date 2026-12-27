@@ -20,7 +20,7 @@ const blocks = [...document.querySelectorAll(".how .words > *, .dusk .words > *"
 
 function measure() {
     const span = (node) => { const r = node.getBoundingClientRect(); return { top: r.top + scrollY, bottom: r.bottom + scrollY, left: r.left, right: r.right }; };
-    const stones = [...document.querySelectorAll(".stone")].map(span), floor = span($(".floor")), L = $(".screen").offsetHeight;
+    const stones = [...document.querySelectorAll(".stone")].map((node) => ({ node, ...span(node) })), floor = span($(".floor")), L = $(".screen").offsetHeight;
     for (const b of blocks) { const { top, bottom } = span(b.node); Object.assign(b, { top, height: bottom - top }); }
     flights.measure();
     // The name in the wall: its lines as they stand, how large, and where the last one ends.
@@ -536,7 +536,7 @@ function flat() {
     for (const { node } of blocks) node.classList.remove("cut", "gone");
     document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=21", onload: () => flights.stop() }));
 }
-const fonts = Promise.all([document.fonts.load("400 50px Newsreader"), document.fonts.load("50px Cinzel", "MATRDECH")]).catch(() => {});
+const fonts = Promise.all([document.fonts.load("400 50px Newsreader"), document.fonts.load("50px Cinzel", "MATRDECH"), document.fonts.load("50px \"Instrument Sans\"")]).catch(() => {});
 if (!matchMedia("(forced-colors: active)").matches) flights.start();
 stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ host: $(".hall"), fonts, measure, words, each, follow: flights.follow, films: { still: "/cutout.jpg", quiet: [["/cutout-quiet.mp4", "video/mp4"], ["/cutout-quiet.webm", "video/webm"]], film: cutout }, slow: () => setMotion(false), failed: flat });
 if (stage) {

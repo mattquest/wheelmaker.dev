@@ -96,3 +96,30 @@ export function carve(lines) {
     }
     return { image: new ImageData(data, w, h), joints, box: [-w / dense / 2, -ROOM, w / dense, h / dense] };
 }
+
+/**
+ * What is written on the stepping stones, white on black and word for word where the page has it. `stones` are their boxes on the page, each with its `node`. The picture covers all of them,
+ * with at most `most` pixels, and no side of it is longer than `longest`.
+ */
+export function inscribe(stones, most, longest) {
+    const edge = (side, pick) => pick(...stones.map((s) => s[side])), left = edge("left", Math.min), top = edge("top", Math.min), wide = edge("right", Math.max) - left, high = edge("bottom", Math.max) - top;
+    const sharp = Math.min(2, Math.sqrt(most / wide / high), longest / Math.max(wide, high)), canvas = document.createElement("canvas"), c = canvas.getContext("2d"), range = document.createRange();
+    canvas.width = wide * sharp;
+    canvas.height = high * sharp;
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    c.fillStyle = "#fff";
+    for (const { node } of stones) for (const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); texts.nextNode();) {
+        const text = texts.currentNode, { fontStyle, fontWeight, fontSize, fontFamily, letterSpacing, textDecorationLine, textUnderlineOffset } = getComputedStyle(text.parentElement);
+        c.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;
+        if ("letterSpacing" in c) c.letterSpacing = letterSpacing === "normal" ? "0px" : letterSpacing;
+        for (const { 0: word, index } of text.data.matchAll(/[^\s-]+-?|-/g)) {
+            range.setStart(text, index);
+            range.setEnd(text, index + word.length);
+            const box = range.getBoundingClientRect(), { width, fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = c.measureText(word), foot = (box.height + up - down) / 2;
+            c.setTransform(canvas.width / wide * box.width / width, 0, 0, canvas.height / high, (box.left - left) * canvas.width / wide, (box.top + scrollY - top) * canvas.height / high);
+            c.fillText(word, 0, foot);
+            if (textDecorationLine === "underline") c.fillRect(0, foot + parseFloat(textUnderlineOffset), width, 1);
+        }
+    }
+    return canvas;
+}

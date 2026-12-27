@@ -50,7 +50,7 @@ export function createFlights({ moving, leave, arrive }) {
             on(at) {
                 const t = part(at);
                 jump(from + way(t));
-                root.classList.toggle("rushing", t < 0.85);          // by then there is next to nothing left of the way, and what is written there may be read
+                root.classList.toggle("rushing", t < 0.92);          // by then the page and the picture of it lie together to a fifth of a pixel
                 if (t === 1) halt();
             },
         };

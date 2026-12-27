@@ -145,8 +145,8 @@ export async function createScene(gl, detail) {
     fill();
     gl.bindTexture(gl.TEXTURE_2D, tile.tex);
     gl.generateMipmap(gl.TEXTURE_2D);
-    const anisotropic = gl.getExtension("EXT_texture_filter_anisotropic");
-    if (anisotropic) gl.texParameterf(gl.TEXTURE_2D, anisotropic.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    const anisotropic = gl.getExtension("EXT_texture_filter_anisotropic"), smooth = () => anisotropic && gl.texParameterf(gl.TEXTURE_2D, anisotropic.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    smooth();
 
     const bakeA = target(gl, BAKE_W, bakeH, gl.RGBA8), bakeB = target(gl, BAKE_W, bakeH, gl.RGBA8);
     gl.bindFramebuffer(gl.FRAMEBUFFER, bakeA.fbo);
@@ -183,6 +183,17 @@ export async function createScene(gl, detail) {
         gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
         steps.count = indices.length;
+    }
+
+    const written = { tex: gl.createTexture() };
+    /** Hands over what is written on them, and where that lies: its edges on the left, toward the window, on the right and toward the viewer, in meters of floor. */
+    function setWords(canvas, box) {
+        written.box = box;
+        gl.bindTexture(gl.TEXTURE_2D, written.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, canvas);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        settings([[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], ...EDGES]);
+        smooth();
     }
 
     /** Draws them where the page has been scrolled to, once they are on their way up. */
@@ -454,7 +465,7 @@ export async function createScene(gl, detail) {
             use(P.desk, view, beam, light, KEYED, { uKeyShadow: key, uLit: s.lamp, uKey: s.key, uDesk: [HALL.seat.x, DESK.high / 2, MIDDLE], uLampAt: [HALL.seat.x + LAMP.x, DESK.high + LAMP.light, MIDDLE + LAMP.z], uQuiet: plates.quiet, uSeat: seat.at, uThere: seat.there });
             desk(P.desk);
         }
-        use(P.hall, view, beam, light, { uAbove: s.above, uCut: cut, uCutBox: cut.box, uJoints: cut.joints, uCourse: cut.course, uCutAt: [s.carving.tall, s.carving.foot], uHigh: over ? s.high : s.high.map((v) => v * 0.4) });
+        use(P.hall, view, beam, light, { uAbove: s.above, uCut: cut, uCutBox: cut.box, uJoints: cut.joints, uCourse: cut.course, uCutAt: [s.carving.tall, s.carving.foot], uWords: written, uWordsAt: written.box, uHigh: over ? s.high : s.high.map((v) => v * 0.4) });
         stone(P.hall, slide);
         over?.hall();
         use(P.wheel, view, beam, light, { uNames: names, uGilt: s.gilt, uAnswer: s.answer, uSwing: s.swing, uFocus: s.focus ?? 0 });
@@ -638,7 +649,7 @@ export async function createScene(gl, detail) {
         drawn = true;
         slid = flow;
     }
-    return { setName, setNames, setPlate, setWindow, setPieces, setSparks, setSteps, setCandles, sharpen, paint, resize, draw };
+    return { setName, setNames, setPlate, setWindow, setPieces, setSparks, setSteps, setWords, setCandles, sharpen, paint, resize, draw };
 }
 
 /** A camera at `at` looking along `forward`; `lens` is half-width, half-height and shift at distance 1. */
