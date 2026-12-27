@@ -1,37 +1,38 @@
 @font-face {
-    font-family: "Manufacturing Consent";
-    src: url("/fonts/manufacturing-consent.woff2") format("woff2");
+    font-family: Newsreader;
+    src: url("/fonts/newsreader.woff2") format("woff2");
+    font-weight: 200 400;
     font-display: swap;
 }
 @font-face {
-    font-family: Texturina;
-    src: url("/fonts/texturina.woff2") format("woff2");
-    font-weight: 400 700;
+    font-family: "Instrument Sans";
+    src: url("/fonts/instrument-sans.woff2") format("woff2");
+    font-weight: 400 600;
     font-display: swap;
 }
 
 :root {
-    --stone: #0b0a0c;
-    --text: #e6dece;
-    --quiet: #bdb3a1;
-    --gold: #e3b95c;
-    --ink: #17120a;
-    --line: #8d8273;
+    --night: #08070a;
+    --text: #f3ece2;
+    --quiet: #b9afa5;
+    --amber: #ffc861;
+    --ink: #221406;                         /* letters cut into pale stone, and on amber glass */
+    --line: #f3ece259;
     --wrong: #ffab97;
-    --shade: 0 0 3px #0b0a0c, 0 0 10px #0b0a0c, 0 0 18px #0b0a0c;      /* keeps words readable where light crosses them */
-    --side: max(clamp(20px, 5vw, 80px), env(safe-area-inset-left), env(safe-area-inset-right));
+    --dark: #0a090ce0;                      /* behind whatever stands over the glass or the stones */
+    --shade: 0 0 3px #08070a, 0 0 10px #08070a, 0 0 18px #08070a;      /* keeps words readable where light crosses them */
+    --side: max(clamp(20px, 4.5vw, 96px), env(safe-area-inset-left), env(safe-area-inset-right));
     --meter: max(6.25vw, 64px);             /* the floor's scale: tour.js uses the same one */
-    /* Plates with hollowed corners and a line let into them, like the brasses on a church floor. */
-    --brass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M7.5.5h33a7 7 0 0 0 7 7v33a7 7 0 0 0-7 7h-33a7 7 0 0 0-7-7v-33a7 7 0 0 0 7-7z' fill='%23e3b95c' stroke='%23e3b95c'/%3E%3Cpath d='M10.5 3.5h27a10 10 0 0 0 7 7v27a10 10 0 0 0-7 7h-27a10 10 0 0 0-7-7v-27a10 10 0 0 0 7-7z' fill='none' stroke='%2386611f'/%3E%3C/svg%3E");
-    --plate: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M7.5.5h33a7 7 0 0 0 7 7v33a7 7 0 0 0-7 7h-33a7 7 0 0 0-7-7v-33a7 7 0 0 0 7-7z' fill='%23110f12' stroke='%23a5854a'/%3E%3Cpath d='M10.5 3.5h27a10 10 0 0 0 7 7v27a10 10 0 0 0-7 7h-27a10 10 0 0 0-7-7v-27a10 10 0 0 0 7-7z' fill='none' stroke='%235c4a28'/%3E%3C/svg%3E");
+    --slab: url("/amber.webp") 50% 50% / 102.6% 110% no-repeat;      /* the picture has a clear margin */
+    --serif: Newsreader, "Iowan Old Style", Georgia, serif;
     color-scheme: dark;
-    scrollbar-color: #5a5146 var(--stone);
+    scrollbar-color: #5a5146 var(--night);
 }
 
 *, ::before, ::after { box-sizing: border-box; }
 
 html {
-    background: var(--stone);
+    background: var(--night);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
 }
@@ -39,34 +40,24 @@ body {
     position: relative;
     margin: 0;
     color: var(--text);
-    font: 400 clamp(1.125rem, 0.7vw + 0.5rem, 1.625rem)/1.55 Texturina, Georgia, serif;
-    font-optical-sizing: auto;
+    font: 400 clamp(1rem, 0.47vw + 0.625rem, 1.375rem)/1.58 "Instrument Sans", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3, p, form, fieldset { margin: 0; }
-h1, h2 {
-    color: var(--gold);
-    font-family: "Manufacturing Consent", Texturina, serif;
-    font-weight: 400;
-    line-height: 0.92;
-    text-wrap: balance;
-}
-h2 { font-size: clamp(44px, 5vw, 80px); }
-.gilt { position: absolute; pointer-events: none; }
-.gl .gilded { position: relative; color: transparent; }
-html:not(.gl) .gilt { display: none; }
-h3 { font-size: 1.12em; font-weight: 650; line-height: 1.3; }
+h1, h2, h3, p, dl, dd, form, fieldset { margin: 0; }
+h1, h2 { color: #fbf3e6; font: 200 1em/1 var(--serif); letter-spacing: -0.022em; text-wrap: balance; }
+h2 { font-size: clamp(42px, 4.4vw, 78px); }
+h3, dt { font: 400 1.55em/1.15 var(--serif); letter-spacing: -0.006em; }
 p { text-wrap: pretty; }
-a { color: var(--gold); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a { color: var(--amber); text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
 a:hover { text-decoration-thickness: 2px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, select { cursor: pointer; }
-:focus-visible { outline: 3px solid #ffe2a0; outline-offset: 3px; border-radius: 3px; }
+:focus-visible { outline: 2px solid #ffe2a0; outline-offset: 4px; border-radius: 3px; }
 a, button, input, select, textarea { scroll-margin-block: 16px; }
 .flies main :is(a, button, input, select, textarea) { scroll-margin-block: 76px 92px; }      /* clear of the menu and the doors */
-::selection { background: #6d4a12; color: #fff; }
+::selection { background: #7a4d0c; color: #fff; }
 [hidden] { display: none !important; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.btn, .menu, #menu, .tag, select, .steps { background: none; border: 1px solid transparent; border-radius: 0; border-image: var(--plate) 14 fill / 14px; }
 
 /* ---- The hall behind everything ---- */
 .hall, .grip, .tag { overflow-anchor: none; }
@@ -79,130 +70,149 @@ main { position: relative; }
 .grip { position: fixed; z-index: 2; border-radius: 50%; cursor: grab; touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; }
 .grip:active { cursor: grabbing; }
 .guest { position: fixed; z-index: 2; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-:root:has(.guest:hover) #watch { color: var(--gold); filter: brightness(1.3); }
+:root:has(.guest:hover) #watch { color: var(--amber); }
 .tag {
-    position: fixed; z-index: 4; top: 0; left: 0; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 12px 16px;
-    font-size: 0.89em; line-height: 1.4; pointer-events: none;
+    position: fixed; z-index: 4; top: 0; left: 0; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 11px 16px 12px;
+    background: var(--dark); border: 1px solid var(--line); border-radius: 3px; font-size: 0.89em; line-height: 1.45; pointer-events: none;
 }
 
 /* ---- Menu ---- */
-.skip { position: fixed; z-index: 10; top: 12px; left: 12px; padding: 10px 16px; background: var(--gold); color: var(--ink); transform: translateY(-300%); }
+.skip { position: fixed; z-index: 10; top: 12px; left: 12px; padding: 10px 16px; background: var(--amber); color: var(--ink); transform: translateY(-300%); }
 .skip:focus { transform: none; }
 .menu {
-    position: fixed; z-index: 4; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); min-height: 46px; padding: 0 18px;
-    font-weight: 600;
+    position: fixed; z-index: 4; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); min-height: 46px; padding: 0 20px;
+    background: var(--dark); border: 1px solid var(--line); border-radius: 3px; font-weight: 500; transition: background 0.5s, border-color 0.5s;
 }
-.menu:focus-visible { outline-offset: 1px; }
-.menu:hover { color: var(--gold); }
+.menu:hover { color: var(--amber); }
 #menu {
-    inset: 0 0 auto auto; margin: max(68px, calc(env(safe-area-inset-top) + 54px)) max(12px, env(safe-area-inset-right)) 0 0; padding: 28px 32px 24px; min-width: 270px; color: var(--text);
-    max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); overflow: auto;
+    inset: 0 0 auto auto; margin: max(68px, calc(env(safe-area-inset-top) + 54px)) max(14px, env(safe-area-inset-right)) 0 0; padding: 26px 34px 26px; min-width: 280px; color: var(--text);
+    max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); overflow: auto; background: #0c0b0ff2; border: 1px solid var(--line); border-radius: 3px;
 }
 @media (max-height: 440px) and (min-width: 500px) {       /* a phone on its side: beside the button, not below it */
-    #menu { margin: max(12px, env(safe-area-inset-top)) calc(max(14px, env(safe-area-inset-right)) + 44px + 3em) 0 0; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+    #menu { margin: max(12px, env(safe-area-inset-top)) calc(max(14px, env(safe-area-inset-right)) + 48px + 3em) 0 0; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
 }
 #menu::before { content: ""; position: fixed; inset: 0; z-index: -1; }       /* catches a tap beside the menu */
-#menu::backdrop { background: #0b0a0c99; }
+#menu::backdrop { background: #08070a99; }
 @supports not selector(:popover-open) { .menu, #menu { display: none; } }       /* an older browser could not open it */
 #menu nav { display: grid; }
-#menu nav a { padding: 7px 0; color: var(--text); font: 400 30px/1.1 "Manufacturing Consent", serif; text-decoration: none; }
-#menu nav a:hover, .paper button:hover { color: var(--gold); }
+#menu nav a, .paper button { padding: 7px 0; color: var(--text); font: 300 30px/1.12 var(--serif); letter-spacing: -0.012em; text-decoration: none; }
+.paper button { background: none; border: 0; }
+#menu nav a:hover, .paper button:hover { color: var(--amber); }
 .paper { display: none; }        /* a tall screen has no room for it in the opening, so there it is kept here */
-.paper button { padding: 7px 0; background: none; border: 0; font: 400 30px/1.1 "Manufacturing Consent", serif; }
-.switches { display: flex; gap: 10px; margin-top: 18px; }
-.switches button { min-height: 44px; padding: 0 14px; background: none; border: 1px solid var(--line); border-radius: 0; }
+.switches { display: flex; gap: 10px; margin-top: 20px; }
+.switches button { min-height: 44px; padding: 0 15px; background: none; border: 1px solid var(--line); border-radius: 3px; }
 .switches button::after { content: " off"; content: " off" / ""; }       /* for the eye only: screen readers know it already */
-.switches button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.switches button[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
 .switches button[aria-pressed="true"]::after { content: " on"; content: " on" / ""; }
 
-/* ---- Buttons ---- */
+/* ---- Buttons: one slab of amber glass for the likeliest way on, thin lines for the others ---- */
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .btn {
-    display: inline-flex; align-items: center; min-height: max(48px, 2.6em); padding: 0 1.2em;
-    color: var(--ink); border-image-source: var(--brass); font-weight: 650; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; min-height: max(48px, 2.9em); padding: 0 1.7em; background: var(--slab); border: 0; border-radius: 0;
+    color: var(--ink); font-weight: 500; text-decoration: none; white-space: nowrap; filter: drop-shadow(0 0 22px #ff9d1e52); transition: filter 0.25s;
 }
-.btn:hover { filter: brightness(1.14); }
-.btn.plain { color: var(--text); border-image-source: var(--plate); }
-.btn.plain:hover { color: var(--gold); filter: brightness(1.3); }
+.btn:hover { filter: brightness(1.1) drop-shadow(0 0 30px #ff9d1e80); }
+.btn.plain { padding: 0 1.3em; background: var(--dark); border: 1px solid var(--line); border-radius: 3px; color: var(--text); filter: none; }
+.btn.plain:hover { border-color: var(--amber); color: var(--amber); }
 .btn[aria-disabled="true"] { opacity: 0.6; cursor: default; }
-.word { padding: 0; background: none; border: 0; color: var(--gold); text-decoration: underline 1px; text-underline-offset: 0.2em; text-shadow: inherit; }
+.word { padding: 0; background: none; border: 0; color: var(--amber); text-decoration: underline 1px; text-underline-offset: 0.22em; text-shadow: inherit; }
 .word:hover { text-decoration-thickness: 2px; }
 .problem:empty, .letter:not(:target) { display: none; }
 .status:empty { position: absolute; }          /* takes no room, but is there, or its first words would not be read aloud */
+#watch::before { content: ""; width: 0.55em; height: 0.72em; margin-right: 0.72em; background: var(--amber); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 
-/* ---- Before the window: words on the dark face of the nearest pier ---- */
-.words { width: calc(37% - var(--side)); min-width: 300px; margin-left: var(--side); display: grid; gap: 20px; justify-items: start; }
-.hero, .how, .dusk { min-height: 100vh; min-height: 100svh; display: grid; align-content: center; padding: 66px 0 78px; }
-h1 { font-size: min(7.5vw, 17vh); line-height: 0.84; }
-.lead { font-size: 1.11em; line-height: 1.5; text-wrap: balance; }
-.caption { display: grid; gap: 6px; }
-.caption p:not(.guess) { color: var(--quiet); }
-.hero p, .how p { text-shadow: var(--shade); }
-.guess b, .answer b { color: var(--gold); font: 400 1.5em/1 "Manufacturing Consent", serif; }
-.guess { min-height: 1.4em; font-size: 1.22em; line-height: 1.3; }
+/* ---- The opening: a name over the wheel, and the rest in the dark at its four corners ---- */
+.hero, .how, .dusk { min-height: 100vh; min-height: 100svh; }
+.hero { --name: min(7.06vw, 12.5vh); position: relative; }
+h1 { font-size: var(--name); }
+.hero h1 { position: absolute; top: 4.5vh; left: 0; right: 0; width: fit-content; margin-inline: auto; color: #fbf3e6; text-align: center; }
+.hero p { text-shadow: var(--shade); }
+.hero .lead { position: absolute; left: var(--side); bottom: 6.6vh; width: min(20.6em, 27vw); color: #e2d9cf; }
+.hero .status:not(:empty) { position: absolute; left: var(--side); bottom: calc(6.6vh + 10em); width: 20em; }
+.caption { position: absolute; left: var(--side); top: max(5.2vh, 26px); width: min(19.4em, (100vw - 7.4 * var(--name)) / 2 - var(--side) - 20px); display: grid; gap: 0.45em; }
+.caption p:not(.guess) { color: var(--quiet); font-size: 0.83em; }
+.guess, .answer { line-height: 1.35; }
+.guess { min-height: 1.35em; font-weight: 500; }
 /* Its guesses are dull until it has learned, and then the last one catches the light with everything else. */
-.guess b { color: #b9a88a; }
-.learned .guess b { color: var(--gold); animation: caught 1.6s ease-out; }
-@keyframes caught { 12% { color: #fff3d2; text-shadow: 0 0 14px #ffcf70, 0 0 34px #ffb84d; } }
-/* Beside the window: a sum to try, or the story of how it learned, one step at a time. */
-.how .words { gap: 18px; }
+.guess b { color: #c3a878; font-weight: 500; }
+.learned .guess b { color: var(--amber); animation: caught 1.6s ease-out; }
+@keyframes caught { 12% { color: #fff6de; text-shadow: 0 0 14px #ffcf70, 0 0 34px #ffb84d; } }
+
+/* ---- Beside the window: a sum to try, or the story of how it learned, one step at a time ---- */
+.words { min-width: 0; }
+.how, .dusk { display: grid; align-content: center; padding: 66px 0 78px; }
+:is(.how, .dusk) .words { width: calc(37% - var(--side)); min-width: 300px; margin-left: var(--side); display: grid; gap: 18px; justify-items: start; }
+.how p { text-shadow: var(--shade); }
 .lesson, .play { justify-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; justify-items: start; }
 .lesson { min-height: 15em; align-content: start; }
 
 .ask { justify-self: stretch; display: grid; gap: 14px; }
-.sum { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.sum { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+select, .steps { background: var(--dark); border: 1px solid var(--line); border-radius: 3px; }
 select { -webkit-appearance: none; appearance: none; min-height: 48px; padding: 0 44px 0 16px; }
 .pick { position: relative; }
 .pick::after {
-    content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M1 1c3 .6 5 3 6 8 1-5 3-7.4 6-8' fill='none' stroke='%23e3b95c' stroke-width='1.8'/%3E%3C/svg%3E");
-    position: absolute; top: 50%; right: 17px; height: 10px; line-height: 0; transform: translateY(-50%); pointer-events: none;
+    content: ""; position: absolute; top: 50%; right: 18px; width: 9px; height: 9px; border: solid var(--amber); border-width: 0 1.5px 1.5px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none;
 }
-option { background: #110f12; color: var(--text); }
+option { background: #131116; color: var(--text); }
 .steps { display: inline-flex; align-items: center; }
 .steps button { width: 48px; min-height: 46px; padding: 0; background: none; border: 0; font-size: 24px; line-height: 1; }
-.steps button:hover { color: var(--gold); }
-.steps output { min-width: min(8.6em, 100vw - 150px); text-align: center; }
-.answer { min-height: 1.6em; font-size: 1.5em; line-height: 1.3; }
-.answer.errs { min-height: 2.8em; }
+.steps button:hover { color: var(--amber); }
+.steps output { min-width: min(8.4em, 100vw - 150px); text-align: center; }
+.answer { min-height: 1.35em; font-size: 1.3em; }
+.answer b { color: var(--amber); font-weight: 500; }
+.answer.errs { min-height: 2.7em; }
 .hint { color: var(--quiet); font-size: 0.89em; text-wrap: balance; }
 
-/* ---- Flying down to the floor, and back up at dusk ---- */
+/* ---- Flying up over the water, and back down at dusk ---- */
 .flight { height: 110vh; height: 110lvh; }
 .rise { height: 90vh; height: 90lvh; }
 
-/* ---- Ledger stones let into the paving: here every word is meant as it stands ---- */
+/* ---- Stepping stones in the water, each as large as its words: here every word is meant as it stands ---- */
 .floor { display: grid; gap: 34vh; }
-.slab { scroll-margin-top: 72px; }       /* clear of the menu, with its whole frame in view */
-.slab { width: calc(7.8 * var(--meter)); padding: calc(0.5 * var(--meter)) calc(0.6 * var(--meter)); display: grid; gap: 12px; justify-items: start; }
-.slab.right { margin-left: calc(50% - 1.9 * var(--meter)); }
-.slab.left { margin-left: calc(50% - 5.5 * var(--meter)); }
-.slab :is(p, dt, dd) { text-shadow: 0 0 2px #0b0a0ccc, 0 0 9px #0b0a0ccc; }
-.slab h3 { margin-top: 4px; }
-.slab dl { margin: 4px 0 0; display: grid; gap: 7px; }
-.slab dt { font-weight: 650; }
-.slab dd { margin: 0; }
-@media (min-width: 900px) and (min-aspect-ratio: 23/20) {
-    .slab dl { grid-template-columns: max-content 1fr; column-gap: 1.2em; }
-    .slab, .how, .dusk { font-size: clamp(1rem, 0.75vw + 0.45rem, 1.6rem); }
-    :is(.slab, .how, .dusk) h2 { font-size: clamp(44px, 4.6vw, 76px); }
+.stones { width: calc(13.3 * var(--meter)); margin-inline: auto; display: grid; gap: calc(0.36 * var(--meter)); align-items: start; scroll-margin-top: 72px; }
+.stone { padding: calc(0.27 * var(--meter)) calc(0.36 * var(--meter)) calc(0.30 * var(--meter)); display: grid; gap: 0.35em; align-content: center; color: var(--ink); line-height: 1.5; text-shadow: 0 1px 0 #fff6; }
+.stone h2 { margin-bottom: 0.12em; color: #1b0f04; font-weight: 300; }
+.stone a { color: #6b2f00; }
+.stone ::selection { color: #fff; text-shadow: none; }
+#work { grid-template-columns: 4.6fr 8.34fr; }
+#work > .stone { margin-top: calc(0.55 * var(--meter)); padding: calc(0.45 * var(--meter)) calc(0.45 * var(--meter)) calc(0.5 * var(--meter)); font-size: 1.12em; }
+#work dl { display: grid; grid-template-columns: 1fr 1fr; gap: inherit; }
+#work dl .stone:nth-child(even) { position: relative; top: calc(0.45 * var(--meter)); }
+#founder { grid-template-columns: 5.1fr 4.1fr 3.38fr; }
+#founder .stone:nth-child(2) { margin-top: calc(0.8 * var(--meter)); }
+#founder .stone:nth-child(3) { margin-top: calc(0.25 * var(--meter)); }
+#founder h3 { font-size: 1.75em; }
+#founder dl { display: grid; gap: 0.1em; }
+#founder dt { margin-top: 0.45em; font: 600 1em/1.4 "Instrument Sans", system-ui, sans-serif; letter-spacing: 0; }
+
+/* Before the hall is there, and where it never comes, the stones are plain ones. */
+@media screen {
+    .stone { transition: background-color 0.9s; }
+    .stone > * { transition: opacity 0.25s; }
+    .rushing .stone > * { opacity: 0; }           /* to someone who flies over them they are only streaks of light */
+    :root:not(.gl) .stone { background-color: #b3a899; border-radius: 16px 22px 14px 20px / 20px 14px 22px 16px; box-shadow: inset 0 1px 0 #e6dccd80, inset 0 0 46px #4a3d3247; }
 }
 
 /* ---- Dusk ---- */
 .dusk { margin-top: 60vh; }
 .dusk .words { gap: 16px; }
 #contact-form { width: 100%; display: grid; gap: 12px; }
-.field label { display: block; margin-bottom: 4px; font-weight: 600; }
+.field label { display: block; margin-bottom: 5px; font-weight: 500; }
 .field label span { color: var(--quiet); font-weight: 400; }
-/* The brass line under each box lights up with its candles. */
-.field input, .field textarea { display: block; width: 100%; min-height: 46px; padding: 9px 12px; background: #0b0a0cc4; border: 0; border-bottom: 2px solid #94743a; border-radius: 0; transition: border-color 0.6s, box-shadow 0.6s; }
-.field.lit :is(input, textarea) { border-color: #ffd98f; box-shadow: 0 8px 14px -8px #ffab3dcc; }
+/* The line under each box lights up with its candles. */
+.field input, .field textarea {
+    display: block; width: 100%; min-height: 46px; padding: 9px 13px; background: #0a090cb8; border: 0; border-bottom: 1px solid #a99c8c; border-radius: 3px 3px 0 0; line-height: 1.45;
+    transition: border-color 0.6s, box-shadow 0.6s;
+}
+.field.lit :is(input, textarea) { border-color: #ffd98f; box-shadow: 0 1px 0 #ffd98f, 0 9px 16px -8px #ffab3dd9; }
 .field textarea { resize: vertical; }
 .field [aria-invalid="true"] { border-color: var(--wrong); }
 .problem { margin-top: 5px; color: var(--wrong); font-size: 0.89em; }
 .trap { position: absolute; left: -9999px; }
-footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
+footer { margin-top: 14px; color: var(--quiet); font-size: 0.83em; }
 
-/* ---- The doors at the foot of the screen ---- */
+/* ---- The doors: ways on from here ---- */
 @media screen {
     /* A flight takes the page along, so nothing else may scroll it. `roams` is for windows too small for the words. */
     .flies { scrollbar-width: none; overscroll-behavior: none; }
@@ -210,17 +220,28 @@ footer { margin-top: 14px; color: var(--quiet); font-size: 0.89em; }
     .flies:not(.roams) { overflow: hidden; }
     .flies:not(.roams) body { touch-action: pinch-zoom; }
 }
-.doors { position: fixed; z-index: 3; pointer-events: none; }
-.doors { bottom: max(14px, env(safe-area-inset-bottom)); left: 12px; right: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; transition: opacity 0.35s; }
+.doors {
+    position: fixed; z-index: 3; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); left: max(14px, env(safe-area-inset-left));
+    display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; pointer-events: none; transition: opacity 0.35s;
+}
 .places { display: contents; }
-.doors .btn { min-height: 48px; font-size: min(1.125rem, 22px); pointer-events: auto; }
-.flies:not([data-here="top"]) #watch { display: none; }
-.flying .doors { opacity: 0; }
+.doors .btn { min-height: 48px; pointer-events: auto; }
+.places .btn:not(.plain) { order: 1; }        /* the next place stands at the very end */
+.flies:not([data-here="top"]) .doors :is(#watch, .first) { display: none; }
+.rushing .doors { opacity: 0; }
 .flying .doors .btn { pointer-events: none; }
-/* A small window scrolls, and has no room for the doors. The menu still flies, and the interview has its button under the first words, in the room they leave for it. */
+/* In the opening there is nothing behind them but dark water, so there they need no frames. */
+[data-here="top"] .menu { background: none; border-color: transparent; }
+@media (min-aspect-ratio: 23/20) {
+    [data-here="top"] .menu { top: calc(max(5.2vh, 26px) - 12px); right: calc(var(--side) - 20px); }
+    :is([data-here="top"], .roams) .doors { right: var(--side); bottom: 6.4vh; left: auto; flex-direction: column; align-items: flex-end; gap: 0.3em; }
+    :is([data-here="top"], .roams) .doors .plain { min-height: 44px; padding: 0; background: none; border: 0; text-shadow: var(--shade); }
+    :is([data-here="top"], .roams) .doors .btn:not(.plain) { margin-top: 0.5em; }
+}
+/* A small window scrolls, and has no room for doors that come along. The menu still flies, and the first ones stay behind in the opening. */
 .roams .places { display: none; }
-.roams .doors { position: relative; inset: auto; height: 48px; margin: -64px var(--side) 16px; padding: 0; justify-content: flex-start; background: none; opacity: 1; }
-.roams.flies .doors #watch { display: inline-flex; }
+.roams .doors { position: absolute; top: 0; bottom: auto; height: 100vh; height: 100svh; flex-flow: column nowrap; justify-content: flex-end; padding-bottom: 6.4vh; opacity: 1; }
+.roams.flies .doors #watch, .roams.flies .doors .first { display: inline-flex; }
 .roams .flight, .roams .rise { height: 50vh; }
 .roams .dusk { margin-top: 20vh; }
 section:focus { outline: none; }
@@ -228,140 +249,150 @@ section:focus { outline: none; }
 /* ---- The interview ---- */
 #film { width: min(1280px, 100vw - 24px, (100vh - 120px) * 16 / 9); width: min(1280px, 100vw - 24px, (100dvh - 120px) * 16 / 9); max-width: none; max-height: none; padding: 0; background: none; border: 0; color: var(--text); overflow: visible; animation: settle 0.6s; }
 @keyframes settle { from, to { pointer-events: none; } }       /* the second of two quick taps is not meant for the buttons that have come up under it */
-#film::backdrop { background: #0b0a0ce6; }
+#film::backdrop { background: #08070ae6; }
 #film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
 #film .actions { margin-top: 14px; justify-content: flex-end; }
 #film:not(.live) :is(#cutout, #spoken, #pause), #film.live > video:not(#cutout) { display: none; }
-/* In the hall there is no frame around it: the page steps aside, and what is said stands over the stone of the desk. */
+/* In the hall there is no frame around it: the page steps aside, and what is said stands over the dark front of the desk. */
 main, header { transition: opacity 0.5s; }
 .filming :is(main, header) { opacity: 0; }
 #film.live { position: fixed; inset: 0; width: 100%; height: 100%; display: grid; align-content: end; justify-items: center; gap: 12px; padding: 0 20px max(18px, env(safe-area-inset-bottom)); outline: none; }
 #film.live:not([open]) { display: none; }
 #film.live::backdrop { background: none; }
 #film.live .actions { margin: 0; justify-content: center; }
-#spoken { min-height: 1.3em; max-width: 30em; font-size: clamp(22px, 2.1vw, 34px); line-height: 1.3; text-align: center; text-wrap: balance; text-shadow: var(--shade), var(--shade); }
-#spoken.asks { color: var(--gold); }
+#spoken { min-height: 1.25em; max-width: 28em; font: 300 clamp(23px, 2.2vw, 38px)/1.25 var(--serif); text-align: center; text-wrap: balance; text-shadow: var(--shade), var(--shade); }
+#spoken.asks { color: var(--amber); }
 
 /* ---- The page that isn't there ---- */
 .lost { min-height: 100vh; min-height: 100svh; display: grid; align-content: center; justify-items: center; gap: 18px; padding: 24px var(--side); text-align: center; }
-.lost svg { width: min(56vw, 44vh); }
-.lost h1 { font-size: clamp(44px, 6vw, 80px); line-height: 0.92; }
-.lost p { max-width: 30em; }
+.lost svg { width: min(74vw, 78vh, 160vh - 420px); }
+.lost h1 { font-size: clamp(44px, 6vw, 88px); }
+.lost p { max-width: 30em; text-wrap: balance; }
 
-/* ---- Tall screens: the window above, the words on the wall beneath it. main.js asks the same question. ---- */
+/* ---- Tall screens: the wheel above, the words in the dark water under it. main.js asks the same question. ---- */
 @media (max-aspect-ratio: 23/20) {
     :root {
-        --glass: min(90vw, 44vh);
-        --below: calc(3.5vh + var(--glass));
+        /* How far the glass reaches from its hub, and where that lies while words stand under it. tour.js uses the same numbers. */
+        --glass: min(42vw, 25vh);
+        --below: calc(4.5vh + 1.17 * var(--glass));
         --meter: calc(100vw / 8.9);
     }
     @supports (height: 1lvh) {
-        :root { --glass: min(90vw, 44lvh); --below: calc(3.5lvh + var(--glass)); }
+        :root { --glass: min(42vw, 25lvh); --below: calc(4.5lvh + 1.17 * var(--glass)); }
     }
-    .menu { right: 4px; top: max(4px, env(safe-area-inset-top)); }
-    .btn { padding: 0 17px; }
-    .words { width: auto; max-width: 34em; min-width: 0; margin-inline: var(--side); }
-    .hero, .how, .dusk { align-content: start; padding: calc(var(--below) + 14px) 0 78px; }
-    h1 { font-size: min(13.6vw, 84px); }
-    .lead { font-size: 1em; }
-    .hero .words { gap: 14px; }
+    .menu, [data-here="top"] .menu { right: 6px; top: max(6px, env(safe-area-inset-top)); }
+    .btn { max-width: 100%; padding: 0.35em 1.4em; line-height: 1.2; white-space: normal; }       /* very large letters break over two lines */
+    :is(.how, .dusk) .words { width: auto; max-width: 34em; min-width: 0; margin-inline: var(--side); }
+    .how, .dusk { align-content: start; padding: calc(var(--below) + 26px) 0 78px; }
     .cut { -webkit-mask-image: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + 14px)); mask-image: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + 14px)); }
     .gone { opacity: 0 !important; -webkit-mask-image: none; mask-image: none; pointer-events: none; }       /* unseen, but still there for the keyboard and for reading aloud */
     /* Links and the Tab key bring things to rest below the window, not behind it. */
-    #contact { scroll-margin-top: calc(-0.5 * var(--glass)); }
-    .flies :is(.hero, .how, .dusk) :is(a, select, button, input, textarea) { scroll-margin-block: calc(var(--below) + 50px) 92px; }
-    :is(.hero, .how) .words > * { margin-inline: -20px; padding-inline: 20px; }       /* room for the shade, which dissolving would cut off */
-    :is(.hero, .how) .words > :is(h1, h2) { margin-inline: -12px; padding-inline: 12px; }       /* their gold reaches 8px further */
-    h1, .how :is(h2, label) { text-shadow: var(--shade); }
+    #contact { scroll-margin-top: calc(-0.7 * var(--below)); }
+    .flies :is(.how, .dusk) :is(a, select, button, input, textarea) { scroll-margin-block: calc(var(--below) + 50px) 92px; }
+    .how .words > * { margin-inline: -20px; padding-inline: 20px; }       /* room for the shade, which dissolving would cut off */
+    .how :is(h2, label) { text-shadow: var(--shade); }
     .how .ask { margin-bottom: -8px; padding-bottom: 8px; }       /* room for the ring around the last thing in it */
-    .caption p, .hint { text-shadow: var(--shade), var(--shade); }
-    .how .words, .dusk .words, .lesson, .play { gap: 10px; }
+    .hint { text-shadow: var(--shade), var(--shade); }
+    .how .words, .dusk .words, .lesson, .play { gap: 12px; }
     .lesson { min-height: 0; }
-    .answer { min-height: 1.4em; font-size: 1.3em; }
-    .answer b { font-size: 1.4em; }
-    .slab, .slab.left, .slab.right { width: auto; margin-inline: 12px; padding: 34px 26px; }
+    .answer { font-size: 1.2em; }
+    .stones, #work, #founder { width: auto; margin-inline: 16px; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .stones .stone, #work > .stone, #founder .stone:nth-child(n) { margin-top: 0; padding: 16px 20px 18px; font-size: 1em; }
+    #work dl { grid-template-columns: minmax(0, 1fr); }
+    #work dl .stone:nth-child(even) { top: 0; }
 }
-/* The opening on a tall screen: the window, a name, one line, and Matt in the light with one button under him. The rest is a swipe or the menu away. */
+/* The opening on a tall screen: a name, the wheel with Matt before it, one line, and one button. The rest is a swipe or the menu away. */
 @media screen and (max-aspect-ratio: 23/20) {
-    .hero { padding-top: calc(var(--below) + max(14px, 3.4vh)); }
-    .hero .words { justify-items: center; margin-inline: auto; padding-inline: var(--side); text-align: center; }
-    .hero :is(.actions, .caption), .fuller { display: none; }
+    .hero { --name: min(12.4vw, 9vh); }
+    .hero h1 { top: max(5.6vh, 50px); }
+    .hero .lead { left: 0; right: 0; bottom: 130px; width: 21em; max-width: calc(100% - 2 * var(--side)); margin-inline: auto; font-size: 1.08em; line-height: 1.45; text-align: center; text-wrap: balance; }
+    .hero .status:not(:empty) { right: 0; bottom: 210px; margin-inline: auto; text-align: center; }
+    .hero .caption, .fuller, .doors .first, .roams.flies .doors .first { display: none; }
     .paper { display: block; }
-    .hero .lead { max-width: 19em; font-size: 1.12em; line-height: 1.4; }
-    [data-here="top"] .menu { border-image: none; text-shadow: var(--shade), var(--shade); }
-    [data-here="top"] .doors { flex-direction: column; align-items: center; gap: 0; padding: 0; bottom: max(6px, env(safe-area-inset-bottom)); background: none; }
-    .roams .doors { justify-content: center; margin-block: -58px 10px; }
-    [data-here="top"]:not(.roams) .places .btn { min-height: 38px; border-image: none; font-weight: 400; text-shadow: var(--shade), var(--shade); }
-    [data-here="top"] .places .btn::after {
-        content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M1 1c3 .6 5 3 6 8 1-5 3-7.4 6-8' fill='none' stroke='%23e3b95c' stroke-width='1.8'/%3E%3C/svg%3E");
-        margin-left: 10px; line-height: 0;
-    }
+    [data-here="top"] .menu { text-shadow: var(--shade), var(--shade); }
+    .doors { justify-content: center; }
+    .doors #watch { padding: 0 1.6em; background: var(--slab); border: 0; color: var(--ink); filter: drop-shadow(0 0 22px #ff9d1e52); }
+    #watch::before { background: var(--ink); }
+    :root:has(.guest:hover) #watch { filter: brightness(1.1) drop-shadow(0 0 30px #ff9d1e80); }
+    [data-here="top"] .doors { flex-direction: column; align-items: center; gap: 4px; bottom: max(8px, env(safe-area-inset-bottom)); }
+    .roams .doors { padding-bottom: 48px; }
+    [data-here="top"]:not(.roams) .places .btn { min-height: 44px; background: none; border: 0; font-weight: 400; text-shadow: var(--shade), var(--shade); }
+    [data-here="top"] .places .btn::after { content: ""; width: 8px; height: 8px; margin: -5px 0 0 12px; border: solid var(--amber); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+}
+/* The narrowest have room for a name on two lines, twice the size. */
+@media screen and (max-aspect-ratio: 1/2) {
+    .hero { --name: 17.6vw; }
+    .hero h1 { top: max(6vh, 50px); line-height: 0.93; }
+    .hero h1 span { display: block; }
 }
 /* On a short one the two ways on stand side by side, so that Matt stays in sight above them. */
 @media screen and (max-height: 700px) and (max-aspect-ratio: 23/20) {
+    .hero .lead { bottom: 76px; }
+    .roams .doors { padding-bottom: 14px; }
     [data-here="top"]:not(.roams) .doors { flex-flow: row nowrap; justify-content: center; bottom: max(10px, env(safe-area-inset-bottom)); }
 }
 @media (max-width: 699px) and (max-aspect-ratio: 23/20) {
-    .words, .slab.left, .slab.right { font-size: 1rem; line-height: 1.42; }
-    :is(.slab, .how, .dusk) h2 { font-size: min(11vw, 72px); }
-    .hero .words { gap: 10px; }
-    .guess { font-size: 1.1em; }
-    .btn { min-height: 46px; padding: 0 11px; }
+    :is(.how, .dusk) .words, .stones { line-height: 1.45; }
+    h2 { font-size: min(11.4vw, 72px); }
+    .btn { min-height: 46px; }
     .actions { gap: 8px; }
-    .slab.left, .slab.right { padding: 28px 24px; gap: 9px; }
-    .slab dl { gap: 2px; }
-    .slab dd { margin-bottom: 5px; }
+    .stones, #work, #founder { margin-inline: 14px; gap: 14px; }
+    .stones .stone, #work > .stone, #founder .stone:nth-child(n) { padding: 11px 17px 13px; gap: 0.2em; line-height: 1.42; }
     .sum { gap: 8px; }
     select { padding: 0 34px 0 12px; }
-    .pick::after { right: 12px; }
+    .pick::after { right: 14px; }
     .steps button { width: 42px; }
     .steps output { min-width: min(7.2em, 100vw - 150px); }
     .roomy { display: none; }
     #pick { display: inline-block; }
     #pick::first-letter { text-transform: uppercase; }
-    .doors { inset: auto 0 0; padding: 26px 12px max(14px, env(safe-area-inset-bottom)); background: linear-gradient(#0b0a0c00, #0b0a0cd9 45%); }
-    .play { gap: 8px; }
-    #contact-form { grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+    .play { gap: 9px; }
+    #contact-form { grid-template-columns: 1fr 1fr; gap: 8px 12px; }
     #contact-form > .field:nth-of-type(n + 3), #contact-form > .actions { grid-column: 1 / -1; }
     .field label { margin-bottom: 2px; }
 }
 @media (min-width: 700px) and (max-aspect-ratio: 23/20) {
-    body { font-size: 1.375rem; }
-    :is(.slab, .how, .dusk) h2 { font-size: 72px; }
-    .lead { font-size: 1.09em; }
-    .words { margin-inline: auto; width: calc(100% - 2 * var(--side)); }
-    .slab, .slab.left, .slab.right { margin-inline: auto; width: min(40em, 84%); padding: 64px; }
+    body { font-size: 1.25rem; }
+    h2 { font-size: 72px; }
+    :is(.how, .dusk) .words { margin-inline: auto; width: calc(100% - 2 * var(--side)); }
+}
+@media (max-width: 599px) and (max-height: 700px) and (max-aspect-ratio: 23/20) {
+    h2 { font-size: min(10.6vw, 44px); }
+    .stones, #work, #founder { gap: 11px; }
+    .stones .stone, #work > .stone, #founder .stone:nth-child(n) { padding: 8px 16px 10px; gap: 0.1em; line-height: 1.38; }
+}
+/* Where two stones fit beside each other they do, as on a tablet or a phone that unfolds. */
+@media (min-width: 600px) and (max-aspect-ratio: 23/20) {
+    .stones, #work, #founder { margin-inline: auto; width: min(44em, 100% - 48px); gap: calc(0.3 * var(--meter)); }
+    .stones .stone, #work > .stone, #founder .stone:nth-child(n) { padding: 22px 28px 26px; }
+    #work dl, #founder { grid-template-columns: 1fr 1fr; }
+    #work dl .stone:nth-child(even) { top: calc(0.28 * var(--meter)); }
+    #work > .stone { width: 78%; }
+    #founder .stone:nth-child(1) { grid-column: 1 / -1; }
+    #founder .stone:nth-child(3) { margin-top: calc(0.25 * var(--meter)); }
 }
 
 /* ---- Small wide windows: a phone on its side, or a page enlarged two or four times ---- */
-@media (max-width: 719px) and (min-aspect-ratio: 23/20) {
-    .slab, .slab.left, .slab.right { width: auto; margin-inline: 12px; padding: 32px 24px; }
-}
-@media (max-width: 559px) and (min-aspect-ratio: 23/20) {
-    .words { position: relative; z-index: 3; width: auto; min-width: 0; margin-inline: var(--side); background: #0b0a0cd9; box-shadow: 0 0 22px 18px #0b0a0cd9; }
-}
-
-@media (max-aspect-ratio: 23/20) {
-    [data-here="contact"] .doors { display: none; }       /* the letter needs the room */
-    .dusk { padding-bottom: 24px; }
-}
-@media (min-aspect-ratio: 23/20) {
-    [data-here="contact"] .doors { justify-content: flex-end; }
-    [data-here="contact"] .doors .btn:nth-child(n + 3) { display: none; }
-}
-/* A short wide window: the opening closes up, so that its last line stays clear of the doors. */
-@media (max-height: 800px) and (min-width: 900px) and (min-aspect-ratio: 23/20) {
-    .hero { padding: 40px 0 82px; }
-    .hero .words { gap: 14px; }
-    .hero .btn { padding-inline: 16px; }
-    .hero .roomy { display: none; }
-    h1 { font-size: min(7.5vw, 14vh); }
-    .lead { font-size: 1.05em; line-height: 1.4; }
-    .caption { line-height: 1.4; }
-}
 @media (max-width: 899px) and (min-aspect-ratio: 23/20) {
     .places .btn:nth-child(n + 2) { display: none; }
     .hero .caption, .fuller { display: none; }       /* a phone on its side, or one that unfolds */
+    .stones, #work, #founder { width: auto; margin-inline: 16px; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .stones .stone, #work > .stone, #founder .stone:nth-child(n) { margin-top: 0; padding: 18px 22px 20px; }
+}
+@media (max-width: 559px) and (min-aspect-ratio: 23/20) {
+    :is(.how, .dusk) .words { position: relative; z-index: 3; width: auto; min-width: 0; margin-inline: var(--side); background: #08070ad9; box-shadow: 0 0 22px 18px #08070ad9; }
+    #work dl { grid-template-columns: minmax(0, 1fr); }
+    #work dl .stone:nth-child(even) { top: 0; }
+}
+@media (max-width: 1159px) and (min-width: 900px) and (min-aspect-ratio: 23/20) {
+    .caption p:not(.guess) { display: none; }        /* between the name and the edge there is only room for the sum */
+}
+@media (max-height: 660px) and (min-width: 900px) and (min-aspect-ratio: 23/20) {
+    .dusk .words, #contact-form { gap: 9px; }
+}
+@media (max-aspect-ratio: 23/20) {
+    [data-here="contact"] .doors { display: none; }       /* the letter needs the room */
+    .dusk { padding-bottom: 24px; }
 }
 @media (max-height: 500px) {
     main :is(a, button, select, input, textarea) { scroll-margin-block: 100px 24px; }       /* a box comes to rest with its name in view */
@@ -369,9 +400,8 @@ main, header { transition: opacity 0.5s; }
 
 /* ---- High contrast: the visitor's own colors ---- */
 @media (forced-colors: active) {
-    .btn, .btn.plain, .menu, #menu { border: 1px solid ButtonBorder; border-image: none; }
-    .btn, .btn.plain, .menu { background: ButtonFace; color: ButtonText; }
-    #menu { background: Canvas; }
+    .btn, .btn.plain, .doors #watch { background: ButtonFace; border: 1px solid ButtonBorder; color: ButtonText; filter: none; }
+    .stone { color: CanvasText; }
     .field :is(input, textarea) { background: Field; color: FieldText; }
 }
 
@@ -380,11 +410,14 @@ main, header { transition: opacity 0.5s; }
     :root { color-scheme: light; background: none; }
     * { color: #000 !important; text-shadow: none !important; }
     body { font-size: 11pt; }
+    h1 { font-size: 34pt; }
+    h2 { font-size: 24pt; }
     h1, h2, h3 { break-after: avoid; }
-    .slab { break-inside: avoid; }
-    .hall, .gilt, .grip, .tag, .skip, .flight, .rise, .menu, #menu, .ask, .keep, .lesson, .caption, .btn, .doors, #contact-form, #film { display: none !important; }
-    .hero, .floor, .how, .dusk, .words, .slab, .slab.left, .slab.right { display: block; width: auto; max-width: none; min-height: 0; margin: 0 0 18px; padding: 0; background: none; box-shadow: none; }
-    .words > *, .slab > * { margin-bottom: 8px; }
+    .stone { break-inside: avoid; }
+    .hall, .grip, .tag, .skip, .flight, .rise, .menu, #menu, .ask, .keep, .lesson, .caption, .btn, .doors, #contact-form, #film { display: none !important; }
+    .hero, .hero h1, .hero .lead, .floor, .how, .dusk, :is(.how, .dusk) .words, .stones, #work, #founder, #work dl, #work > .stone, #work dl .stone:nth-child(n), #founder .stone:nth-child(n) { display: block; position: static; width: auto; max-width: none; min-height: 0; margin: 0 0 12px; padding: 0; text-align: left; background: none; box-shadow: none; font-size: 11pt; }
+    .hero h1 { font-size: 34pt; }
+    .words > *, .stones .stone > * { margin-bottom: 8px; }
     .words > * { -webkit-mask-image: none !important; mask-image: none !important; opacity: 1 !important; }
     .dusk h2::after { content: " at wheelmaker.dev"; }
 }

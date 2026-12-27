@@ -1,7 +1,8 @@
 // Plays one window from the first rough lump to full daylight, takes it apart and back together as its story is told,
 // and lights it up when it is asked a sum. What it shows is the real training run: time never gets ahead of the learning.
-import { HOLDS, createFlight, stepAt, timeOf } from "./flight.js?v=19";
-import { reader } from "./network.js?v=19";
+import { FIELDS } from "./design.js?v=20";
+import { HOLDS, createFlight, stepAt, timeOf } from "./flight.js?v=20";
+import { reader } from "./network.js?v=20";
 
 const NEURONS = 384;
 const SPEED = 7;                             // how much faster than life the lesson may run to catch up with the reader
@@ -12,7 +13,7 @@ const clamp = (x) => Math.min(1, Math.max(0, x)), smooth = (x) => { x = clamp(x)
 const pulse = (t, fade) => (t < 0 ? 0 : smooth(t / 0.12) * Math.exp(-t / fade));
 
 // Which panes light up beside the words about each part of the window. `s` runs from 0 to 1 while those words stand there, `said` is the month it answers with there.
-const RINGS = { hub: 0.20, petal: 0.28, round: 0.38, small: 0.48 };
+const RINGS = { hub: 0.20, near: 0.28, mid: 0.38, far: 0.48 };
 const PARTS = {
     input: (p) => (p.part === "input" ? 1 : 0),
     neurons: (p, s) => (p.neuron ? smooth((s - RINGS[p.part]) / 0.1) : PARTS.input(p) * smooth(s / 0.1)),
@@ -29,10 +30,10 @@ function turningPoints(looks, { step }, right) {
     return { heart, apart, pattern: looks.find((l) => l.step > (apart?.step ?? 0) && l.unseen >= right) };
 }
 
-export function createShow(scene, hall, seed, clear) {
-    const flight = createFlight(hall, seed, NEURONS, clear), looks = [], light = { sun: 0, day: 0, flare: 0 };
-    let played = 0, clock = 0, shown = 0, stone = 0, at = 0, outlines = true, painted = null, gains = new Float32Array(0), asked = null, pointed = -1, singled = -1, focus = 0, hush = 0, pace, wrong = -1, said = -1;
-    scene.clearWindow();
+export function createShow(scene, seed, clear) {
+    const flight = createFlight(seed, NEURONS, clear), looks = [], light = { sun: 0, day: 0, flare: 0 };
+    let played = 0, clock = 0, shown = 0, at = 0, outlines = true, painted = null, gains = new Float32Array(FIELDS), asked = null, pointed = -1, singled = -1, focus = 0, hush = 0, pace, wrong = -1, said = -1;
+    scene.setWindow();
     const show = {
         over: false, whole: false, look: null, landed: [], result: null, net: null, points: null,
 
@@ -46,8 +47,7 @@ export function createShow(scene, hall, seed, clear) {
             if (heart) pace = [[0, 0], [STORY.heart, heart.step], [STORY.apart, apart.step], [2.6, (pattern ?? message).step]];
             // The month it wrongly gave when it knew its problems by heart.
             wrong = heart && heart.guess !== (start + plus) % 12 ? message.panes.findIndex((p) => p.part === "month" && p.month === heart.guess) : -1;
-            gains = new Float32Array(message.panes.length);
-            scene.setWindow(message.panes);
+            scene.setWindow(message.slabs);
             flight.assign(message);
             outlines = true;
             painted = null;
@@ -55,16 +55,16 @@ export function createShow(scene, hall, seed, clear) {
         /** Skips straight to the finished window. Only once it is known. */
         finish() {
             played = shown = flight.end + REST;
-            stone = light.sun = light.day = 1;
+            light.sun = light.day = 1;
             painted = null;
         },
         /** The picture of the window has gone and has to be painted again. */
         repaint() {
             painted = null;
         },
-        /** Paints every pane in its place, for a picture of the window. The next step goes on from where things were. */
+        /** Lights every field, for a picture of the window. The next step goes on from where things were. */
         complete(turn) {
-            scene.paint(1, new Float32Array(gains.length).fill(1), turn);
+            scene.paint(new Float32Array(FIELDS).fill(1), turn);
             scene.setPieces(flight.data, 0);
             show.repaint();
         },
@@ -74,8 +74,9 @@ export function createShow(scene, hall, seed, clear) {
             asked = { a, b, answer, dim, push: push.map((v) => v / most), at: 0 };
             return answer;
         },
-        /** Whether the light has reached the answer. */
+        /** Whether the light has reached the answer, and the month it says once it has. */
         get answered() { return asked?.at > 0.95; },
+        get lit() { return show.answered ? asked.answer : -1; },
         forget() {
             asked = null;
             painted = null;
@@ -120,7 +121,7 @@ export function createShow(scene, hall, seed, clear) {
 
             show.landed = [];
             let glowing = t !== before || t < flight.end || light.flare > 0.06;
-            for (let i = 0; i < gains.length; i++) {
+            for (let i = 0; i < FIELDS; i++) {
                 const since = t - flight.landing(i);
                 if (since >= 0 && before - flight.landing(i) < 0) show.landed.push(i);
                 gains[i] = since < 0 ? 0 : 1 + 2.4 * Math.exp(-since / 0.17) + 0.5 * light.flare;
@@ -150,14 +151,12 @@ export function createShow(scene, hall, seed, clear) {
                 focus = still || Math.abs(aim - focus) < 0.01 ? aim : focus + (aim - focus) * (1 - Math.exp(-dt / 0.3));
                 glowing = true;
             }
-            if (focus) for (let i = 0; i < gains.length; i++) gains[i] *= 1 + (i === singled ? 2 : -1) * hush * focus;
-            stone = result ? Math.min(1, stone + dt / 1.6) : 0;
-            const grow = smooth(stone);
-            if (painted !== turn || glowing) scene.paint(grow, gains, turn);
+            if (focus) for (let i = 0; i < FIELDS; i++) gains[i] *= 1 + (i === singled ? 2 : -1) * hush * focus;
+            if (painted !== turn || glowing) scene.paint(gains, turn);
             painted = turn;
             scene.setPieces(flight.data, flight.at(t, clock, turn, eye, lone), outlines && flight.outline);
             outlines = false;
-            return { grow, ...light, glowing };
+            return { ...light, glowing };
         },
     };
     return show;

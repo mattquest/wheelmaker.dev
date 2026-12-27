@@ -1,7 +1,7 @@
-// A small guest carved from pale stone, standing on the ledge among the candles: a round, fleecy creature in a hood,
+// A small guest carved from pale stone, standing at the foot of the arch with its feet in the water: a round, fleecy creature in a hood,
 // with a smooth face, two dots for eyes and mittens for hands. Nothing on the page mentions it.
 
-const SPOT = { z: 1.71, turn: -0.06 };       // how far out from the window it stands, and how far it turns toward the middle of the hall
+const TURN = -0.06;                          // how far it turns toward the middle of the hall
 const BACK = [[0.052, 0.002], [0.053, 0.060], [0.070, 0.099], [0.110, 0.122], [0.160, 0.126], [0.215, 0.119], [0.268, 0.106], [0.308, 0.100], [0.350, 0.107], [0.400, 0.111], [0.446, 0.101], [0.480, 0.076], [0.498, 0.042], [0.503, 0.002]];      // height and half its width, from the seat to the crown
 const DEEP = 0.86;                           // it is a little flatter from front to back
 
@@ -15,7 +15,7 @@ function through(points, t) {
 
 /** Carves it with the hall's own `sheet`. The numbers are those of its three surfaces: fleece, face, and the dark beads of its eyes. */
 export function carveMuse(H, sheet, { fleece, face, bead }) {
-    const put = ([x, y, z]) => [x * Math.cos(SPOT.turn) + z * Math.sin(SPOT.turn) + H.muse, y + H.ledge, z * Math.cos(SPOT.turn) - x * Math.sin(SPOT.turn) + SPOT.z, x + z, y];
+    const put = ([x, y, z]) => [x * Math.cos(TURN) + z * Math.sin(TURN) + H.muse.x, y, z * Math.cos(TURN) - x * Math.sin(TURN) + H.muse.z, x + z, y];
     const ball = ([x, y, z], [a, b, c], stone, n) => sheet(n * 2, n, (i, j) => {
         const u = i * 2 * Math.PI, v = 0.01 + j * (Math.PI - 0.02);
         return put([x + a * Math.sin(v) * Math.cos(u), y - b * Math.cos(v), z + c * Math.sin(v) * Math.sin(u)]);

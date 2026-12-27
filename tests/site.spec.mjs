@@ -37,7 +37,7 @@ const uncovered = (locator) =>
     locator.evaluate((node) => {
         const box = node.getBoundingClientRect(), x = box.left + Math.min(box.width / 2, 60), y = box.top + Math.min(box.height / 2, 30);
         const top = document.elementFromPoint(x, y), fading = node.closest(".cut");
-        const dissolved = fading && y - fading.getBoundingClientRect().top < parseFloat(getComputedStyle(fading).getPropertyValue("--cut")) + 30;
+        const dissolved = fading && y - fading.getBoundingClientRect().top < parseFloat(getComputedStyle(fading).getPropertyValue("--cut")) + 14;       // the last of it fades over 14 pixels
         return Boolean(top) && (node.contains(top) || top.contains(node)) && !top.closest(".grip") && !dissolved;
     });
 
@@ -71,8 +71,9 @@ test("a wheel turned by hand asks the sum that puts its answer at the top", asyn
     await form.getByLabel("Start in").selectOption("January");
     await landed(page);
     await expect(answer(page)).toContainText("April");
-    await page.locator(".grip").hover();        // once it stands still
-    const wheel = await page.locator(".grip").boundingBox();
+    const grip = page.locator(".grip"), { width, height } = await grip.boundingBox();
+    await grip.hover({ position: { x: width / 2, y: height * 0.15 } });         // once it stands still. Matt sits before its middle
+    const wheel = await grip.boundingBox();
     const at = (turn) => [wheel.x + wheel.width * (0.5 + 0.35 * Math.sin(turn)), wheel.y + wheel.height * (0.5 - 0.35 * Math.cos(turn))];
     await page.mouse.move(...at(0));
     await page.mouse.down();
@@ -204,7 +205,7 @@ test("the window survives being translated by the browser", async ({ page }) => 
             inner.append(text);
         }
     });
-    await page.setViewportSize({ width: 1200, height: 800 });       // so that the headings are cut again
+    await page.setViewportSize({ width: 1200, height: 800 });       // so that everything is laid out again
     await seeGlass(page);
     expect(errors).toEqual([]);
 });
@@ -381,6 +382,7 @@ for (const [name, lose] of [
         expect((await picture).ok()).toBe(true);
         await expect(page.getByRole("heading", { name: "Matt Rademacher" })).toBeVisible();
         await expect(page.getByRole("heading", { name: "The work" })).toBeVisible();
+        await expect(page.locator(".stone").first()).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");         // nobody else would draw what these dark letters are cut into
         for (const control of ["Grow another", "One month more", "Save it"]) await expect(page.getByRole("button", { name: control })).toHaveCount(0);
 
         // The server answers a script in JSON, and sends a plain form back to the page.
@@ -442,7 +444,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 664 
                 await expect.poll(() => uncovered(focused), { message: `${key} ${i}: ${await focused.evaluate((n) => n.outerHTML.slice(0, 90))}` }).toBe(true);
                 names.add(await focused.evaluate((n) => n.textContent.trim() || n.name));
             }
-            expect([...names]).toEqual(expect.arrayContaining([viewport.width > 700 ? "Get in touch" : "Menu", "Grow another", "message"]));
+            const door = key === "Tab" ? "Get in touch" : "Contact";           // the doors of the opening stay there, and those of the next place come along
+            expect([...names]).toEqual(expect.arrayContaining([viewport.width > 700 ? door : "Menu", "Grow another", "message"]));
         }
     });
 }
@@ -592,13 +595,27 @@ test("the interview is the first door in the opening, and the others lead throug
     await expect.poll(() => place(page)).toBe("window");
 });
 
-for (const [width, height] of [[1440, 900], [1280, 720], [1366, 650], [1024, 768], [1024, 700], [1280, 600], [880, 720], [768, 840], [390, 844], [375, 812], [344, 720], [360, 640]]) {
-    test(`the opening stays clear of the doors at ${width} by ${height}`, async ({ page }) => {
+for (const [width, height] of [[1440, 900], [1280, 720], [1366, 650], [1024, 768], [1024, 700], [1280, 600], [880, 720], [768, 840], [390, 844], [375, 812], [344, 720], [360, 640], [844, 390], [800, 450], [480, 320], [320, 568]]) {
+    test(`nothing in the opening lies over anything else at ${width} by ${height}`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await open(page, "/?window=40000");
-        const last = page.locator(".hero .words > :visible").last(), caption = await last.boundingBox(), door = await page.locator("#watch").boundingBox(), name = await page.locator("h1").boundingBox();
-        expect(caption.y + caption.height).toBeLessThanOrEqual(door.y);
-        expect(name.y).toBeGreaterThanOrEqual(0);
+        const laid = await page.evaluate(() => {
+            const things = [...document.querySelectorAll(".hero h1, .hero .lead, .hero .caption, .doors .btn, .menu")].filter((node) => node.checkVisibility());
+            return things.flatMap((node) => {
+                const is = node.textContent.trim().slice(0, 30), range = document.createRange(), door = node.closest(".doors");
+                range.selectNodeContents(node);
+                // A door is as large as it looks. Of a text every line counts, without the room above and below its letters.
+                return (door ? [node.getBoundingClientRect()] : [...range.getClientRects()]).map(({ left, right, top, bottom, height }) => {
+                    const room = door ? 0 : height * 0.2;
+                    return { is, left, right, top: top + room, bottom: bottom - room };
+                });
+            });
+        });
+        expect([...new Set(laid.map(({ is }) => is))]).toEqual(expect.arrayContaining(["Matt Rademacher", "Watch the interview", "Menu"]));
+        for (const a of laid) {
+            expect(a.left >= 0 && a.top >= 0 && a.right <= width && a.bottom <= height, `${a.is} within the window`).toBe(true);
+            for (const b of laid) if (a.is !== b.is) expect(a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, `${a.is} over ${b.is}`).toBe(false);
+        }
     });
 }
 
