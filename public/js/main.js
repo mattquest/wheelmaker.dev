@@ -1,8 +1,9 @@
 // The page: what the network is up to, asking it sums, turning the wheel, and the contact form.
-import { createFlights } from "./flights.js?v=19";
-import { MONTHS } from "./window/network.js?v=19";
-import { createSound } from "./window/sound.js?v=19";
-import { createStage } from "./window/stage.js?v=19";
+import { createFlights } from "./flights.js?v=20";
+import { RINGS } from "./window/design.js?v=20";
+import { MONTHS } from "./window/network.js?v=20";
+import { createSound } from "./window/sound.js?v=20";
+import { createStage } from "./window/stage.js?v=20";
 
 const $ = (selector) => document.querySelector(selector), root = document.documentElement;
 const MONTH = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
@@ -15,14 +16,14 @@ const say = (node, text) => { if (node.textContent !== text) node.textContent = 
 const tallScreen = matchMedia("(max-aspect-ratio: 23/20)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
 let stage = null, moving = !calm.matches;
 /** On a tall screen a place with more words than fit scrolls, and they dissolve where they reach the window. */
-const blocks = [...document.querySelectorAll(".words > *")].map((node) => ({ node, top: 0, height: 0, cut: null }));
+const blocks = [...document.querySelectorAll(".how .words > *, .dusk .words > *")].map((node) => ({ node, top: 0, height: 0, cut: null }));
 
 function measure() {
     const span = (node) => { const r = node.getBoundingClientRect(); return { top: r.top + scrollY, bottom: r.bottom + scrollY, left: r.left, right: r.right }; };
-    const slabs = [...document.querySelectorAll(".slab")].map(span), L = $(".screen").offsetHeight;
+    const stones = [...document.querySelectorAll(".stone")].map(span), floor = span($(".floor")), L = $(".screen").offsetHeight;
     for (const b of blocks) { const { top, bottom } = span(b.node); Object.assign(b, { top, height: bottom - top }); }
     flights.measure();
-    return { W: root.clientWidth, L, H: document.body.offsetHeight, tall: tallScreen.matches, hero: span($(".hero")), words: span($(".hero .words")).right, how: span($(".how")), slabs, floor: { top: slabs[0].top, bottom: slabs.at(-1).bottom }, contact: span($("#contact")) };
+    return { W: root.clientWidth, L, H: document.body.offsetHeight, tall: tallScreen.matches, hero: span($(".hero")), words: span($(".how .words")).right, how: span($(".how")), stones, floor, contact: span($("#contact")) };
 }
 const flights = createFlights({ moving: () => moving, leave: () => teach(-1, true), arrive: () => { shown = false; tag.hidden || point(null); } });
 
@@ -40,7 +41,7 @@ function tell({ points: { heart, apart, pattern }, result: { sum: [start, plus],
         apart && ["apart", `Then the memorizing fell apart. Every round also shrinks its numbers by 2 percent, and knowing things by heart takes big numbers. By round ${apart.step} it was down to ${apart.practiced} of its ${all}.`],
         ["pattern", `What it found ${heart ? "instead " : ""}is that the year is a circle. ${pattern ? `By round ${pattern.step} it` : "It"} had ${right === 10 ? "all ten" : `${NUMBER[right]} of the ten`} right, with nothing to go on but the problems it practiced.`],
         ["test", "Those ten are an eval: a test of whether an AI learned the job or just the examples. I build the same kind of test for real products."],
-        ["neurons", "A sum goes in at the twelve small panes around the middle. Every pane in the three rings beyond is one neuron, and its twelve pieces show how it reacts to each month."],
+        ["neurons", "A sum goes in at the twelve small panes around the middle. Every pane in the three rings beyond is one neuron, and the colors of its glass show how it reacts to each month."],
         ["answers", `The answer comes out at the rim. For ${example}, this one ${says === truth ? "" : "wrongly "}says ${MONTH[says]}.`],
     ].filter(Boolean);
     answer.classList.toggle("errs", right < 10);        // keeps room for what it says about a wrong answer
@@ -100,8 +101,8 @@ function choir({ shapes }) {
 function listen({ place, show, day, turned }) {
     if (show.look && show.look !== heard) sound.learn(...choir(heard = show.look));
     for (const i of show.landed) {
-        const { x, y, R, L, neuron, month } = show.result.panes[i];
-        sound.land(neuron?.k ?? 1 + mod(month, 6), x, Math.min(1, Math.max(R, L) * 3));
+        const { x, from, to, neuron, month } = show.result.panes[i];
+        sound.land(neuron?.k ?? 1 + mod(month, 6), x, Math.min(1, (to - from) * 4));
     }
     if (day > 0.3 !== risen && (risen = day > 0.3)) sound.sunrise();
     const dusk = Math.round(place.dusk * 50) / 50;
@@ -257,17 +258,12 @@ from.addEventListener("change", () => step(0));
 $("#ask").addEventListener("submit", (event) => event.preventDefault());
 showSum();
 
-const angle = (event) => Math.atan2(event.clientX - wheel.x, wheel.y - event.clientY);
-/** The pane under the pointer, found in the wheel's own axes. */
+/** Which way the pointer lies from the hub, clockwise from the top. A hand that took hold of the reflection turns that, so for it down is up. */
+const angle = (event, mirrored) => Math.atan2(event.clientX - wheel.x, (wheel.y - event.clientY) * (mirrored ? -1 : 1));
+/** The pane under the pointer, in the window or in the water: which ring it is in, and how far round the wheel's own circle. */
 function under(event) {
-    const x = (event.clientX - wheel.x) / wheel.r, y = (wheel.y - event.clientY) / wheel.r, t = stage.turn, u = x * Math.cos(t) - y * Math.sin(t), v = x * Math.sin(t) + y * Math.cos(t);
-    if (Math.hypot(u, v) > 1) return -1;
-    let best = -1, least = 1.3;                     // near enough is good enough, above all for a finger
-    stage.show.result?.panes.forEach((p, i) => {
-        const dx = u - p.x, dy = v - p.y, c = Math.cos(p.angle), s = Math.sin(p.angle), far = Math.hypot((dx * c - dy * s) / p.R, (dx * s + dy * c) / (p.L || p.R));
-        if (far < least && p.part !== "fill") [best, least] = [i, far];
-    });
-    return best;
+    const r = Math.hypot(event.clientX - wheel.x, event.clientY - wheel.y) / wheel.r, ring = Math.min(RINGS.length - 1, RINGS.filter(({ to }) => r > to).length);
+    return r > 1.03 ? -1 : ring && (ring - 1) * MONTHS + 1 + mod(Math.round((angle(event, event.clientY > wheel.y) - stage.turn) / notch), MONTHS);
 }
 function describe({ part, month, neuron }) {
     if (part === "month") return `${MONTH[month]}, one of twelve answers.`;
@@ -290,14 +286,15 @@ function point(event, i = event && wheel && !held && stage.show.whole ? under(ev
 }
 grip.addEventListener("pointerdown", (event) => {
     if (event.button || held || !stage.show.whole) return;
-    held = { finger: event.pointerId, angle: angle(event), turned: stage.turn, by: 0, x: event.clientX, y: event.clientY, moved: false };
+    const mirrored = event.clientY > wheel.y;
+    held = { finger: event.pointerId, mirrored, angle: angle(event, mirrored), turned: stage.turn, by: 0, x: event.clientX, y: event.clientY, moved: false };
     grip.setPointerCapture(event.pointerId);
     stage.turnTo(stage.turn, true);                 // it stops in the hand
 });
 grip.addEventListener("pointermove", (event) => {
     if (!held) return void (event.pointerType === "mouse" && point(event));
     if (!wheel || event.pointerId !== held.finger) return;
-    const now = angle(event);
+    const now = angle(event, held.mirrored);
     held.by += mod(now - held.angle + Math.PI, Math.PI * 2) - Math.PI;
     held.angle = now;
     if (!held.moved && Math.hypot(event.clientX - held.x, event.clientY - held.y) < (event.pointerType === "mouse" ? 6 : 14)) return;
@@ -333,8 +330,8 @@ addEventListener("keydown", (event) => event.key !== "Escape" || tag.hidden || p
 /** For anyone without a pointer: another pane every time, and what it does in words. */
 $("#pick").addEventListener("click", () => {
     if (!wheel || !stage.show.whole) return;
-    const { panes } = stage.show.result, some = panes.filter((p) => p.part !== "fill"), pane = some[(picked += 19) % some.length], { x, y } = pane;
-    point({ clientY: wheel.y - (y * Math.cos(stage.turn) - x * Math.sin(stage.turn)) * wheel.r }, panes.indexOf(pane));
+    const { panes } = stage.show.result, high = ({ x, y }) => y * Math.cos(stage.turn) - x * Math.sin(stage.turn), some = panes.filter((p) => high(p) > 0.03), pane = some[(picked += 11) % some.length];        // of those above the water
+    point({ clientY: wheel.y - high(pane) * wheel.r }, panes.indexOf(pane));
     say($("#pane"), ` ${tag.textContent}`);
 });
 
@@ -377,17 +374,18 @@ function each(state) {
         said = "";
     }
     wheel = place.glued ? null : seen;
-    const [x, y, r] = wheel ? [wheel.x, wheel.y, wheel.r].map(Math.round) : [0, 0, 0], where = `${x} ${y} ${r}`;
+    // On a tall screen words stand under the wheel, so there it can only be held above the water. Elsewhere its reflection will do as well.
+    const [x, y, r] = wheel ? [wheel.x, wheel.y, wheel.r].map(Math.round) : [0, 0, 0], where = `${x} ${y} ${r} ${tallScreen.matches}`;
     if (where !== grip.dataset.at) {
         grip.dataset.at = where;
-        Object.assign(grip.style, { left: `${x - r}px`, top: `${y - r}px`, width: `${r * 2}px`, height: `${r * 2}px` });
+        Object.assign(grip.style, { left: `${x - r}px`, top: `${y - r}px`, width: `${r * 2}px`, height: `${tallScreen.matches ? r : r * 2}px` });
     }
     // Whoever sits there can be clicked, unless words stand in front of them.
     sitter.hidden = !guest || flights.flying || (tallScreen.matches && blocks.some((b) => b.top - S < guest.top + guest.height && b.top + b.height - S > guest.top));
     if (guest) for (const [side, length] of Object.entries(guest)) sitter.style[side] = `${Math.round(length)}px`;
     grip.hidden = !wheel || !show.whole || flights.flying;
-    // On a tall screen words that scroll pass under the window, and each line dissolves as it gets there. They rest just clear of it.
-    const glassEnds = tallScreen.matches ? rest.y + rest.r : -1e4;
+    // On a tall screen words that scroll up to the window dissolve as they get there, line by line. They rest just clear of it.
+    const glassEnds = tallScreen.matches ? (seen ?? rest).y + 14 : -1e4;
     for (const b of blocks) {
         const cut = Math.round(Math.min(b.height, Math.max(-14, glassEnds - b.top + S)));
         if (cut === b.cut) continue;
@@ -532,11 +530,11 @@ function flat() {
     say(progress, "This wheel is a small neural network that learned to add months.");
     arrive();
     for (const { node } of blocks) node.classList.remove("cut", "gone");
-    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=19", onload: () => flights.stop() }));
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/flat.css?v=20", onload: () => flights.stop() }));
 }
-const fonts = Promise.all([document.fonts.load('108px "Manufacturing Consent"'), document.fonts.load("18px Texturina")]).catch(() => {});
+const fonts = document.fonts.load("400 50px Newsreader").catch(() => {});
 if (!matchMedia("(forced-colors: active)").matches) flights.start();
-stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ host: $(".hall"), headings: [...document.querySelectorAll("h1, h2")], fonts, measure, each, films: { still: "/cutout.jpg", quiet: [["/cutout-quiet.mp4", "video/mp4"], ["/cutout-quiet.webm", "video/webm"]], film: cutout }, slow: () => setMotion(false), failed: flat });
+stage = matchMedia("(forced-colors: active)").matches ? null : createStage({ host: $(".hall"), fonts, measure, each, follow: flights.follow, films: { still: "/cutout.jpg", quiet: [["/cutout-quiet.mp4", "video/mp4"], ["/cutout-quiet.webm", "video/webm"]], film: cutout }, slow: () => setMotion(false), failed: flat });
 if (stage) {
     report({});
     setMotion(moving);

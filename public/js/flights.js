@@ -29,26 +29,41 @@ export function createFlights({ moving, leave, arrive }) {
     }
     const nearest = (S) => { const away = (p) => Math.max(p.from - S, S - p.to, 0); return places.reduce((best, p, i) => (away(p) < away(places[best]) ? i : best), 0); };
 
-    /** The smoothest way to `to` in `time` milliseconds that starts at the speed the viewer already has. */
+    /**
+     * The way to `to` in `time` milliseconds. It starts at the speed the viewer already has, takes a fifth of the time to come up to an even one, so that
+     * nothing in between rushes by, and two fifths to come to rest.
+     */
     function fly(to, time) {
         const from = scrollY, now = performance.now(), v = flight ? flight.speed(now) : 0;
         halt();
         if (!moving() || Math.abs(to - from) < 2) return jump(to);
-        const D = to - from, u = v * time, c3 = 10 * D - 6 * u, c4 = -15 * D + 8 * u, c5 = 6 * D - 3 * u;
+        const D = to - from, u = v * time, up = 0.2, down = 0.4, even = (D - u * up / 2) / (1 - (up + down) / 2);
+        const ease = (x) => x * x * (3 - 2 * x), eased = (x) => x ** 3 - x ** 4 / 2;            // and how far the first has gone by then
         const part = (at) => clamp((at - now) / time, 0, 1);
-        const own = flight = { since: now, time, raf: 0, speed(at) { const t = part(at); return (u + 3 * c3 * t ** 2 + 4 * c4 * t ** 3 + 5 * c5 * t ** 4) / time; } };
-        root.classList.add("flying");
+        const way = (t) => (t < up ? u * t + (even - u) * up * eased(t / up) : t < 1 - down ? (u + even) * up / 2 + even * (t - up) : D - even * down * eased((1 - t) / down));
+        const own = flight = {
+            from, to, since: now, time, raf: 0,
+            /** Pixels a millisecond. */
+            speed(at) { const t = part(at); return (t < up ? u + (even - u) * ease(t / up) : even * ease(Math.min(1, (1 - t) / down))) / time; },
+            /** The same as a share of the even speed. */
+            rush(at) { return Math.min(1, Math.abs(own.speed(at) * time / even)); },
+            on(at) {
+                const t = part(at);
+                jump(from + way(t));
+                root.classList.toggle("rushing", t < 0.85);          // by then there is next to nothing left of the way, and what is written there may be read
+                if (t === 1) halt();
+            },
+        };
+        root.classList.add("flying", "rushing");
         own.raf = requestAnimationFrame(function step(at) {
-            const t = part(at);
-            jump(from + u * t + c3 * t ** 3 + c4 * t ** 4 + c5 * t ** 5);
-            if (t < 1) return void (own.raf = requestAnimationFrame(step));
-            halt();
+            own.on(at);
+            if (flight === own) own.raf = requestAnimationFrame(step);
         });
     }
     function halt() {
         if (flight) cancelAnimationFrame(flight.raf);
         flight = null;
-        root.classList.remove("flying");
+        root.classList.remove("flying", "rushing");
     }
     /** To a place, or to the end of it for someone who is coming back. */
     function go(i, { end = false } = {}) {
@@ -56,7 +71,7 @@ export function createFlights({ moving, leave, arrive }) {
         if (i !== here) leave();
         const target = end ? places[i].to : places[i].from, far = Math.abs(target - scrollY) / innerHeight;
         reach(i);
-        fly(target, clamp(900 + 700 * far, 900, 4200));
+        fly(target, clamp(900 + 700 * far, 900, 2600));
     }
     function reach(i) {
         here = i;
@@ -178,6 +193,11 @@ export function createFlights({ moving, leave, arrive }) {
         measure,
         get here() { return places[here].id; },
         get flying() { return Boolean(flight); },
+        /** The flight that is on, if there is one, with the page taken to where it is at this moment. Whoever draws asks for this first, so that page and picture never part. */
+        follow(at) {
+            flight?.on(at);
+            return flight;
+        },
         /** A swipe has turned out to be a hand on the wheel. */
         letGo() { finger = null; },
         start() {
@@ -194,6 +214,7 @@ export function createFlights({ moving, leave, arrive }) {
             halt();
             on = roams = false;
             root.classList.remove("flies", "roams");
+            root.dataset.here = "top";
             doors.replaceChildren();
             for (const { words } of places) if (words) words.style.opacity = "";
             if (here) places[here].node.scrollIntoView({ behavior: "instant" });

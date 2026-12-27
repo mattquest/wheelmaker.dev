@@ -1,6 +1,6 @@
 // Trains one network away from the page, sending back what the glass looks like as it goes.
-import { design } from "./design.js?v=19";
-import { create, waves } from "./network.js?v=19";
+import { design } from "./design.js?v=20";
+import { create, waves } from "./network.js?v=20";
 
 // Looks are sent every few rounds. The number of rounds is the same for every window: about 94 in 100 have all ten sums right by then,
 // and with more practice it falls again.
@@ -31,5 +31,6 @@ self.onmessage = ({ data: { seed } }) => {
         const now = shapes(net);
         self.postMessage({ step, practiced: net.right(practiced), unseen: net.right(unseen), sum, guess: net.ask(...sum), shapes: now }, [now.buffer]);
     }
-    self.postMessage({ done: true, step: ROUNDS, panes: design(net, seed), weights: net.weights, unseen, practiced, sum });
+    const { panes, slabs } = design(net, seed);
+    self.postMessage({ done: true, step: ROUNDS, panes, slabs, weights: net.weights, unseen, practiced, sum }, [slabs.buffer]);
 };

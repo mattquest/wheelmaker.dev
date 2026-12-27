@@ -1,28 +1,37 @@
 // The canvas in the page: sizes it, keeps it in step with the scroll, and draws one frame after another.
-import { hallFor } from "./hall.js?v=19";
-import { createScene } from "./scene.js?v=19";
-import { createGilding } from "./gild.js?v=19";
-import { createShow } from "./show.js?v=19";
-import { createGuest } from "./guest.js?v=19";
-import { camera, createTour } from "./tour.js?v=19";
+import { HALL } from "./hall.js?v=20";
+import { createScene } from "./scene.js?v=20";
+import { createShow } from "./show.js?v=20";
+import { createGuest } from "./guest.js?v=20";
+import { cutStones } from "./stones.js?v=20";
+import { camera, createTour } from "./tour.js?v=20";
 
 const NAMES = ["December", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November"];
 const SPARE = 0.25;            // spare canvas above and below the screen, so a fast fling never shows its edge
 const FRAME = 9;               // milliseconds of graphics work to aim for in a frame
 const MOST = 8.6e6;            // pixels in the canvas: more would ask too much memory of a graphics card
-const TURN = 1.3;              // radians a second: if the wheel turned any faster, the panes going by would flash more than three times a second
+const TURN = 1.3;              // radians a second: if the wheel turned any faster, its spokes would go by more than three times a second and flash
+const HEAVE = 4;               // and how much faster it may get every second: something this heavy takes a moment to get going
+const SHUTTER = 0.4;           // seconds in which the colors of the turning wheel run together, because its slabs go by much faster than its spokes
+const FOCUS = 0.06;            // how far the window goes out of focus in a flight, as a share of its size: slab after slab would flash as it goes by
+const LINGER = 0.015;          // seconds that light lingers in a flight: a wheel full of colors that goes by so fast would flicker
+const MONTH = Math.PI / 6;     // radians between two months. The colors never run further than that: any further, and the wheel would turn grey
 const REST = 25_000;           // milliseconds without anyone touching the page until even the candles hold still
+// The candles on the water: where each group floats before the window, how many there are, how far apart, and how low it burns before its line of the letter is written.
+const CANDLES = [{ many: 6, wide: 0.50, low: 0.55 }, { many: 5, wide: 0.42, low: 0 }, { many: 6, wide: 0.46, low: 0.40 }, { many: 4, wide: 0.34, low: 0 }];
+const AFLOAT = { wide: [[-3.0, 7.0], [2.7, 8.6], [-1.7, 10.8], [1.2, 13.2]], tall: [[-3.3, 4.6], [2.9, 5.4], [-1.5, 6.6], [1.4, 7.6]] };
 const mix = (a, b, t) => a + (b - a) * t;
 
-/** The months in the page's own blackletter, one row each. */
-function drawNames() {
+/** The months as they are written on the rim, one row each. On a phone there is only room for the beginning of each. */
+function drawNames(short) {
     const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
     canvas.width = 512;
-    canvas.height = 1440;
+    canvas.height = 768;
     c.fillStyle = "#fff";
     c.textAlign = "center";
-    c.font = '108px "Manufacturing Consent"';
-    NAMES.forEach((name, i) => c.fillText(name, 256, i * 120 + 90));
+    c.font = `400 ${short ? 60 : 50}px Newsreader`;
+    if ("letterSpacing" in c) c.letterSpacing = short ? "4px" : "1.5px";
+    NAMES.forEach((name, i) => c.fillText(short ? name.slice(0, 3) : name, 256, i * 64 + (short ? 51 : 46)));
     return canvas;
 }
 
@@ -45,18 +54,17 @@ function capable(gl) {
 }
 
 /**
- * `host` holds the canvas, `headings` are the words to carve and gild once their `fonts` are there, `measure()` returns where the parts of the page are, and `each(state)`
- * is called after every frame. `films` are the ones of whoever is interviewed. Returns null if this browser cannot draw the hall. `failed` is called if that turns out later,
+ * `host` holds the canvas, `fonts` are those of the names on the rim, `measure()` returns where the parts of the page are, `each(state)` is called after every frame, and `follow(now)` takes the page to where a flight is at that moment and returns it, if there is one. `films` are the ones of whoever is interviewed. Returns null if this browser cannot draw the hall. `failed` is called if that turns out later,
  * and `slow` if nothing here will move smoothly.
  */
-export function createStage({ host, headings, fonts, measure, films, each, slow, failed }) {
+export function createStage({ host, fonts, measure, films, each, follow, slow, failed }) {
     let lesson = null;
     /** Which step of the lesson is showing, how far along the way to it things are, and how much of what it lights is lit. */
     const reading = (now = performance.now()) => lesson && { from: lesson.from, to: lesson.to, t: still ? 1 : Math.min(1, (now - lesson.since) / 1500), s: still ? 1 : Math.min(1, (now - lesson.since) / 3200) };
-    let gilt = [], canvas, gl, scene = null, hall, tour, show = null, page, worker = null, busy = false, heard = [], seed = 0;
-    let width = 0, height = 0, sharp = 1, ratio = 1, spare = 0, touched = 0, raf = 0, last = 0, losses = 0, lostAt = -Infinity, still = false, dirty = true, quietSince = 0, seenAt = -1, odd = false, density = 0, swapping = false;
+    let canvas, gl, scene = null, tour, show = null, page, worker = null, busy = false, heard = [], seed = 0;
+    let width = 0, height = 0, sharp = 1, ratio = 1, spare = 0, touched = 0, raf = 0, last = 0, losses = 0, lostAt = -Infinity, still = false, dirty = true, quietSince = 0, seenAt = -1, odd = false, density = 0, swapping = false, named = null, laid = "";
     const guest = createGuest({ host, ...films });
-    let heading = 0, turned = 0, lit = [0, 0, 0, 0], flames = [0, 0, 0, 0], night = 1, glow = 0, speed = 0;
+    let heading = 0, turned = 0, was = 0, rate = 0, swing = 0, lit = [0, 0, 0, 0], flames = [0, 0, 0, 0], night = 1, glow = 0, speed = 0, rush = 0, flight = null, way = null, stood = null, skipped = 0;
 
     /** Takes up a new canvas. False if this browser cannot draw the hall on it. */
     function hang() {
@@ -72,26 +80,21 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
         canvas.removeEventListener("webglcontextlost", lost);
         gl?.getExtension("WEBGL_lose_context")?.loseContext();
         canvas.remove();
-        for (const g of gilt) g.drop();
-        gilt = [];
-        scene = null;
+        scene = named = null;
+        laid = "";
     }
     /** Builds the hall while the page goes about its business, then opens the show, or its end if that has been `seen`. */
     async function build(seen = false) {
         try {
-            page = measure();
-            hall = hallFor(page.tall);
-            const own = gl, made = await createScene(own, hall, page.W < 700 ? 0.6 : 1);
+            const own = gl, made = await createScene(own, detail());
             await fonts;
             if (own.isContextLost()) return;        // given up, or begun again on another canvas, before the fonts came
             scene = made;
-            scene.setNames(drawNames());
+            scene.setCandles(CANDLES);
             guest.feed(scene, true);
-            gilt = headings.map((node) => createGilding(node, scene));
             draw.style = null;
             size.done = false;
             lay();
-            if (scene !== made) return;             // the phone was turned around meanwhile, so another one is being built
             calibrate();
         } catch (error) {
             console.error(error);                   // a graphics driver has refused one of the shaders
@@ -109,23 +112,27 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
         else fail();
     }
 
+    const detail = () => (Math.min(innerWidth, innerHeight) < 700 ? 0.6 : 1);
     /** Fits the canvas to the page as it is now. */
     function lay() {
         if (!scene) return;
         page = measure();
-        if (hallFor(page.tall).windowY !== hall.windowY) return void rebuild();      // the phone was turned around
-        tour = createTour(hall, page, still);
+        tour = createTour(page, still);
+        const stones = JSON.stringify(tour.stones), short = page.tall && page.W < 700;
+        if (laid !== stones) scene.setSteps(cutStones(tour.stones, detail()));
+        if (named !== short) scene.setNames(drawNames(short));
+        laid = stones;
+        named = short;
         spare = Math.round(page.L * SPARE);
         height = Math.min(page.L + 2 * spare, page.H);
         width = page.W;
         canvas.style.width = `${width}px`;
         canvas.style.height = `${height}px`;
-        for (const g of gilt) g.lay(Math.min(devicePixelRatio, 2));
         if (scene.sharpen(fineness())) show?.repaint();
         size();
     }
     /** Pixels across the picture of the window: enough for the closest look at it. */
-    const fineness = () => (Math.max(page.W, page.L) * devicePixelRatio > 1700 ? 2048 : 1024);
+    const fineness = () => (tour.wheel(tour.close).r * 2 * Math.min(devicePixelRatio, 2) > 880 ? 2048 : 1024);
     function size() {
         ratio = Math.min(sharp, Math.sqrt(MOST / (width * height)));
         const w = Math.round(width * ratio), h = Math.round(height * ratio);
@@ -137,10 +144,10 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
         }
         dirty = true;
     }
-    /** Times one real frame on this graphics card and picks the sharpest picture it can keep up with. */
+    /** Times one real frame on this graphics card and picks the sharpest picture it can keep up with: sharper than a coarse screen, so that thin lead and small letters come out smooth. */
     function calibrate() {
         density = devicePixelRatio;
-        const most = Math.min(density, 2), pixel = new Uint8Array(4);
+        const most = Math.min(Math.max(density, 1.5), 2), pixel = new Uint8Array(4);
         const once = () => { const t = performance.now(); draw(0, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); return performance.now() - t; };
         const time = (at) => { sharp = at; size(); once(); return Math.min(once(), once()); };
         const roughest = time(0.6);
@@ -149,23 +156,22 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
         size();
     }
 
-    /** Pieces of glass keep out of the way of the words. */
+    /** Pieces of glass keep out of the way of the words: the name over the window, and what stands at both sides of it. */
     function clear(x, y, z) {
         const { at, lens } = tour.first, d = at[2] - z, tall = page.tall;
         const sx = ((x - at[0]) / d - lens[2]) / lens[0], sy = ((y - at[1]) / d - lens[3]) / lens[1];
-        if (d < 2.4) return 0;
-        if (Math.abs(sx) > 1.05 || Math.abs(sy) > 1.05) return 0.15;
-        return tall ? (sy < -0.1 ? 0.06 : 1) : (sx < -0.22 ? 0.04 : 1);
+        if (Math.abs(sx) > 1.05) return 0.15;
+        return sy > (tall ? 0.52 : 0.64) ? 0.03 : !tall && Math.abs(sx) > 0.6 ? 0.12 : 1;
     }
     function start() {
         swapping = false;
-        show = createShow(scene, hall, seed, clear);
+        show = createShow(scene, seed, clear);
         for (const message of heard) show.hear(message);
         dirty = true;
     }
     /** Starts the script that trains the networks. It is kept on, so that another window needs nothing more from the server. */
     function hire() {
-        const hand = new Worker(new URL("./worker.js?v=19", import.meta.url), { type: "module" });
+        const hand = new Worker(new URL("./worker.js?v=20", import.meta.url), { type: "module" });
         hand.onmessage = ({ data }) => {
             heard.push(data);
             if (!swapping) show?.hear(data);
@@ -207,49 +213,51 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
     }
 
     /** The light at this place in the page and this moment of the show. */
-    function light(place, l, time) {
-        const { dusk, passed, sun, hush, down } = place, day = l.day, away = 1 - dusk, S = 26 * l.sun * (0.15 + 0.85 * day) * (1 + 1.5 * l.flare) * away ** 2 * (1 - 0.7 * hush);
-        const sky = mix(0.16 + 0.44 * l.sun + 0.7 * day, 0.40, dusk) + glow * 1.2, late = Math.max(passed * 0.6, dusk);
+    function light({ dusk, sun, beside, down }, l, time, near = 0) {
+        const day = l.day, away = 1 - dusk, bright = day * away, S = 22 * l.sun * (0.12 + 0.88 * day) * (1 + 1.3 * l.flare) * away ** 2 * mix(1, 1.6, down);
+        // Whoever is interviewed is lit for the camera, and the window behind them is turned down a little so that it lets them be seen.
+        const sky = (mix(0.16 + 0.34 * l.sun + 0.80 * day, 0.17, dusk) + glow * 0.5) * (1 + 0.35 * l.flare) * mix(1, 0.30, near) * (1 - 2.4 * (Math.sqrt(down) - down)), blue = dusk * 0.8;
+        const exposure = mix(mix(2.2, 0.9, day), 1.7, dusk), faced = near * mix(0.66, 1.22, day) / exposure;
         const candles = new Float32Array(16);
-        hall.candles.forEach(({ x, z, stand, power }, i) => {
+        AFLOAT[page.tall ? "tall" : "wide"].forEach(([x, z], i) => {
             const flicker = still ? 1 : 0.88 + 0.24 * Math.sin(time * 9 + i * 7) * Math.sin(time * 5.3 + i);
-            candles.set([x, (stand ?? hall.ledge) + 0.34, z + (stand ? place.drift : 0), power * flames[i] * flicker * mix(1, 0.4, day * away)], i * 4);
+            candles.set([x, 0.30, z, 0.42 * flames[i] * flicker], i * 4);
         });
-        // Up in the gallery the desk is out of their reach, so one group lends it its light from beside the viewer.
-        if (guest.here && place.seat.move[1]) { const [x, y, z] = place.seat.at; candles.set([x - 0.9, y + 0.3, z + 0.6, 0.09], 0); }
-        const sunlit = day * away, front = mix(mix(0.40, 0.80, sunlit), mix(0.61, 0.95, sunlit), guest.near) / 2.4;       // they are lit for the camera once it is near
         return {
-            sun, candles, flames, front: [1.12, 0.97, 0.80].map((v) => front * mix(v, 1, sunlit)), flicker: still ? 1 : 1 + 0.1 * Math.sin(time * 9) * Math.sin(time * 5.3),
-            sunLight: [S, S * mix(0.95, 0.84, passed), S * mix(0.86, 0.60, passed)],
-            sky: [sky * mix(1, 0.92, late), sky * mix(1.02, 0.86, late), sky * mix(1.06, 1.25, late)],
-            air: [0.030 + 0.11 * l.sun, 0.046 + 0.10 * l.sun, 0.085 + 0.09 * l.sun].map((v) => v * mix(1, 0.4, dusk)),
-            stars: Math.max(0, 1 - 3 * l.sun), veil: 0.45 - 0.42 * day,
-            exposure: mix(2.4, 2.1, dusk) * mix(1, 0.72, down),           // eyes get used to the bright floor
+            sun, candles, flames, turn: turned, swing, lamp: still ? 1 : 1 + 0.03 * Math.sin(time * 9) * Math.sin(time * 5.3),
+            sunLight: [S, S * 0.95, S * 0.86], sky: [sky * mix(1, 0.80, blue), sky * mix(1, 0.92, blue), sky * mix(1, 1.22, blue)],
+            air: [0.030 + 0.11 * l.sun, 0.046 + 0.10 * l.sun, 0.085 + 0.09 * l.sun], stars: Math.max(0, 1 - 3 * l.sun), fill: [0.0015, 0.0015, 0.0020],
+            front: [0.020 + faced, 0.018 + 0.93 * faced, 0.016 + 0.84 * faced], key: [2.2, 2.09, 1.94].map((v) => v * Math.max(0.24 * bright, faced)),       // by day a trace of it, so that the carving on the desk is not lost
+            veil: 0.02 + 0.30 * (1 - day), beam: 0.0035 * mix(1, 2.2, Math.sin(Math.PI * down)), above: down * mix(0.35, 1, bright), calm: page.tall ? mix(1, 0.30, beside) : 1,
+            gilt: mix(mix(0.02, 0.05, day), mix(0.34, 0.10, dusk), beside), answer: show?.lit ?? -1,
+            exposure,
         };
     }
+    /** Where the viewer is: where the page has been scrolled to, or on the way of a flight. */
+    const whereabouts = (S) => (flight ? way : tour.at)(S);
     function draw(dt, S, time = 0) {
         // During the interview the viewer is not where the page is, but before the one who gives it.
-        const place = guest.here ? { ...tour.at(0), ...tour.interview(guest.at, guest.near) } : tour.at(S), { pose, seat } = place, eye = pose.at;
-        const l = show ? show.step(dt, { turn: turned, eye, reading: guest.here && guest.asked ? { at: guest.window } : reading(), still }) : { sun: 1, day: 1, flare: 0, grow: 1 };
-        // On the floor the canvas is part of the page, so stone and words cannot slip. Elsewhere it stays with the screen.
-        const lead = Math.max(-1, Math.min(1, speed / 1500)) * 0.8;
-        let y = place.glued ? Math.max(0, Math.min(page.H - height, S - spare * (1 - lead))) : S - spare;
-        if (place.glued) y = Math.round(y * ratio) / ratio;
-        const style = `${place.glued ? "absolute" : "fixed"} ${place.glued ? y : y - S}`;
+        const place = guest.here ? { ...tour.at(0), ...tour.interview(guest.at, guest.near) } : whereabouts(S), { pose, seat } = place, eye = pose.at;
+        const l = show ? show.step(dt, { turn: turned, eye, reading: guest.here && guest.asked ? { at: guest.window } : reading(), still }) : { sun: 1, day: 1, flare: 0 };
+        // On the floor the canvas is part of the page, so stones and words cannot slip. Elsewhere it stays with the screen.
+        // In a flight it does so as well, for then page and picture are moved in one step.
+        const glued = place.glued && !flight, lead = Math.max(-1, Math.min(1, speed / 1500)) * 0.8;
+        let y = glued ? Math.max(0, Math.min(page.H - height, S - spare * (1 - lead))) : S - spare;
+        if (glued) y = Math.round(y * ratio) / ratio;
+        const style = `${glued ? "absolute" : "fixed"} ${glued ? y : y - S}`;
         if (style !== draw.style) {
             draw.style = style;
-            canvas.style.position = place.glued ? "absolute" : "fixed";
-            canvas.style.transform = `translate3d(0,${place.glued ? y : -spare}px,0)`;
+            canvas.style.position = glued ? "absolute" : "fixed";
+            canvas.style.transform = `translate3d(0,${glued ? y : -spare}px,0)`;
         }
         // The pose is for the screen; the canvas is taller, so its lens reaches further.
-        const [hx, hy, sx, sy] = pose.lens, lens = [hx, hy * height / page.L, sx, sy + hy * (1 - height / page.L - 2 * (y - S) / page.L)];
-        const lights = { ...light(place, l, time), turn: turned };
+        const onCanvas = ({ lens: [hx, hy, sx, sy], ...rest }) => camera({ ...rest, lens: [hx, hy * height / page.L, sx, sy + hy * (1 - height / page.L - 2 * (y - S) / page.L)] });
+        const lights = light(place, l, time, guest.here ? guest.near : 0);
         lights.exposure *= night * guest.curtain;
-        // The gold is dull until the day comes, and at dusk it warms up as the candles are lit.
-        lights.base = mix(0.9, 1.15, l.day) * mix(1, 0.8 + 0.06 * lit.reduce((a, b) => a + b), place.dusk);
         size.empty = false;
-        if (guest.near < 1) for (const g of gilt) g.draw(lights, S, page.L, (x, y, floor) => tour.stone(x, y - S, floor, place));
-        scene.draw({ ...lights, camera: camera({ ...pose, lens }), grow: l.grow, time, walked: place.walked, slabs: place.slabs, shutter: still || guest.here || place.glued || !dt ? 0 : 0.010 / dt * (1 - place.down) * Math.min(1, Math.abs(speed) / 400), seat: seat && { ...seat, talks: guest.talks }, soft: guest.here ? [(eye[2] - seat.at[2]) * 2, guest.near * page.L * ratio * 0.0031] : [0, 0] });
+        skipped += HALL.bay * Math.round((place.walked - (stood ?? place).walked) / HALL.bay);          // flights leave out whole bays, and the water must not show it
+        scene.draw({ ...lights, camera: onCanvas(pose), was: onCanvas((stood ?? place).pose), time, walked: place.walked, flow: place.walked - skipped, rise: place.rise, shutter: rush, focus: FOCUS * rush, fresh: rush ? 1 - Math.exp(-dt / LINGER / rush) : 1, seat: seat && { ...seat, talks: guest.talks }, soft: guest.here ? [eye[2] - seat.at[2] + 1, guest.near * page.L * ratio * 0.0125] : [0, 0] });
+        stood = place;
         return { place, l };
     }
 
@@ -274,15 +282,18 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
 
     function frame(now) {
         raf = requestAnimationFrame(frame);
+        const next = follow(now);
+        if (next && next !== flight) way = tour.way(next.from, next.to, flight && { way, to: flight.to });
+        flight = next;
         const gap = last ? now - last : 16, dt = Math.min(0.05, gap / 1000), S = Math.max(0, scrollY), ease = (rate) => 1 - Math.exp(-dt * rate);
         last = now;
         if (devicePixelRatio !== density) {                      // the page was enlarged, or moved to another screen
             lay();
-            if (!scene) return;                                  // and is a tall one now, with a hall of its own to come
             calibrate();
         }
         const by = S - Math.max(0, seenAt);
-        speed = Math.abs(by) > page.L ? 0 : speed + (by / Math.max(gap, 1) * 1000 - speed) * 0.5;          // a jump is not a speed
+        rush = flight && !guest.here ? flight.rush(now) : 0;
+        speed = flight ? flight.speed(now) * 1000 : (Math.abs(by) > page.L ? 0 : speed + (by / Math.max(gap, 1) * 1000 - speed) * 0.5);          // a jump is not a speed
         if (swapping) {
             night = Math.max(0, night - dt / 0.25);
             if (!night) {
@@ -291,8 +302,8 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
                 if (still && show.result) show.finish();
             }
         } else night += (1 - night) * ease(2.5);
-        const spot = tour.at(S);
-        guest.step(dt, Boolean(spot.home), page.tall);
+        const spot = whereabouts(S);
+        guest.step(dt, Boolean(spot.home));
         const moving = guest.busy || S !== seenAt || (lesson && now - lesson.since < 3400) || Math.abs(heading - turned) > 1e-4 || !show.over || glow > 0.01 || night < 0.99 || draw.glowing || dirty;
         if (moving) quietSince = now;
         seenAt = S;
@@ -303,16 +314,19 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
         if (!still && now - quietSince < 2000) adapt(gap);
 
         const left = heading - turned;
-        turned = Math.abs(left) < 1e-4 || still ? heading : turned + Math.sign(left) * Math.min(Math.abs(left) * ease(5.5), TURN * dt);
-        // Some burn low all day. They flare up, and the others are lit, as the letter is filled in.
-        hall.candles.forEach(({ low }, i) => { flames[i] += (low + (1 - low) * lit[i] * spot.dusk - flames[i]) * (still ? 1 : ease(3)); });
+        turned += Math.abs(left) < 1e-4 || still ? left : Math.sign(left) * Math.min(Math.abs(left) * ease(5.5), Math.min(TURN, rate + HEAVE * dt) * dt);
+        rate = dt ? Math.abs(turned - was) / dt : 0;            // by itself or by hand
+        was = turned;
+        swing = still ? 0 : swing + (Math.min(rate * SHUTTER, MONTH) - swing) * ease(14);
+        // As the light goes two groups of candles are lit, and burn low. They flare up, and the others are lit, as the letter is filled in.
+        // The draft of a flight presses the flames down.
+        CANDLES.forEach(({ low }, i) => { flames[i] += (Math.max(0, spot.dusk * 1.6 - 0.6) * (low + (1 - low) * lit[i]) * (1 - 0.9 * rush) - flames[i]) * (still ? 1 : ease(3 + 5 * rush)); });
         glow *= Math.exp(-dt / 1.6);
         dirty = false;
         guest.feed(scene);
         const { place, l } = draw(dt, S, still ? 0 : now / 1000);
         draw.glowing = l.glowing;
-        if (show.over && !draw.glowing) gilt.find((g) => !g.ready)?.cut();         // the others are cut one at a time, before anyone gets there
-        each({ S, place, show, still, day: l.day, wheel: guest.here ? null : tour.wheel(place.pose), guest: guest.here || !guest.seen ? null : tour.person(place), near: guest.near, rest: tour.wheel(tour.first), turned, speed });
+        each({ S, place, show, still, day: l.day, wheel: guest.here ? null : tour.wheel(place.pose), guest: guest.here || !guest.seen ? null : tour.person(place), near: guest.near, rest: tour.wheel(tour.close), turned, speed });
     }
 
     document.addEventListener("visibilitychange", () => (last = 0));
@@ -356,12 +370,12 @@ export function createStage({ host, headings, fonts, measure, films, each, slow,
             scene.resize(side, side);
             scene.sharpen(side);
             show.complete(turned);
-            const D = 13, k = hall.glass * 1.06 / D;
-            scene.draw({ ...light({ dusk: 0, passed: 0, hush: 0, down: 0, drift: 0, sun: tour.at(0).sun }, { sun: 0, day: 1, flare: 0 }, 0), camera: camera({ at: [0, hall.windowY, D + 0.12], down: 0, lens: [k, k, 0, 0] }), turn: turned, grow: 1, time: 0, walked: 0, slabs: new Float32Array(20), seat: null });
+            const D = 24, k = HALL.glass * 1.22 / D;
+            scene.draw({ ...light({ dusk: 0, sun: tour.at(0).sun, beside: 0.6, down: 0 }, { sun: 1, day: 1, flare: 0 }, 0), calm: 1, swing: 0, camera: camera({ at: [0, 1.2, D + 0.12], down: 0, lens: [k, k, 0, -1.2 / D] }), time: 0, walked: 0, rise: 0, seat: null });
             const sheet = Object.assign(document.createElement("canvas"), { width: side, height: side }), c = sheet.getContext("2d"), inset = side * 0.03;
             c.drawImage(canvas, 0, 0);
-            c.fillStyle = "#e3b95c";
-            c.font = `${Math.round(side / 36)}px "Manufacturing Consent"`;
+            c.fillStyle = "#e6ddd3";
+            c.font = `500 ${Math.round(side / 62)}px "Instrument Sans"`;
             c.fillText(`Window ${seed.toLocaleString("en-US")}`, inset, side - inset);
             c.textAlign = "right";
             c.fillText("wheelmaker.dev", side - inset, side - inset);
