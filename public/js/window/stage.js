@@ -202,7 +202,7 @@ export function createStage({ host, fonts, measure, words, films, each, follow, 
         back = still || down || glued ? 0 : DOLLY;
         came = gone = 0;
         show = createShow(scene, seed, room, water);
-        water.stir(still ? 0.4 : 1);
+        water.stir(still ? 0.15 : 1);
         for (const message of heard) show.hear(message);
         dirty = true;
     }
