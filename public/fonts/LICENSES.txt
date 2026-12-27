@@ -1,4 +1,4 @@
-Both typefaces are licensed under the SIL Open Font License, Version 1.1.
+All three typefaces are licensed under the SIL Open Font License, Version 1.1.
 The files here are subsets converted to WOFF2.
 
 newsreader.woff2
@@ -6,6 +6,9 @@ Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/
 
 instrument-sans.woff2
 Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
+
+cinzel.woff2
+Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

@@ -55,7 +55,7 @@ export async function createScene(gl, detail) {
     // Pictures as large as the canvas are only drawn where they are seen: between these two shares of its height, counted from below. What the water mirrors ends at its far shore.
     const seen = { low: 0, high: 1, shore: 1 };
     let scene = null, solid = null, mirror = null, shafts = null, lens = null, echo = null, echoes = false, drawn = false, bloom = [];
-    const rows = (h, high) => { const low = Math.floor(seen.low * h); return [low, Math.ceil(high * h) - low]; };
+    const rows = (h, high) => { const low = Math.floor(seen.low * h); return [low, Math.max(0, Math.ceil(high * h) - low)]; };
     function onto(t) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fbo : null);
         const { w, h } = t ?? size;
@@ -465,7 +465,7 @@ export async function createScene(gl, detail) {
             use(P.desk, view, beam, light, KEYED, { uKeyShadow: key, uLit: s.lamp, uKey: s.key, uDesk: [HALL.seat.x, DESK.high / 2, MIDDLE], uLampAt: [HALL.seat.x + LAMP.x, DESK.high + LAMP.light, MIDDLE + LAMP.z], uQuiet: plates.quiet, uSeat: seat.at, uThere: seat.there });
             desk(P.desk);
         }
-        use(P.hall, view, beam, light, { uAbove: s.above, uCut: cut, uCutBox: cut.box, uJoints: cut.joints, uCourse: cut.course, uCutAt: [s.carving.tall, s.carving.foot], uWords: written, uWordsAt: written.box, uHigh: over ? s.high : s.high.map((v) => v * 0.4) });
+        use(P.hall, view, beam, light, { uAbove: s.above, uCut: cut, uCutBox: cut.box, uJoints: cut.joints, uCourse: cut.course, uCutAt: [s.carving.tall, s.carving.foot], uWords: written, uWordsAt: written.box, uHigh: over ? s.high : s.high.map((v) => v * 0.15) });        // fainter in the water, where the page's own words stand on a phone
         stone(P.hall, slide);
         over?.hall();
         use(P.wheel, view, beam, light, { uNames: names, uGilt: s.gilt, uAnswer: s.answer, uSwing: s.swing, uFocus: s.focus ?? 0 });

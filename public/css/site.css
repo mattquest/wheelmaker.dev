@@ -134,10 +134,11 @@ main { position: relative; }
 /* The hall takes the name from here: it is cut into the wall right where it stands, letter for letter, and as soon as that can be seen the page's own letters fade. */
 .hero h1 {
     position: absolute; top: calc(0.5 * var(--crown)); left: 0; right: 0; width: fit-content; margin-inline: auto; padding: 0.096em 0 0 0.0525em; display: flex; color: #e9dfd0;
-    font: 400 var(--name)/1.134 Cinzel, var(--serif); letter-spacing: 0.0525em; text-transform: uppercase; transform: translateY(-50%); transition: color 1.2s;
+    font: 400 var(--name)/1.134 Cinzel, var(--serif); letter-spacing: 0.0525em; text-transform: uppercase; transform: translateY(-50%);
 }
 .hero h1 span + span::before { content: "·"; content: "·" / ""; }
 .gl .hero h1, .gl .hero h1 ::selection { color: transparent; }
+.gl .hero h1 { transition: color 1.3s 0.7s; }           /* just while the lens comes to rest on the wall: PULL in stage.js */
 .hero p { text-shadow: var(--shade); }
 .hero .lead { position: absolute; left: var(--side); bottom: 6.6vh; width: min(20.6em, 27vw); color: #e2d9cf; }
 .hero .status:not(:empty) { position: absolute; left: var(--side); bottom: calc(6.6vh + 10em); width: 20em; }
