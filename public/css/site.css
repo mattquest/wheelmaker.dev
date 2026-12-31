@@ -213,6 +213,14 @@ option { background: #131116; color: var(--text); }
 #founder h3 { font-size: 1.75em; }
 #founder dl { display: grid; gap: 0.1em; }
 #founder dt { margin-top: 0.45em; font: 600 1em/1.4 "Instrument Sans", system-ui, sans-serif; letter-spacing: 0; }
+/* Where the stones lie one under the other, each name stands beside what it is, so that the whole place still fits a phone. Doubled text has no room for that. */
+@media (max-width: 599px), (max-width: 899px) and (min-aspect-ratio: 23/20) {
+    #founder .stone:nth-child(3) { container-type: inline-size; }
+    @container (min-width: 14em) {
+        #founder dl { grid-template-columns: max-content minmax(0, 1fr); gap: 0.2em 0.9em; }
+        #founder dt { margin-top: 0; line-height: inherit; }
+    }
+}
 
 /* Before the hall is there, and where it never comes, the stones are plain ones. */
 @media screen {
